@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content=" 第 5 章 函数 函数把一段语句打包成可复用的单元。本章用“网络爬虫”贯穿始终，顺带讲透 Go 的多返回值、错误处理、函数值、闭包、defer、panic 与 recover。 5.1 函数声明 # Go 复制 func name(parameter-list) (result-list) { b">
+<title>第 5 章 函数 · Go 语言圣经 通俗版</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link active" href="ch05.html">第 5 章 函数</a><div class="side-subs"><a href="#51-函数声明">5.1 函数声明</a><a href="#52-递归">5.2 递归</a><a href="#53-多返回值">5.3 多返回值</a><a href="#54-错误">5.4 错误</a><a href="#55-函数值">5.5 函数值</a><a href="#56-匿名函数与闭包">5.6 匿名函数与闭包</a><a href="#57-可变参数">5.7 可变参数</a><a href="#58-Deferred-函数">5.8 Deferred 函数</a><a href="#59-Panic">5.9 Panic</a><a href="#510-Recover">5.10 Recover</a></div><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
+  <main class="main">
+    <article class="article"><h1 id="第-5-章-函数">第 5 章 函数</h1>
+<blockquote><p>函数把一段语句打包成可复用的单元。本章用“网络爬虫”贯穿始终，顺带讲透 Go 的多返回值、错误处理、函数值、闭包、defer、panic 与 recover。</p></blockquote>
+<h2 id="51-函数声明">5.1 函数声明 <a class="anchor" href="#51-函数声明" aria-label="锚点">#</a></h2>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> name(parameter-list) (result-list) {
+	body
+}</code></pre></div>
+<ul><li>同类型的相邻参数可以合并写：<code>func f(i, j int, s string)</code>。</li><li>返回值可以命名，命名返回值在函数开始时初始化为零值。</li><li>函数名+参数类型+返回值类型构成函数签名；参数名不影响签名。</li><li>Go <strong>没有默认参数</strong>，也<strong>不能按参数名传参</strong>。</li><li>参数按值传递。传指针、slice、map、函数、channel 时，函数内部可能通过间接引用修改原对象。</li></ul>
+<p>没有函数体的函数声明表示实现不在 Go 中，例如汇编实现的 <code>func Sin(x float64) float</code>。</p>
+<h2 id="52-递归">5.2 递归 <a class="anchor" href="#52-递归" aria-label="锚点">#</a></h2>
+<p>递归最适合处理树形结构。原书用 <code>golang.org/x/net/html</code> 解析 HTML，递归遍历节点树提取链接：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> visit(links []<span class="typ">string</span>, n *html.Node) []<span class="typ">string</span> {
+	<span class="kw">if</span> n.Type == html.ElementNode &amp;&amp; n.Data == <span class="str">&quot;a&quot;</span> {
+		<span class="kw">for</span> _, a := <span class="kw">range</span> n.Attr {
+			<span class="kw">if</span> a.Key == <span class="str">&quot;href&quot;</span> {
+				links = append(links, a.Val)
+			}
+		}
+	}
+	<span class="kw">for</span> c := n.FirstChild; c != nil; c = c.NextSibling {
+		links = visit(links, c)
+	}
+	<span class="kw">return</span> links
+}</code></pre></div>
+<p>关键模式：<strong>处理当前节点 → 对每个子节点递归</strong>。</p>
+<p>另一个例子 <code>outline</code> 用栈打印标签路径。它没有显式出栈，因为每次递归收到的是 slice 的副本；子调用追加元素不会影响父调用。</p>
+<p>Go 使用<strong>可增长栈</strong>，初始很小、按需扩大，所以写递归不必像在固定栈语言里那样担心栈溢出。</p>
+<h2 id="53-多返回值">5.3 多返回值 <a class="anchor" href="#53-多返回值" aria-label="锚点">#</a></h2>
+<p>Go 常用“结果 + error”作为函数返回：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> findLinks(url <span class="typ">string</span>) ([]<span class="typ">string</span>, <span class="typ">error</span>) {
+	resp, err := http.Get(url)
+	<span class="kw">if</span> err != nil {
+		<span class="kw">return</span> nil, err
+	}
+	<span class="kw">if</span> resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		<span class="kw">return</span> nil, fmt.Errorf(<span class="str">&quot;getting %s: %s&quot;</span>, url, resp.Status)
+	}
+	doc, err := html.Parse(resp.Body)
+	resp.Body.Close()
+	<span class="kw">if</span> err != nil {
+		<span class="kw">return</span> nil, fmt.Errorf(<span class="str">&quot;parsing %s as HTML: %v&quot;</span>, url, err)
+	}
+	<span class="kw">return</span> visit(nil, doc), nil
+}</code></pre></div>
+<p>要点：</p>
+<ul><li>每个 <code>return</code> 必须提供所有返回值。</li><li><code>fmt.Errorf</code> 给底层错误加上下文。</li><li>网络资源（响应体、文件）必须显式关闭，GC 不管这些。</li><li>不关心的返回值用 <code>_</code> 丢弃。</li><li>一个多返回值调用可以直接作为另一个函数的返回值：<code>return findLinks(url)</code>。</li></ul>
+<p>返回值可以命名，从而使用 <strong>bare return</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> CountWordsAndImages(url <span class="typ">string</span>) (words, images <span class="typ">int</span>, err <span class="typ">error</span>) {
+	<span class="cmt">// ...</span>
+	<span class="kw">return</span> <span class="cmt">// 等价于 return words, images, err</span>
+}</code></pre></div>
+<p>bare return 减少重复，但函数一长就难读，不要滥用。</p>
+<h2 id="54-错误">5.4 错误 <a class="anchor" href="#54-错误" aria-label="锚点">#</a></h2>
+<h3 id="错误不是异常">错误不是异常 <a class="anchor" href="#错误不是异常" aria-label="锚点">#</a></h3>
+<p>Go 把“失败”当作正常结果之一。大部分可能失败的函数返回 <code>error</code>：</p>
+<ul><li><code>err == nil</code>：成功。</li><li><code>err != nil</code>：失败，<code>err.Error()</code> 给出描述。</li></ul>
+<p>只有失败原因单一时才用 <code>bool ok</code>，比如缓存查找。</p>
+<p>当函数返回非 nil error 时，其他返回值通常无意义；少数函数例外（如 <code>Read</code> 会返回已读字节数 + 错误），必须看文档。</p>
+<h3 id="541-五种错误处理策略">5.4.1 五种错误处理策略 <a class="anchor" href="#541-五种错误处理策略" aria-label="锚点">#</a></h3>
+<ol><li><strong>传播错误</strong>：最常见。子函数失败就是本函数失败，必要时加上下文。</li></ol>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">   <span class="kw">if</span> err != nil {
+   	<span class="kw">return</span> nil, err
+   }</code></pre></div>
+<ol><li><strong>重试</strong>：适合偶发错误。要设置次数或时间上限，并用退避避免雪崩。</li></ol>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">   time.Sleep(time.Second &lt;&lt; <span class="typ">uint</span>(tries)) <span class="cmt">// 指数退避</span></code></pre></div>
+<ol><li><strong>打印并退出</strong>：只在 <code>main</code> 中做。库函数应向上返回错误。</li></ol>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">   log.Fatalf(<span class="str">&quot;Site is down: %v&quot;</span>, err)</code></pre></div>
+<ol><li><strong>只打印不中断</strong>：适合非关键操作。</li></ol>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">   log.Printf(<span class="str">&quot;ping failed: %v; networking disabled&quot;</span>, err)</code></pre></div>
+<ol><li><strong>忽略错误</strong>：必须明确说明为什么安全。</li></ol>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">   os.RemoveAll(dir) <span class="cmt">// 临时目录，系统会定期清理</span></code></pre></div>
+<p>错误信息要求：小写开头、不带换行、包含足够上下文、同一包内风格一致。Go 的常见代码结构是“先做一系列错误检查，再写主逻辑”，而不是把成功逻辑塞进 <code>else</code>。</p>
+<h3 id="542-EOF">5.4.2 EOF <a class="anchor" href="#542-EOF" aria-label="锚点">#</a></h3>
+<p><code>io.EOF</code> 是一个特殊的预定义错误，表示“没有更多输入”。读取循环用它判断结束：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">for</span> {
+	r, _, err := in.ReadRune()
+	<span class="kw">if</span> err == io.EOF {
+		<span class="kw">break</span>
+	}
+	<span class="kw">if</span> err != nil {
+		<span class="kw">return</span> fmt.Errorf(<span class="str">&quot;read failed: %v&quot;</span>, err)
+	}
+	<span class="cmt">// 使用 r</span>
+}</code></pre></div>
+<p>不要用 <code>err.Error() == "EOF"</code> 判断，直接比较 <code>err == io.EOF</code>。</p>
+<h2 id="55-函数值">5.5 函数值 <a class="anchor" href="#55-函数值" aria-label="锚点">#</a></h2>
+<p>函数是一等公民：可以赋值、传参、返回。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">f := square
+fmt.Println(f(<span class="num">3</span>)) <span class="cmt">// 9</span>
+f = negative
+fmt.Println(f(<span class="num">3</span>)) <span class="cmt">// -3</span>
+fmt.Printf(<span class="str">&quot;%T\n&quot;</span>, f) <span class="cmt">// func(int) int</span></code></pre></div>
+<p>函数类型必须完全匹配。函数值的零值是 <code>nil</code>，调用 nil 函数会 panic；函数值只能和 nil 比较，不能互相比较，也不能做 map 的 key。</p>
+<p>用函数值把“遍历方式”和“具体操作”分离：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> forEachNode(n *html.Node, pre, post <span class="kw">func</span>(n *html.Node)) {
+	<span class="kw">if</span> pre != nil {
+		pre(n)
+	}
+	<span class="kw">for</span> c := n.FirstChild; c != nil; c = c.NextSibling {
+		forEachNode(c, pre, post)
+	}
+	<span class="kw">if</span> post != nil {
+		post(n)
+	}
+}</code></pre></div>
+<p>调用者传不同的 <code>pre</code> / <code>post</code>，就能打印树结构、提取链接或做别的处理。</p>
+<h2 id="56-匿名函数与闭包">5.6 匿名函数与闭包 <a class="anchor" href="#56-匿名函数与闭包" aria-label="锚点">#</a></h2>
+<p>函数字面量可以在任何表达式中定义函数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">strings.Map(<span class="kw">func</span>(r <span class="typ">rune</span>) <span class="typ">rune</span> { <span class="kw">return</span> r + <span class="num">1</span> }, <span class="str">&quot;HAL-9000&quot;</span>)</code></pre></div>
+<p>闭包能捕获外层变量：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> squares() <span class="kw">func</span>() <span class="typ">int</span> {
+	<span class="kw">var</span> x <span class="typ">int</span>
+	<span class="kw">return</span> <span class="kw">func</span>() <span class="typ">int</span> {
+		x++
+		<span class="kw">return</span> x * x
+	}
+}
+
+f := squares()
+fmt.Println(f()) <span class="cmt">// 1</span>
+fmt.Println(f()) <span class="cmt">// 4</span>
+fmt.Println(f()) <span class="cmt">// 9</span></code></pre></div>
+<p><code>squares</code> 返回后，<code>x</code> 仍然活着——函数值不只包含代码，还绑定了状态。这也解释了为什么函数值是引用类型。</p>
+<h3 id="递归的匿名函数">递归的匿名函数 <a class="anchor" href="#递归的匿名函数" aria-label="锚点">#</a></h3>
+<p>匿名函数要递归，必须先声明变量再赋值：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> visitAll <span class="kw">func</span>(items []<span class="typ">string</span>)
+visitAll = <span class="kw">func</span>(items []<span class="typ">string</span>) {
+	<span class="kw">for</span> _, item := <span class="kw">range</span> items {
+		<span class="kw">if</span> !seen[item] {
+			seen[item] = true
+			visitAll(m[item])
+			order = append(order, item)
+		}
+	}
+}</code></pre></div>
+<p>直接 <code>visitAll := func(...) { visitAll(...) }</code> 会编译失败，因为右侧字面量里还看不到正在声明的变量。</p>
+<h3 id="广度优先遍历">广度优先遍历 <a class="anchor" href="#广度优先遍历" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> breadthFirst(f <span class="kw">func</span>(item <span class="typ">string</span>) []<span class="typ">string</span>, worklist []<span class="typ">string</span>) {
+	seen := make(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">bool</span>)
+	<span class="kw">for</span> len(worklist) &gt; <span class="num">0</span> {
+		items := worklist
+		worklist = nil
+		<span class="kw">for</span> _, item := <span class="kw">range</span> items {
+			<span class="kw">if</span> !seen[item] {
+				seen[item] = true
+				worklist = append(worklist, f(item)...)
+			}
+		}
+	}
+}</code></pre></div>
+<p><code>f(item)...</code> 把返回的 slice 展开后追加。爬虫只需把 <code>crawl</code> 传给这个函数，就能按层抓取网页。</p>
+<h3 id="561-警告捕获迭代变量">5.6.1 警告：捕获迭代变量 <a class="anchor" href="#561-警告捕获迭代变量" aria-label="锚点">#</a></h3>
+<p>这是 Go 里最经典的坑之一：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> rmdirs []<span class="kw">func</span>()
+<span class="kw">for</span> _, dir := <span class="kw">range</span> tempDirs() {
+	os.MkdirAll(dir, <span class="num">0755</span>)
+	rmdirs = append(rmdirs, <span class="kw">func</span>() {
+		os.RemoveAll(dir) <span class="cmt">// 错！所有闭包共享同一个 dir</span>
+	})
+}</code></pre></div>
+<p>循环变量 <code>dir</code> 在整个循环中是<strong>同一个变量</strong>。所有闭包捕获的是它的地址，循环结束后它等于最后一个值。结果所有删除操作都删同一个目录。</p>
+<p>正确写法是复制一份：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">for</span> _, dir := <span class="kw">range</span> tempDirs() {
+	dir := dir <span class="cmt">// 关键：创建新的局部变量</span>
+	os.MkdirAll(dir, <span class="num">0755</span>)
+	rmdirs = append(rmdirs, <span class="kw">func</span>() {
+		os.RemoveAll(dir)
+	})
+}</code></pre></div>
+<p><code>go</code> 语句和 <code>defer</code> 也会延迟执行函数值，因此在这个场景下同样要小心。</p>
+<h2 id="57-可变参数">5.7 可变参数 <a class="anchor" href="#57-可变参数" aria-label="锚点">#</a></h2>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> sum(vals ...<span class="typ">int</span>) <span class="typ">int</span> {
+	total := <span class="num">0</span>
+	<span class="kw">for</span> _, val := <span class="kw">range</span> vals {
+		total += val
+	}
+	<span class="kw">return</span> total
+}
+
+sum()           <span class="cmt">// 0</span>
+sum(<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>) <span class="cmt">// 10</span>
+values := []<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>}
+sum(values...)  <span class="cmt">// 10</span></code></pre></div>
+<p>在函数体内，<code>vals</code> 就是 <code>[]int</code>。调用时如果参数已经是 slice，用 <code>...</code> 展开。</p>
+<p><code>func(...int)</code> 和 <code>func([]int)</code> 是不同类型。<code>...interface{}</code> 常用于接收任意类型的格式化参数，命名上通常以 <code>f</code> 结尾表示支持 Printf 风格。</p>
+<h2 id="58-Deferred-函数">5.8 Deferred 函数 <a class="anchor" href="#58-Deferred-函数" aria-label="锚点">#</a></h2>
+<p><code>defer f()</code> 会把调用推迟到<strong>当前函数返回时</strong>执行，无论是正常 <code>return</code> 还是 panic。多个 defer 按<strong>后进先出</strong>顺序执行。</p>
+<p>最典型的用途是成对操作：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">resp, err := http.Get(url)
+<span class="kw">if</span> err != nil {
+	<span class="kw">return</span> err
+}
+<span class="kw">defer</span> resp.Body.Close()</code></pre></div>
+<p>释放资源的 defer 应该紧跟在获取资源的语句之后。</p>
+<p>其他例子：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">defer</span> f.Close()
+mu.Lock()
+<span class="kw">defer</span> mu.Unlock()</code></pre></div>
+<h3 id="defer-的求值时机">defer 的求值时机 <a class="anchor" href="#defer-的求值时机" aria-label="锚点">#</a></h3>
+<p>执行到 <code>defer</code> 语句时，<strong>函数和参数会立即求值</strong>，只是调用被推迟：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">defer</span> trace(<span class="str">&quot;bigSlowOperation&quot;</span>)() <span class="cmt">// 末尾的 () 不能忘</span></code></pre></div>
+<p><code>trace(...)</code> 立刻执行并返回函数，返回的函数在退出时执行。</p>
+<p><code>defer</code> 还能读取甚至修改命名返回值：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> double(x <span class="typ">int</span>) (result <span class="typ">int</span>) {
+	<span class="kw">defer</span> <span class="kw">func</span>() { fmt.Printf(<span class="str">&quot;double(%d) = %d\n&quot;</span>, x, result) }()
+	<span class="kw">return</span> x + x
+}</code></pre></div>
+<h3 id="循环里的-defer">循环里的 defer <a class="anchor" href="#循环里的-defer" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">for</span> _, filename := <span class="kw">range</span> filenames {
+	f, _ := os.Open(filename)
+	<span class="kw">defer</span> f.Close() <span class="cmt">// 危险：文件要等函数结束才关</span>
+}</code></pre></div>
+<p>可能耗尽文件描述符。解决办法是把循环体抽成独立函数，每次调用结束后 defer 就执行。</p>
+<h3 id="什么时候不用-defer">什么时候不用 defer <a class="anchor" href="#什么时候不用-defer" aria-label="锚点">#</a></h3>
+<p>写文件时，关闭错误可能携带写入失败信息，所以有时要显式检查：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">n, err = io.Copy(f, resp.Body)
+<span class="kw">if</span> closeErr := f.Close(); err == nil {
+	err = closeErr
+}</code></pre></div>
+<h2 id="59-Panic">5.9 Panic <a class="anchor" href="#59-Panic" aria-label="锚点">#</a></h2>
+<p>panic 表示程序遇到了不该发生的情况：数组越界、空指针、显式断言失败等。</p>
+<p>panic 发生时：</p>
+<ol><li>当前函数停止执行。</li><li>当前 goroutine 中所有已 defer 的函数依次执行。</li><li>程序崩溃，打印 panic 值和堆栈。</li></ol>
+<p>主动调用 panic 的合理场景：</p>
+<ul><li>到达逻辑上不可能到达的分支。</li><li>包的 <code>Must*</code> 函数，比如 <code>regexp.MustCompile</code>、<code>template.Must</code>。</li></ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> MustCompile(expr <span class="typ">string</span>) *Regexp {
+	re, err := Compile(expr)
+	<span class="kw">if</span> err != nil {
+		panic(err)
+	}
+	<span class="kw">return</span> re
+}</code></pre></div>
+<p>不要用它处理可预料的用户错误、配置错误或 I/O 失败——那些应该返回 error。<code>runtime.Stack</code> 可以在 defer 中主动打印堆栈，便于诊断。</p>
+<h2 id="510-Recover">5.10 Recover <a class="anchor" href="#510-Recover" aria-label="锚点">#</a></h2>
+<p><code>recover</code> 只能在 defer 调用的函数中生效。它能让程序从 panic 中恢复，并返回 panic 值；没有 panic 时返回 nil。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Parse(input <span class="typ">string</span>) (s *Syntax, err <span class="typ">error</span>) {
+	<span class="kw">defer</span> <span class="kw">func</span>() {
+		<span class="kw">if</span> p := recover(); p != nil {
+			err = fmt.Errorf(<span class="str">&quot;internal error: %v&quot;</span>, p)
+		}
+	}()
+	<span class="cmt">// ...parser...</span>
+}</code></pre></div>
+<h3 id="不要滥用">不要滥用 <a class="anchor" href="#不要滥用" aria-label="锚点">#</a></h3>
+<p>不加区分地 recover 所有 panic 很危险：</p>
+<ul><li>数据结构可能只更新了一半。</li><li>锁可能没释放。</li><li>连接可能没关闭。</li><li>真正的 bug 可能被悄悄吞掉。</li></ul>
+<p>安全的做法是<strong>有选择地恢复</strong>。用特定类型标记“预期 panic”：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> bailout <span class="kw">struct</span>{}
+
+<span class="kw">defer</span> <span class="kw">func</span>() {
+	<span class="kw">switch</span> p := recover(); p {
+	<span class="kw">case</span> nil:       <span class="cmt">// 没有 panic</span>
+	<span class="kw">case</span> bailout{}: <span class="cmt">// 预期，转成 error</span>
+		err = fmt.Errorf(<span class="str">&quot;multiple title elements&quot;</span>)
+	<span class="kw">default</span>:        <span class="cmt">// 未知 panic，继续抛出</span>
+		panic(p)
+	}
+}()</code></pre></div>
+<p>公共 API 应该返回 error，而不是用 panic 表达普通失败。也不要恢复别人代码里的 panic，除非像 <code>net/http</code> 那样有明确理由，并清楚代价。</p>
+<h3 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="锚点">#</a></h3>
+<ol><li>多返回值 + error 是 Go 错误处理的主干。</li><li>函数值让行为也能作为参数传递；闭包会捕获状态。</li><li>循环中创建闭包时，必须复制循环变量。</li><li><code>defer</code> 保证清理逻辑一定执行，但注意求值时机和循环陷阱。</li><li>panic 用于真正的 bug；recover 用于极少数需要“兜底”的场景，且要有选择。</li></ol></article>
+    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="ch04.html"><span>← 上一页</span><strong>第 4 章 复合数据类型</strong></a><a class="pager-next" href="ch06.html"><span>下一页 →</span><strong>第 6 章 方法</strong></a></div></nav>
+    <footer class="footer">
+      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
+      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#51-函数声明">5.1 函数声明</a><a class="toc-l2" href="#52-递归">5.2 递归</a><a class="toc-l2" href="#53-多返回值">5.3 多返回值</a><a class="toc-l2" href="#54-错误">5.4 错误</a><a class="toc-l3" href="#错误不是异常">错误不是异常</a><a class="toc-l3" href="#541-五种错误处理策略">5.4.1 五种错误处理策略</a><a class="toc-l3" href="#542-EOF">5.4.2 EOF</a><a class="toc-l2" href="#55-函数值">5.5 函数值</a><a class="toc-l2" href="#56-匿名函数与闭包">5.6 匿名函数与闭包</a><a class="toc-l3" href="#递归的匿名函数">递归的匿名函数</a><a class="toc-l3" href="#广度优先遍历">广度优先遍历</a><a class="toc-l3" href="#561-警告捕获迭代变量">5.6.1 警告：捕获迭代变量</a><a class="toc-l2" href="#57-可变参数">5.7 可变参数</a><a class="toc-l2" href="#58-Deferred-函数">5.8 Deferred 函数</a><a class="toc-l3" href="#defer-的求值时机">defer 的求值时机</a><a class="toc-l3" href="#循环里的-defer">循环里的 defer</a><a class="toc-l3" href="#什么时候不用-defer">什么时候不用 defer</a><a class="toc-l2" href="#59-Panic">5.9 Panic</a><a class="toc-l2" href="#510-Recover">5.10 Recover</a><a class="toc-l3" href="#不要滥用">不要滥用</a><a class="toc-l3" href="#本章收束">本章收束</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

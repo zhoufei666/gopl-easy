@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content=" 第 1 章 入门 本章不追求把语法讲全，而是用十来个真实小程序让你先“会用 Go”。先看程序长什么样，再回头补细节。 1.1 Hello, World # 核心问题 # 一个 Go 程序最小要有哪些部分？怎么运行它？ 最小程序 # Go 复制 package main import &amp;quot;f">
+<title>第 1 章 入门 · Go 语言圣经 通俗版</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link active" href="ch01.html">第 1 章 入门</a><div class="side-subs"><a href="#11-Hello-World">1.1 Hello, World</a><a href="#12-命令行参数">1.2 命令行参数</a><a href="#13-查找重复的行">1.3 查找重复的行</a><a href="#14-GIF-动画">1.4 GIF 动画</a><a href="#15-获取-URL">1.5 获取 URL</a><a href="#16-并发获取多个-URL">1.6 并发获取多个 URL</a><a href="#17-Web-服务">1.7 Web 服务</a><a href="#18-本章要点">1.8 本章要点</a></div><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
+  <main class="main">
+    <article class="article"><h1 id="第-1-章-入门">第 1 章 入门</h1>
+<blockquote><p>本章不追求把语法讲全，而是用十来个真实小程序让你先“会用 Go”。先看程序长什么样，再回头补细节。</p></blockquote>
+<h2 id="11-Hello-World">1.1 Hello, World <a class="anchor" href="#11-Hello-World" aria-label="锚点">#</a></h2>
+<h3 id="核心问题">核心问题 <a class="anchor" href="#核心问题" aria-label="锚点">#</a></h3>
+<p>一个 Go 程序最小要有哪些部分？怎么运行它？</p>
+<h3 id="最小程序">最小程序 <a class="anchor" href="#最小程序" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> main
+
+<span class="kw">import</span> <span class="str">&quot;fmt&quot;</span>
+
+<span class="kw">func</span> main() {
+	fmt.Println(<span class="str">&quot;Hello, 世界&quot;</span>)
+}</code></pre></div>
+<p>逐行看：</p>
+<ul><li><code>package main</code>：声明这个文件属于 <code>main</code> 包。<code>main</code> 包表示它要生成一个可执行程序，而不是一个库。</li><li><code>import &quot;fmt&quot;</code>：告诉编译器要用标准库里的 <code>fmt</code> 包，它负责格式化输入输出。</li><li><code>func main()</code>：程序入口。程序启动后，从这里的 <code>main</code> 函数开始执行。</li><li><code>fmt.Println(...)</code>：打印一行，自动在末尾加换行。<code>Println</code> 会根据参数类型自动格式化。</li></ul>
+<h3 id="怎么运行">怎么运行 <a class="anchor" href="#怎么运行" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Bash</span><button class="copy" type="button">复制</button></div><pre><code class="language-bash">go run hello.go       <span class="cmt"># 编译并立刻运行</span>
+go build hello.go     <span class="cmt"># 生成可执行文件</span>
+./hello               <span class="cmt"># Linux/macOS 运行</span>
+hello.exe             <span class="cmt"># Windows 运行</span></code></pre></div>
+<p>Go 是编译型语言。<code>go run</code> 是“先编译再运行”的快捷方式；<code>go build</code> 会把结果保存成二进制文件。默认静态链接，生成的程序通常不依赖额外运行时。</p>
+<h3 id="包声明与分号">包、声明与分号 <a class="anchor" href="#包声明与分号" aria-label="锚点">#</a></h3>
+<ul><li>一个包对应一个目录，目录里可以有多个 <code>.go</code> 文件。</li><li>源文件开头必须是 <code>package 包名</code>，后面是 <code>import</code>，再后面才是函数、变量、常量、类型声明。</li><li>声明顺序不影响编译，但人读代码时最好有稳定顺序。</li><li>Go 不需要手写分号，编译器会在特定换行处自动插入。所以左大括号 <code>{</code> 必须和 <code>func main()</code> 在同一行末尾。</li><li>少用或不用多余的分号，是 Go 代码风格的一部分。</li></ul>
+<h3 id="gofmt不要争论格式">gofmt：不要争论格式 <a class="anchor" href="#gofmt不要争论格式" aria-label="锚点">#</a></h3>
+<p>Go 自带 <code>gofmt</code>，它会把代码格式化成统一风格。风格统一不是为了好看，而是为了让工具能自动改代码、让不同人写的代码看起来像一个人写的。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Bash</span><button class="copy" type="button">复制</button></div><pre><code class="language-bash">gofmt -w hello.go
+go fmt ./...</code></pre></div>
+<p>另一个常用工具是 <code>goimports</code>，它在 <code>gofmt</code> 基础上还会自动增删 <code>import</code>。</p>
+<h2 id="12-命令行参数">1.2 命令行参数 <a class="anchor" href="#12-命令行参数" aria-label="锚点">#</a></h2>
+<h3 id="核心问题-2">核心问题 <a class="anchor" href="#核心问题-2" aria-label="锚点">#</a></h3>
+<p>程序怎样拿到启动时跟在命令后面的输入？</p>
+<h3 id="osArgs">os.Args <a class="anchor" href="#osArgs" aria-label="锚点">#</a></h3>
+<p><code>os.Args</code> 是一个字符串切片：</p>
+<ul><li><code>os.Args[0]</code>：命令本身的名字。</li><li><code>os.Args[1:]</code>：用户真正传入的参数。</li><li><code>len(os.Args)</code>：元素个数。</li><li><code>os.Args[m:n]</code>：左闭右开区间，包含 <code>m</code>，不包含 <code>n</code>。</li></ul>
+<h3 id="第一个-echo">第一个 echo <a class="anchor" href="#第一个-echo" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">&quot;fmt&quot;</span>
+	<span class="str">&quot;os&quot;</span>
+)
+
+<span class="kw">func</span> main() {
+	<span class="kw">var</span> s, sep <span class="typ">string</span>
+	<span class="kw">for</span> i := <span class="num">1</span>; i &lt; len(os.Args); i++ {
+		s += sep + os.Args[i]
+		sep = <span class="str">&quot; &quot;</span>
+	}
+	fmt.Println(s)
+}</code></pre></div>
+<p>几个关键点：</p>
+<ul><li><code>var s, sep string</code> 声明两个字符串变量，零值都是空字符串 <code>&quot;&quot;</code>。</li><li><code>+</code> 用来拼接字符串。</li><li><code>s += x</code> 等价于 <code>s = s + x</code>。</li><li><code>i := 1</code> 是短变量声明：声明变量并根据右边的值推断类型。</li><li><code>i++</code> 是语句，不是表达式，所以不能写 <code>j = i++</code>。</li></ul>
+<h3 id="for-循环的几种写法">for 循环的几种写法 <a class="anchor" href="#for-循环的几种写法" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">for</span> i := <span class="num">0</span>; i &lt; <span class="num">10</span>; i++ { } <span class="cmt">// 三段式</span>
+<span class="kw">for</span> condition { }           <span class="cmt">// 类似 while</span>
+<span class="kw">for</span> { }                     <span class="cmt">// 无限循环，用 break/return 退出</span></code></pre></div>
+<p>Go 只有 <code>for</code> 一种循环关键字，但这三种形态已经覆盖了常见需求。</p>
+<h3 id="第二个-echorange">第二个 echo：range <a class="anchor" href="#第二个-echorange" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	s, sep := <span class="str">&quot;&quot;</span>, <span class="str">&quot;&quot;</span>
+	<span class="kw">for</span> _, arg := <span class="kw">range</span> os.Args[<span class="num">1</span>:] {
+		s += sep + arg
+		sep = <span class="str">&quot; &quot;</span>
+	}
+	fmt.Println(s)
+}</code></pre></div>
+<p><code>range</code> 每次返回两个值：索引和元素。这里不需要索引，用空标识符 <code>_</code> 丢掉它。Go 不允许声明了却不使用的局部变量，所以 <code>_</code> 是必须的。</p>
+<h3 id="第三个-echostringsJoin">第三个 echo：strings.Join <a class="anchor" href="#第三个-echostringsJoin" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	fmt.Println(strings.Join(os.Args[<span class="num">1</span>:], <span class="str">&quot; &quot;</span>))
+}</code></pre></div>
+<p><code>+=</code> 反复拼接字符串会不断创建新字符串，数据量大时开销明显。<code>strings.Join</code> 一次性分配结果，更高效。调试时也可以直接：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">fmt.Println(os.Args[<span class="num">1</span>:])</code></pre></div>
+<h2 id="13-查找重复的行">1.3 查找重复的行 <a class="anchor" href="#13-查找重复的行" aria-label="锚点">#</a></h2>
+<h3 id="核心问题-3">核心问题 <a class="anchor" href="#核心问题-3" aria-label="锚点">#</a></h3>
+<p>很多程序的结构都是：<strong>读输入 → 逐条处理 → 输出结果</strong>。这一节用 <code>dup</code> 程序展示这个骨架。</p>
+<h3 id="从标准输入统计重复行">从标准输入统计重复行 <a class="anchor" href="#从标准输入统计重复行" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	counts := make(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>)
+	input := bufio.NewScanner(os.Stdin)
+
+	<span class="kw">for</span> input.Scan() {
+		counts[input.Text()]++
+	}
+
+	<span class="kw">for</span> line, n := <span class="kw">range</span> counts {
+		<span class="kw">if</span> n &gt; <span class="num">1</span> {
+			fmt.Printf(<span class="str">&quot;%d\t%s\n&quot;</span>, n, line)
+		}
+	}
+}</code></pre></div>
+<p>需要记住的点：</p>
+<ul><li><code>map[string]int</code> 是“字符串 → 整数”的映射。<code>make</code> 创建它。</li><li><code>counts[line]++</code> 第一次遇到某行时，读取到的是 <code>int</code> 的零值 <code>0</code>，然后加一。</li><li><code>bufio.Scanner</code> 按行读取输入。<code>Scan()</code> 读到一行返回 <code>true</code>，读完返回 <code>false</code>；<code>Text()</code> 给出刚读到的行。</li><li><code>range</code> 遍历 map 时顺序是<strong>不确定的</strong>，这是 Go 故意设计的，避免程序依赖遍历顺序。</li></ul>
+<h3 id="if-与格式化输出">if 与格式化输出 <a class="anchor" href="#if-与格式化输出" aria-label="锚点">#</a></h3>
+<p>Go 的 <code>if</code> 条件不加括号，但必须有大括号。<code>fmt.Printf</code> 用 verbs 控制格式：</p>
+<ul><li><code>%d</code> 十进制整数</li><li><code>%s</code> 字符串</li><li><code>%q</code> 带引号的字符串</li><li><code>%v</code> 任意值的默认格式</li><li><code>%T</code> 值的类型</li><li><code>%%</code> 一个百分号</li></ul>
+<p><code>\t</code> 是制表符，<code>\n</code> 是换行。<code>Printf</code> 默认不换行，<code>Println</code> 会换行。</p>
+<h3 id="支持文件名参数">支持文件名参数 <a class="anchor" href="#支持文件名参数" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	counts := make(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>)
+	files := os.Args[<span class="num">1</span>:]
+
+	<span class="kw">if</span> len(files) == <span class="num">0</span> {
+		countLines(os.Stdin, counts)
+	} <span class="kw">else</span> {
+		<span class="kw">for</span> _, arg := <span class="kw">range</span> files {
+			f, err := os.Open(arg)
+			<span class="kw">if</span> err != nil {
+				fmt.Fprintf(os.Stderr, <span class="str">&quot;dup2: %v\n&quot;</span>, err)
+				<span class="kw">continue</span>
+			}
+			countLines(f, counts)
+			f.Close()
+		}
+	}
+
+	<span class="kw">for</span> line, n := <span class="kw">range</span> counts {
+		<span class="kw">if</span> n &gt; <span class="num">1</span> {
+			fmt.Printf(<span class="str">&quot;%d\t%s\n&quot;</span>, n, line)
+		}
+	}
+}
+
+<span class="kw">func</span> countLines(f *os.File, counts <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>) {
+	input := bufio.NewScanner(f)
+	<span class="kw">for</span> input.Scan() {
+		counts[input.Text()]++
+	}
+}</code></pre></div>
+<ul><li><code>os.Open</code> 返回两个值：文件指针和错误。</li><li><code>err == nil</code> 表示成功；非 <code>nil</code> 表示失败。</li><li><code>Fprintf(os.Stderr, ...)</code> 把错误写到标准错误流。</li><li><code>continue</code> 跳过当前文件，继续下一个。</li><li>函数可以先调用后定义；包级别声明不分先后。</li><li>map 是引用语义：传给函数后，函数里的修改对调用者可见。</li></ul>
+<h3 id="一次性读入整个文件">一次性读入整个文件 <a class="anchor" href="#一次性读入整个文件" aria-label="锚点">#</a></h3>
+<p>第三个版本用 <code>os.ReadFile</code>（原书用旧的 <code>ioutil.ReadFile</code>）一次读完，再用 <code>strings.Split</code> 切成行。流式读取适合大输入，一次性读取代码更短但更吃内存。</p>
+<h2 id="14-GIF-动画">1.4 GIF 动画 <a class="anchor" href="#14-GIF-动画" aria-label="锚点">#</a></h2>
+<h3 id="核心问题-4">核心问题 <a class="anchor" href="#核心问题-4" aria-label="锚点">#</a></h3>
+<p>展示标准库的能力：图像、颜色、动画编码、常量、结构体和复合字面量。</p>
+<h3 id="程序做的事">程序做的事 <a class="anchor" href="#程序做的事" aria-label="锚点">#</a></h3>
+<p>程序用两个正弦波生成利萨如曲线：</p>
+<ul><li>x 方向：<code>sin(t)</code></li><li>y 方向：<code>sin(t*freq + phase)</code></li></ul>
+<p><code>freq</code> 是随机数，<code>phase</code> 每帧递增，所以画面会动。</p>
+<h3 id="关键语法">关键语法 <a class="anchor" href="#关键语法" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> palette = []color.Color{color.White, color.Black}
+
+<span class="kw">const</span> (
+	whiteIndex = <span class="num">0</span>
+	blackIndex = <span class="num">1</span>
+)
+
+anim := gif.GIF{LoopCount: nframes}
+img := image.NewPaletted(rect, palette)</code></pre></div>
+<p>要点：</p>
+<ul><li><code>const</code> 声明常量：编译期确定，运行时不变。</li><li><code>[]color.Color{...}</code> 是切片复合字面量。</li><li><code>gif.GIF{...}</code> 是结构体复合字面量；没写的字段取零值。</li><li><code>image.NewPaletted</code> 创建使用调色板的图像。</li><li><code>append</code> 把每帧追加到 <code>anim.Image</code>，把延迟追加到 <code>anim.Delay</code>。</li><li><code>gif.EncodeAll(out, &amp;anim)</code> 把动画写到输出流。</li></ul>
+<h3 id="输出">输出 <a class="anchor" href="#输出" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Bash</span><button class="copy" type="button">复制</button></div><pre><code class="language-bash">go run lissajous.go &gt; out.gif</code></pre></div>
+<p>程序写到 <code>os.Stdout</code>，重定向到文件后就能用图片查看器打开。</p>
+<h2 id="15-获取-URL">1.5 获取 URL <a class="anchor" href="#15-获取-URL" aria-label="锚点">#</a></h2>
+<h3 id="核心问题-5">核心问题 <a class="anchor" href="#核心问题-5" aria-label="锚点">#</a></h3>
+<p>用标准库发起 HTTP 请求，读取响应内容。</p>
+<h3 id="fetch-程序">fetch 程序 <a class="anchor" href="#fetch-程序" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	<span class="kw">for</span> _, url := <span class="kw">range</span> os.Args[<span class="num">1</span>:] {
+		resp, err := http.Get(url)
+		<span class="kw">if</span> err != nil {
+			fmt.Fprintf(os.Stderr, <span class="str">&quot;fetch: %v\n&quot;</span>, err)
+			os.Exit(<span class="num">1</span>)
+		}
+
+		b, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		<span class="kw">if</span> err != nil {
+			fmt.Fprintf(os.Stderr, <span class="str">&quot;fetch: reading %s: %v\n&quot;</span>, url, err)
+			os.Exit(<span class="num">1</span>)
+		}
+
+		fmt.Printf(<span class="str">&quot;%s&quot;</span>, b)
+	}
+}</code></pre></div>
+<p>要点：</p>
+<ul><li><code>http.Get</code> 发起 GET 请求，返回响应和错误。</li><li><code>resp.Body</code> 是响应体，是一个可读的流。</li><li><code>io.ReadAll</code> 读完整个响应体。</li><li><strong>必须调用 <code>resp.Body.Close()</code></strong>，否则会泄露连接和文件描述符。</li><li><code>os.Exit(1)</code> 立即结束进程，并返回非零状态码表示失败。</li></ul>
+<p>更省内存的写法是 <code>io.Copy(os.Stdout, resp.Body)</code>，不需要先把整块内容读进变量。</p>
+<h2 id="16-并发获取多个-URL">1.6 并发获取多个 URL <a class="anchor" href="#16-并发获取多个-URL" aria-label="锚点">#</a></h2>
+<h3 id="核心问题-6">核心问题 <a class="anchor" href="#核心问题-6" aria-label="锚点">#</a></h3>
+<p>让多个网络请求同时进行，而不是一个接一个等。</p>
+<h3 id="fetchall-程序">fetchall 程序 <a class="anchor" href="#fetchall-程序" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	start := time.Now()
+	ch := make(<span class="kw">chan</span> <span class="typ">string</span>)
+
+	<span class="kw">for</span> _, url := <span class="kw">range</span> os.Args[<span class="num">1</span>:] {
+		<span class="kw">go</span> fetch(url, ch)
+	}
+
+	<span class="kw">for</span> <span class="kw">range</span> os.Args[<span class="num">1</span>:] {
+		fmt.Println(&lt;-ch)
+	}
+
+	fmt.Printf(<span class="str">&quot;%.2fs elapsed\n&quot;</span>, time.Since(start).Seconds())
+}
+
+<span class="kw">func</span> fetch(url <span class="typ">string</span>, ch <span class="kw">chan</span>&lt;- <span class="typ">string</span>) {
+	start := time.Now()
+	resp, err := http.Get(url)
+	<span class="kw">if</span> err != nil {
+		ch &lt;- fmt.Sprint(err)
+		<span class="kw">return</span>
+	}
+
+	n, err := io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	<span class="kw">if</span> err != nil {
+		ch &lt;- fmt.Sprintf(<span class="str">&quot;while reading %s: %v&quot;</span>, url, err)
+		<span class="kw">return</span>
+	}
+
+	ch &lt;- fmt.Sprintf(<span class="str">&quot;%.2fs  %7d  %s&quot;</span>, time.Since(start).Seconds(), n, url)
+}</code></pre></div>
+<p>要点：</p>
+<ul><li><code>go fetch(url, ch)</code> 启动一个 goroutine，让函数在后台并发执行。</li><li><code>chan string</code> 是传递字符串的通道。</li><li><code>ch &lt;- value</code> 发送，<code>&lt;-ch</code> 接收。</li><li>发送和接收会阻塞直到配对成功，这个特性天然完成了同步。</li><li>主 goroutine 接收多少次，取决于参数个数；收齐后打印总耗时。</li><li>总耗时约等于最慢的那个请求，而不是所有请求耗时之和。</li></ul>
+<h2 id="17-Web-服务">1.7 Web 服务 <a class="anchor" href="#17-Web-服务" aria-label="锚点">#</a></h2>
+<h3 id="核心问题-7">核心问题 <a class="anchor" href="#核心问题-7" aria-label="锚点">#</a></h3>
+<p>用很少的代码写一个 HTTP 服务器。</p>
+<h3 id="最小服务器">最小服务器 <a class="anchor" href="#最小服务器" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	http.HandleFunc(<span class="str">&quot;/&quot;</span>, handler)
+	log.Fatal(http.ListenAndServe(<span class="str">&quot;localhost:8000&quot;</span>, nil))
+}
+
+<span class="kw">func</span> handler(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprintf(w, <span class="str">&quot;URL.Path = %q\n&quot;</span>, r.URL.Path)
+}</code></pre></div>
+<ul><li><code>HandleFunc(&quot;/&quot;, handler)</code> 把所有路径都交给 <code>handler</code>。</li><li><code>ListenAndServe</code> 监听 <code>localhost:8000</code> 并开始服务。</li><li>每个请求是一个 <code>*http.Request</code>，里面有 URL、Header、Method、Form 等字段。</li><li><code>http.ResponseWriter</code> 是响应输出口，<code>fmt.Fprintf</code> 可以直接往里写。</li></ul>
+<h3 id="加计数器">加计数器 <a class="anchor" href="#加计数器" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> mu sync.Mutex
+<span class="kw">var</span> count <span class="typ">int</span>
+
+<span class="kw">func</span> handler(w http.ResponseWriter, r *http.Request) {
+	mu.Lock()
+	count++
+	mu.Unlock()
+	fmt.Fprintf(w, <span class="str">&quot;URL.Path = %q\n&quot;</span>, r.URL.Path)
+}
+
+<span class="kw">func</span> counter(w http.ResponseWriter, r *http.Request) {
+	mu.Lock()
+	fmt.Fprintf(w, <span class="str">&quot;Count %d\n&quot;</span>, count)
+	mu.Unlock()
+}</code></pre></div>
+<p>服务器会为每个请求启动 goroutine。多个 goroutine 同时改 <code>count</code> 会造成数据竞争，所以用互斥锁 <code>sync.Mutex</code> 包住读写。</p>
+<h3 id="调试请求信息">调试请求信息 <a class="anchor" href="#调试请求信息" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> handler(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprintf(w, <span class="str">&quot;%s %s %s\n&quot;</span>, r.Method, r.URL, r.Proto)
+	<span class="kw">for</span> k, v := <span class="kw">range</span> r.Header {
+		fmt.Fprintf(w, <span class="str">&quot;Header[%q] = %q\n&quot;</span>, k, v)
+	}
+	<span class="kw">if</span> err := r.ParseForm(); err != nil {
+		log.Print(err)
+	}
+	<span class="kw">for</span> k, v := <span class="kw">range</span> r.Form {
+		fmt.Fprintf(w, <span class="str">&quot;Form[%q] = %q\n&quot;</span>, k, v)
+	}
+}</code></pre></div>
+<p><code>if err := r.ParseForm(); err != nil</code> 把错误变量限制在 <code>if</code> 语句内部，是 Go 里很常见的写法。</p>
+<h3 id="ioWriter一个小小的接口">io.Writer：一个小小的接口 <a class="anchor" href="#ioWriter一个小小的接口" aria-label="锚点">#</a></h3>
+<p><code>os.Stdout</code>、<code>resp.Body</code> 的目标、<code>http.ResponseWriter</code> 虽然用途不同，但都能接收写入操作。它们共同满足 <code>io.Writer</code> 接口。正因为如此，前面的 <code>lissajous</code> 函数既能写文件，也能写 HTTP 响应：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">http.HandleFunc(<span class="str">&quot;/&quot;</span>, <span class="kw">func</span>(w http.ResponseWriter, r *http.Request) {
+	lissajous(w)
+})</code></pre></div>
+<h2 id="18-本章要点">1.8 本章要点 <a class="anchor" href="#18-本章要点" aria-label="锚点">#</a></h2>
+<h3 id="switch">switch <a class="anchor" href="#switch" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">switch</span> x {
+<span class="kw">case</span> <span class="num">1</span>:
+	fmt.Println(<span class="str">&quot;one&quot;</span>)
+<span class="kw">case</span> <span class="num">2</span>:
+	fmt.Println(<span class="str">&quot;two&quot;</span>)
+<span class="kw">default</span>:
+	fmt.Println(<span class="str">&quot;other&quot;</span>)
+}</code></pre></div>
+<p>Go 的 <code>switch</code> 默认在每个 <code>case</code> 后自动 <code>break</code>。要贯穿到下一个 <code>case</code>，必须显式写 <code>fallthrough</code>。</p>
+<p>无标签 switch 等价于 <code>switch true</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">switch</span> {
+<span class="kw">case</span> x &gt; <span class="num">0</span>:
+	<span class="kw">return</span> <span class="num">1</span>
+<span class="kw">case</span> x &lt; <span class="num">0</span>:
+	<span class="kw">return</span> -<span class="num">1</span>
+<span class="kw">default</span>:
+	<span class="kw">return</span> <span class="num">0</span>
+}</code></pre></div>
+<h3 id="命名类型指针方法与接口">命名类型、指针、方法与接口 <a class="anchor" href="#命名类型指针方法与接口" aria-label="锚点">#</a></h3>
+<ul><li><code>type Point struct { X, Y int }</code> 给结构体起名字。</li><li><code>&amp;x</code> 取地址，<code>*p</code> 取指针指向的值。Go 有指针，但没有指针运算。</li><li>方法可以绑定到命名类型上。</li><li>接口描述“能做什么”，不关心具体是什么类型。</li></ul>
+<h3 id="包与注释">包与注释 <a class="anchor" href="#包与注释" aria-label="锚点">#</a></h3>
+<ul><li>写新程序前先看标准库和社区库，别重复造轮子。</li><li><code>go doc http.ListenAndServe</code> 可以在命令行看文档。</li><li>包注释放在文件开头，函数注释放在函数前。<code>godoc</code> 会读取这些注释生成文档。</li><li>多行注释用 <code>/* ... */</code>，但注释里不能再嵌注释。</li></ul>
+<h3 id="本章真正要带走的">本章真正要带走的 <a class="anchor" href="#本章真正要带走的" aria-label="锚点">#</a></h3>
+<ol><li>Go 程序由包组成，<code>main</code> 包 + <code>main</code> 函数构成可执行程序。</li><li><code>go run</code> / <code>go build</code> / <code>gofmt</code> 是每天都会用到的命令。</li><li>切片、map、for、if、range 是后面所有章节的基础。</li><li>goroutine 和 channel 让并发变得像普通函数调用一样自然。</li><li><code>io.Writer</code> 这样的接口让同一段代码能写到不同目标。</li></ol></article>
+    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="front.html"><span>← 上一页</span><strong>序与前言</strong></a><a class="pager-next" href="ch02.html"><span>下一页 →</span><strong>第 2 章 程序结构</strong></a></div></nav>
+    <footer class="footer">
+      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
+      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#11-Hello-World">1.1 Hello, World</a><a class="toc-l3" href="#核心问题">核心问题</a><a class="toc-l3" href="#最小程序">最小程序</a><a class="toc-l3" href="#怎么运行">怎么运行</a><a class="toc-l3" href="#包声明与分号">包、声明与分号</a><a class="toc-l3" href="#gofmt不要争论格式">gofmt：不要争论格式</a><a class="toc-l2" href="#12-命令行参数">1.2 命令行参数</a><a class="toc-l3" href="#核心问题-2">核心问题</a><a class="toc-l3" href="#osArgs">os.Args</a><a class="toc-l3" href="#第一个-echo">第一个 echo</a><a class="toc-l3" href="#for-循环的几种写法">for 循环的几种写法</a><a class="toc-l3" href="#第二个-echorange">第二个 echo：range</a><a class="toc-l3" href="#第三个-echostringsJoin">第三个 echo：strings.Join</a><a class="toc-l2" href="#13-查找重复的行">1.3 查找重复的行</a><a class="toc-l3" href="#核心问题-3">核心问题</a><a class="toc-l3" href="#从标准输入统计重复行">从标准输入统计重复行</a><a class="toc-l3" href="#if-与格式化输出">if 与格式化输出</a><a class="toc-l3" href="#支持文件名参数">支持文件名参数</a><a class="toc-l3" href="#一次性读入整个文件">一次性读入整个文件</a><a class="toc-l2" href="#14-GIF-动画">1.4 GIF 动画</a><a class="toc-l3" href="#核心问题-4">核心问题</a><a class="toc-l3" href="#程序做的事">程序做的事</a><a class="toc-l3" href="#关键语法">关键语法</a><a class="toc-l3" href="#输出">输出</a><a class="toc-l2" href="#15-获取-URL">1.5 获取 URL</a><a class="toc-l3" href="#核心问题-5">核心问题</a><a class="toc-l3" href="#fetch-程序">fetch 程序</a><a class="toc-l2" href="#16-并发获取多个-URL">1.6 并发获取多个 URL</a><a class="toc-l3" href="#核心问题-6">核心问题</a><a class="toc-l3" href="#fetchall-程序">fetchall 程序</a><a class="toc-l2" href="#17-Web-服务">1.7 Web 服务</a><a class="toc-l3" href="#核心问题-7">核心问题</a><a class="toc-l3" href="#最小服务器">最小服务器</a><a class="toc-l3" href="#加计数器">加计数器</a><a class="toc-l3" href="#调试请求信息">调试请求信息</a><a class="toc-l3" href="#ioWriter一个小小的接口">io.Writer：一个小小的接口</a><a class="toc-l2" href="#18-本章要点">1.8 本章要点</a><a class="toc-l3" href="#switch">switch</a><a class="toc-l3" href="#命名类型指针方法与接口">命名类型、指针、方法与接口</a><a class="toc-l3" href="#包与注释">包与注释</a><a class="toc-l3" href="#本章真正要带走的">本章真正要带走的</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

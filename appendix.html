@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content=" 附录 英文原版并没有附录部分，只有索引。中文版增加附录，用来收录一些和本书相关的内容：英文原版的勘误、作者和译者、译文授权等（以后可能还会增加习题解答）。 特别说明：中文版附录 没有 包含英文原版的索引信息。因为原版索引记录的是英文页码位置，而中文版是以 GitBook 方式组织的 HTML 网页">
+<title>附录 · Go 语言圣经 通俗版</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link active" href="appendix.html">附录</a><div class="side-subs"><a href="#附录-A原文勘误">附录 A：原文勘误</a><a href="#附录-B作者译者">附录 B：作者/译者</a><a href="#附录-C译文授权">附录 C：译文授权</a><a href="#附录-D其它语言">附录 D：其它语言</a></div><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
+  <main class="main">
+    <article class="article"><h1 id="附录">附录</h1>
+<blockquote><p>英文原版并没有附录部分，只有索引。中文版增加附录，用来收录一些和本书相关的内容：英文原版的勘误、作者和译者、译文授权等（以后可能还会增加习题解答）。</p><p>特别说明：中文版附录<strong>没有</strong>包含英文原版的索引信息。因为原版索引记录的是英文页码位置，而中文版是以 GitBook 方式组织的 HTML 网页，把英文页码转成章节位置会更合理，不过这涉及繁琐的手工操作。如果你有更好的建议，欢迎告知。</p></blockquote>
+<h2 id="附录-A原文勘误">附录 A：原文勘误 <a class="anchor" href="#附录-A原文勘误" aria-label="锚点">#</a></h2>
+<p>这一节收录英文原版的勘误（供对照中英文阅读的读者参考）。格式为"页码、段落：原文 → 应改为"，并注明报告者和已在第几版印刷修正。</p>
+<ul><li><strong>p.9, ¶2</strong>：<code>can compared</code> 应为 <code>can be compared</code>。（Antonio Macías Ojeda，2015-10-22；第二版已修正）</li><li><strong>p.13</strong>：<code>gopl.io/ch1/lissajous</code> 程序印出来的是确定性的，不是随机的。可下载版本已加上一条语句，让每次运行都生成伪随机图像：</li></ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">  rand.Seed(time.Now().UTC().UnixNano())</code></pre></div>
+<p>（Randall McPherson，2015-10-19）</p>
+<ul><li><strong>p.15, ¶2</strong>：<code>inner loop</code> 应为 <code>outer loop</code>。（Ralph Corderoy，2015-11-28；第三版已修正）</li><li><strong>p.19, ¶2</strong>：<code>Go&#x27;s libraries makes</code> 应为 <code>Go&#x27;s library makes</code>。（Victor Farazdagi，2015-11-30；第三版已修正）</li><li><strong>p.40, ¶4</strong>：<code>value of the underlying type</code> 应为 <code>value of an unnamed type with the same underlying type</code>。（Carlos Romero Brox，2015-12-19）</li><li><strong>p.40, ¶1</strong>：该段结尾应是句号，不是逗号。（Victor Farazdagi，2015-11-30；第三版已修正）</li><li><strong>p.43, ¶3</strong>：导入声明的解释在 §10.4，不是 §10.3。（Peter Jurgensen，2015-11-21；第三版已修正）</li><li><strong>p.48</strong>：<code>f.ReadByte()</code> 作为引用 f 的例子，但 <code>*os.File</code> 没有这个方法。四处 <code>ReadByte</code> 都应改为 <code>Stat</code>。（Peter Olsen，2016-01-06；第三版已修正）</li><li><strong>p.52, ¶2</strong>：两处 <code>an synonym</code> 应为 <code>a synonym</code>。（第二版已修正）</li><li><strong>p.52, ¶9</strong>：<code>The integer arithmetic operators</code> 应为 <code>The arithmetic operators</code>。（Yoshiki Shibata，2015-12-20）</li><li><strong>p.68</strong>：UTF-8 编码表每个首字节都少了一位，修正后的表如下。（Akshay Kumar，2015-11-02；第二版已修正）</li></ul>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">  0xxxxxxx                             runes 0−127     (ASCII)
+  110xxxxx 10xxxxxx                    128−2047        (values &lt;128 unused)
+  1110xxxx 10xxxxxx 10xxxxxx           2048−65535      (values &lt;2048 unused)
+  11110xxx 10xxxxxx 10xxxxxx 10xxxxxx  65536−0x10ffff  (other values unused)</code></pre></div>
+<ul><li><strong>p.73, ¶1</strong>：<code>a exercise</code> 应为 <code>an exercise</code>。（vrajmohan，2015-12-28）</li><li><strong>p.74</strong>：<code>gopl.io/ch3/printints</code> 的注释应写 <code>fmt.Sprint</code>，不是 <code>fmt.Sprintf</code>。（第二版已修正）</li><li><strong>p.75, ¶4</strong>：<code>%u</code> 应为 <code>%o</code>。（William Hannish，2015-12-21）</li><li><strong>p.76</strong>：注释 <code>// &quot;time.Duration 5m0s</code> 应补上结尾的双引号。（第二版已修正）</li><li><strong>p.79, ¶4</strong>：关于无类型常量的描述说反了——第一个语句是声明（declaration），另外三个才是赋值（assignment）。（Yoshiki Shibata，2015-11-09；第三版已修正）</li><li><strong>p.112</strong>：练习 4.11 要求写一个 GitHub Issues 的 &quot;CRUD&quot;（增删改查）工具，但 GitHub 目前不允许删除 Issues，<code>delete</code> 应改为 <code>close</code>。（Yoshiki Shibata，2016-01-18）</li><li><strong>p.115</strong>：<code>gopl.io/ch4/issueshtml</code> 模板里的 anchor 元素少了闭合标签 <code>&lt;/a&gt;</code>。（Taj Khattra，2016-01-19）</li><li><strong>p.132, ¶3 后的代码</strong>：最后的注释应为 <code>// compile error: can&#x27;t assign func(int, int) int to func(int) int</code>。（Toni Suter，2015-11-21；第三版已修正）</li><li><strong>p.160, ¶4</strong>：<code>Get(&quot;item&quot;))</code> 应为 <code>Get(&quot;item&quot;)</code>。（Yoshiki Shibata，2016-02-01）</li><li><strong>p.166, ¶2</strong>：<code>way</code> 应为 <code>a way</code>。（第三版已修正）</li><li><strong>p.200, TestEval 函数</strong>：最后一次 <code>t.Errorf</code> 调用的格式化字符串里，<code>test.env</code> 应用 <code>%v</code> 而非 <code>%s</code>。（Mitsuteru Sawa，2015-12-07；第三版已修正）</li><li><strong>p.222, 练习 8.1</strong>：最后一条命令里伦敦和东京的端口号应对调，以和前面的命令一致。（Kiyoshi Kamishima，2016-01-08）</li><li><strong>p.272, ¶3</strong>：<code>the request body</code> 应为 <code>the response body</code>。（曹春晖，2016-01-19）</li><li><strong>p.288, ¶4 后的代码</strong>：导入声明里 <code>database/mysql</code> 应为 <code>database/sql</code>。（Jose Colon Rodriguez，2016-01-09）</li><li><strong>p.347, 练习 12.8</strong>：<code>like json.Marshal</code> 应为 <code>like json.Unmarshal</code>。（chai2010，2016-01-01）</li><li><strong>p.362</strong>：<code>gopl.io/ch13/bzip</code> 程序不符合 Go/C 之间传递指针的规则——C 函数 <code>bz2compress</code> 把 Go 指针（<code>in</code>）临时存进了 Go 堆上的 <code>bz_stream</code> 变量。<code>bz_stream</code> 应该由 C 函数分配，并在 <code>BZ2_bzCompressEnd</code> 之后显式释放。（Joe Tsai，2015-11-18；第三版已修正）</li></ul>
+<h2 id="附录-B作者译者">附录 B：作者/译者 <a class="anchor" href="#附录-B作者译者" aria-label="锚点">#</a></h2>
+<h3 id="英文作者">英文作者 <a class="anchor" href="#英文作者" aria-label="锚点">#</a></h3>
+<ul><li><strong>Alan A. A. Donovan</strong> 是 Google 纽约 Go 团队的成员。他拥有剑桥和麻省理工的计算机科学学位，从 1996 年起在工业界编程。2005 年起在 Google 从事基础设施项目，是其专有构建系统 Blaze 的共同设计者。他为 Go 程序静态分析开发了许多库和工具，包括 oracle、<code>godoc -analysis</code>、eg 和 gorename。</li></ul>
+<ul><li><strong>Brian W. Kernighan</strong> 是普林斯顿大学计算机科学系教授。1969 至 2000 年间是贝尔实验室计算科学研究中心的技术成员，从事 Unix 的语言和工具研究。他是多本书的合著者，包括《C 程序设计语言（第二版）》（Prentice Hall，1988）和《程序设计实践》（Addison-Wesley，1999）。</li></ul>
+<h3 id="中文译者">中文译者 <a class="anchor" href="#中文译者" aria-label="锚点">#</a></h3>
+<div class="table-wrap"><table><thead><tr><th>译者</th><th>章节</th></tr></thead><tbody><tr><td>chai2010 <code>&lt;chaishushan@gmail.com&gt;</code></td><td>前言 / 第 2～4 章 / 第 10～13 章</td></tr><tr><td>Xargin <code>&lt;cao1988228@163.com&gt;</code></td><td>第 1 章 / 第 6 章 / 第 8～9 章</td></tr><tr><td>CrazySssst</td><td>第 5 章</td></tr><tr><td>foreversmart <code>&lt;njutree@gmail.com&gt;</code></td><td>第 7 章</td></tr></tbody></table></div>
+<h2 id="附录-C译文授权">附录 C：译文授权 <a class="anchor" href="#附录-C译文授权" aria-label="锚点">#</a></h2>
+<p>除特别注明外，本站内容均采用<strong>知识共享-署名（CC-BY）3.0</strong> 协议授权，代码遵循 Go 项目的 BSD 协议授权。</p>
+<h2 id="附录-D其它语言">附录 D：其它语言 <a class="anchor" href="#附录-D其它语言" aria-label="锚点">#</a></h2>
+<p>下表是 <em>The Go Programming Language</em> 的其他语言版本：</p>
+<div class="table-wrap"><table><thead><tr><th>语言</th><th>版本</th><th>时间</th><th>译者</th><th>ISBN</th></tr></thead><tbody><tr><td>中文</td><td>《Go语言圣经》</td><td>2016/2/1</td><td>chai2010, Xargin, CrazySssst, foreversmart</td><td>?</td></tr><tr><td>韩语</td><td>Acorn Publishing（韩国）</td><td>2016</td><td>Seung Lee</td><td>9788960778320</td></tr><tr><td>俄语</td><td>Williams Publishing（俄罗斯）</td><td>2016</td><td>?</td><td>9785845920515</td></tr><tr><td>波兰语</td><td>Helion（波兰）</td><td>2016</td><td>?</td><td>?</td></tr><tr><td>日语</td><td>Maruzen Publishing（日本）</td><td>2017</td><td>Yoshiki Shibata</td><td>9784621300251</td></tr><tr><td>葡萄牙语</td><td>Novatec Editora（巴西）</td><td>2017</td><td>?</td><td>?</td></tr><tr><td>中文简体</td><td>Pearson Education Asia</td><td>2017</td><td>?</td><td>?</td></tr><tr><td>中文繁体</td><td>Gotop Information（中国台湾）</td><td>2017</td><td>?</td><td>?</td></tr></tbody></table></div></article>
+    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="ch13.html"><span>← 上一页</span><strong>第 13 章 底层编程</strong></a></div></nav>
+    <footer class="footer">
+      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
+      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#附录-A原文勘误">附录 A：原文勘误</a><a class="toc-l2" href="#附录-B作者译者">附录 B：作者/译者</a><a class="toc-l3" href="#英文作者">英文作者</a><a class="toc-l3" href="#中文译者">中文译者</a><a class="toc-l2" href="#附录-C译文授权">附录 C：译文授权</a><a class="toc-l2" href="#附录-D其它语言">附录 D：其它语言</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

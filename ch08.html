@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content=" 第 8 章 Goroutines 和 Channels 这一章讲 Go 的招牌能力：用 goroutine 表示并发任务，用 channel 在任务之间传递数据和同步。核心模型是 CSP——不要靠共享内存通信，而靠通信来协调。 8.1 Goroutines # goroutine 是 Go 里的并">
+<title>第 8 章 Goroutines 和 Channels · Go 语言圣经 通俗版</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link active" href="ch08.html">第 8 章 Goroutines 和 Channels</a><div class="side-subs"><a href="#81-Goroutines">8.1 Goroutines</a><a href="#82-示例并发的-Clock-服务">8.2 示例：并发的 Clock 服务</a><a href="#83-示例并发的-Echo-服务">8.3 示例：并发的 Echo 服务</a><a href="#84-Channels">8.4 Channels</a><a href="#85-并发的循环">8.5 并发的循环</a><a href="#86-示例并发的-Web-爬虫">8.6 示例：并发的 Web 爬虫</a><a href="#87-基于-select-的多路复用">8.7 基于 select 的多路复用</a><a href="#88-示例并发的目录遍历">8.8 示例：并发的目录遍历</a><a href="#89-并发的退出">8.9 并发的退出</a><a href="#810-示例聊天服务">8.10 示例：聊天服务</a></div><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
+  <main class="main">
+    <article class="article"><h1 id="第-8-章-Goroutines-和-Channels">第 8 章 Goroutines 和 Channels</h1>
+<blockquote><p>这一章讲 Go 的招牌能力：用 goroutine 表示并发任务，用 channel 在任务之间传递数据和同步。核心模型是 CSP——不要靠共享内存通信，而靠通信来协调。</p></blockquote>
+<h2 id="81-Goroutines">8.1 Goroutines <a class="anchor" href="#81-Goroutines" aria-label="锚点">#</a></h2>
+<p>goroutine 是 Go 里的并发执行单元，可以粗略理解为很轻的线程。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">f()    <span class="cmt">// 调用 f，等它返回</span>
+<span class="kw">go</span> f() <span class="cmt">// 新开一个 goroutine 调用 f，立刻返回</span></code></pre></div>
+<p>程序启动时，<code>main</code> 函数运行在 main goroutine 里。main 返回时，整个程序退出，其他 goroutine 会被直接终止。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	<span class="kw">go</span> spinner(<span class="num">100</span> * time.Millisecond) <span class="cmt">// 后台转圈</span>
+	fibN := fib(<span class="num">45</span>)                    <span class="cmt">// 慢计算</span>
+	fmt.Printf(<span class="str">&quot;\rFibonacci(45) = %d\n&quot;</span>, fibN)
+}</code></pre></div>
+<p>这里 <code>spinner</code> 和 <code>fib</code> 同时运行，互不调用。没有 goroutine 时只能一个做完再做另一个。</p>
+<h2 id="82-示例并发的-Clock-服务">8.2 示例：并发的 Clock 服务 <a class="anchor" href="#82-示例并发的-Clock-服务" aria-label="锚点">#</a></h2>
+<p>先看顺序版本：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">listener, _ := net.Listen(<span class="str">&quot;tcp&quot;</span>, <span class="str">&quot;localhost:8000&quot;</span>)
+<span class="kw">for</span> {
+	conn, err := listener.Accept()
+	<span class="kw">if</span> err != nil {
+		log.Print(err)
+		<span class="kw">continue</span>
+	}
+	handleConn(conn) <span class="cmt">// 一次只服务一个客户端</span>
+}</code></pre></div>
+<p><code>handleConn</code> 每秒向连接写一次当前时间，直到客户端断开。第二个客户端必须等第一个结束。</p>
+<p>改成并发只需一个关键字：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">go</span> handleConn(conn)</code></pre></div>
+<p>现在每个连接都由独立 goroutine 处理，多个客户端可以同时收到时间。</p>
+<p>顺带一提，Go 的时间格式模板很特别：用 <code>Mon Jan 2 03:04:05PM 2006 UTC-0700</code> 这个“魔数”作为参考，而不是 <code>%Y-%m-%d</code>。可以记成“1月2日3点4分5秒，06年，UTC-0700”。</p>
+<h2 id="83-示例并发的-Echo-服务">8.3 示例：并发的 Echo 服务 <a class="anchor" href="#83-示例并发的-Echo-服务" aria-label="锚点">#</a></h2>
+<p>即使在同一个连接里，也可能要并发。</p>
+<p>服务端每读到一行就启动一个 echo goroutine：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> handleConn(c net.Conn) {
+	input := bufio.NewScanner(c)
+	<span class="kw">for</span> input.Scan() {
+		<span class="kw">go</span> echo(c, input.Text(), <span class="num">1</span>*time.Second)
+	}
+	c.Close()
+}</code></pre></div>
+<p>客户端也要并发：一个 goroutine 读服务端的响应并打印，main goroutine 读标准输入并发送：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">go</span> mustCopy(os.Stdout, conn)
+mustCopy(conn, os.Stdin)</code></pre></div>
+<p>注意：要让多个 goroutine 安全地写同一个 <code>net.Conn</code>，需要确认类型本身是否并发安全；很多类型不是。下一章会讨论这个问题。</p>
+<h2 id="84-Channels">8.4 Channels <a class="anchor" href="#84-Channels" aria-label="锚点">#</a></h2>
+<p>channel 是 goroutine 之间的通信管道。声明为 <code>chan T</code>，表示只能传递 <code>T</code> 类型的值。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">ch := make(<span class="kw">chan</span> <span class="typ">int</span>)       <span class="cmt">// 无缓冲</span>
+ch = make(<span class="kw">chan</span> <span class="typ">int</span>, <span class="num">3</span>)     <span class="cmt">// 缓冲容量 3</span></code></pre></div>
+<p>操作：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">ch &lt;- x     <span class="cmt">// 发送</span>
+x = &lt;-ch    <span class="cmt">// 接收并赋值</span>
+&lt;-ch        <span class="cmt">// 接收，丢弃结果</span>
+close(ch)   <span class="cmt">// 关闭</span></code></pre></div>
+<p>channel 是引用类型，零值为 nil。相同类型的 channel 可以用 <code>==</code> 比较，判断是否是同一个对象。</p>
+<p>关闭后的 channel：</p>
+<ul><li>再发送会 panic。</li><li>已发送的数据仍可接收。</li><li>数据收完后，接收立即返回零值。</li></ul>
+<h3 id="841-无缓冲-channel">8.4.1 无缓冲 channel <a class="anchor" href="#841-无缓冲-channel" aria-label="锚点">#</a></h3>
+<p>无缓冲 channel 的发送和接收会<strong>互相阻塞直到配对</strong>。这个特性本身就完成了同步：接收方拿到数据时，发送方的相关写入一定已经完成（happens before）。</p>
+<p>用 channel 等待后台 goroutine：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">done := make(<span class="kw">chan</span> <span class="kw">struct</span>{})
+<span class="kw">go</span> <span class="kw">func</span>() {
+	io.Copy(os.Stdout, conn)
+	done &lt;- <span class="kw">struct</span>{}{}
+}()
+mustCopy(conn, os.Stdin)
+conn.Close()
+&lt;-done <span class="cmt">// 等后台完成</span></code></pre></div>
+<p><code>struct{}</code> 不携带信息，只表示“事件发生了”。这种 channel 常用于同步。</p>
+<p>“happens before” 不是肉眼看到的先后，而是<strong>可依赖的完成关系</strong>。</p>
+<h3 id="842-Pipeline串联的-channel">8.4.2 Pipeline：串联的 channel <a class="anchor" href="#842-Pipeline串联的-channel" aria-label="锚点">#</a></h3>
+<p>一个 channel 的输出作为下一个的输入：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">naturals := make(<span class="kw">chan</span> <span class="typ">int</span>)
+squares := make(<span class="kw">chan</span> <span class="typ">int</span>)
+
+<span class="kw">go</span> <span class="kw">func</span>() {
+	<span class="kw">for</span> x := <span class="num">0</span>; x &lt; <span class="num">100</span>; x++ {
+		naturals &lt;- x
+	}
+	close(naturals)
+}()
+
+<span class="kw">go</span> <span class="kw">func</span>() {
+	<span class="kw">for</span> x := <span class="kw">range</span> naturals {
+		squares &lt;- x * x
+	}
+	close(squares)
+}()
+
+<span class="kw">for</span> x := <span class="kw">range</span> squares {
+	fmt.Println(x)
+}</code></pre></div>
+<p>关键模式：</p>
+<ul><li>发送方负责 <code>close</code>。</li><li>接收方用 <code>range</code> 自动在 channel 关闭且数据耗尽后退出。</li><li>只有需要告诉接收方“没有更多数据”时才必须关闭 channel。</li><li>重复关闭、关闭 nil channel 都会 panic。</li></ul>
+<h3 id="843-单向-channel">8.4.3 单向 channel <a class="anchor" href="#843-单向-channel" aria-label="锚点">#</a></h3>
+<p>当 channel 作为参数时，往往只允许发送或接收：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">chan</span>&lt;- <span class="typ">int</span> <span class="cmt">// 只能发送</span>
+&lt;-<span class="kw">chan</span> <span class="typ">int</span> <span class="cmt">// 只能接收</span></code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> counter(out <span class="kw">chan</span>&lt;- <span class="typ">int</span>) {
+	<span class="kw">for</span> x := <span class="num">0</span>; x &lt; <span class="num">100</span>; x++ {
+		out &lt;- x
+	}
+	close(out)
+}
+
+<span class="kw">func</span> squarer(out <span class="kw">chan</span>&lt;- <span class="typ">int</span>, in &lt;-<span class="kw">chan</span> <span class="typ">int</span>) {
+	<span class="kw">for</span> v := <span class="kw">range</span> in {
+		out &lt;- v * v
+	}
+	close(out)
+}
+
+<span class="kw">func</span> printer(in &lt;-<span class="kw">chan</span> <span class="typ">int</span>) {
+	<span class="kw">for</span> v := <span class="kw">range</span> in {
+		fmt.Println(v)
+	}
+}</code></pre></div>
+<p>双向 channel 可以隐式转成单向；反过来不行。对只接收 channel 调用 <code>close</code> 是编译错误。</p>
+<h3 id="844-带缓冲-channel">8.4.4 带缓冲 channel <a class="anchor" href="#844-带缓冲-channel" aria-label="锚点">#</a></h3>
+<p>带缓冲 channel 内部是队列：</p>
+<ul><li>队列满时发送阻塞。</li><li>队列空时接收阻塞。</li><li><code>cap(ch)</code> 看容量，<code>len(ch)</code> 看当前元素数。</li></ul>
+<p>它把发送和接收在时间上解耦。典型例子：并发请求三个镜像，只取最快响应。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> mirroredQuery() <span class="typ">string</span> {
+	responses := make(<span class="kw">chan</span> <span class="typ">string</span>, <span class="num">3</span>)
+	<span class="kw">go</span> <span class="kw">func</span>() { responses &lt;- request(<span class="str">&quot;asia.gopl.io&quot;</span>) }()
+	<span class="kw">go</span> <span class="kw">func</span>() { responses &lt;- request(<span class="str">&quot;europe.gopl.io&quot;</span>) }()
+	<span class="kw">go</span> <span class="kw">func</span>() { responses &lt;- request(<span class="str">&quot;americas.gopl.io&quot;</span>) }()
+	<span class="kw">return</span> &lt;-responses
+}</code></pre></div>
+<p>如果用无缓冲 channel，慢的两个 goroutine 会永远卡在发送上——这叫 <strong>goroutine 泄漏</strong>，GC 不会回收仍在阻塞的 goroutine。</p>
+<p>容量选择影响正确性，也影响性能。缓冲能削峰填谷，但如果上游一直比下游快，缓冲通常会满，加容量也没用。不要单靠调缓存容量解决处理能力不足。</p>
+<h2 id="85-并发的循环">8.5 并发的循环 <a class="anchor" href="#85-并发的循环" aria-label="锚点">#</a></h2>
+<p>生成缩略图是典型的“易并行”任务：每个文件互不影响。</p>
+<p>错误写法：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">for</span> _, f := <span class="kw">range</span> filenames {
+	<span class="kw">go</span> thumbnail.ImageFile(f) <span class="cmt">// main 立即返回，不等完成</span>
+}</code></pre></div>
+<p>正确思路：用 channel 收集完成事件。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">ch := make(<span class="kw">chan</span> <span class="kw">struct</span>{})
+<span class="kw">for</span> _, f := <span class="kw">range</span> filenames {
+	<span class="kw">go</span> <span class="kw">func</span>(f <span class="typ">string</span>) {
+		thumbnail.ImageFile(f)
+		ch &lt;- <span class="kw">struct</span>{}{}
+	}(f) <span class="cmt">// 注意把 f 作为参数传入</span>
+}
+<span class="kw">for</span> <span class="kw">range</span> filenames {
+	&lt;-ch
+}</code></pre></div>
+<p><strong>为什么要把 f 传参？</strong> 因为循环变量 <code>f</code> 是同一个变量，所有闭包共享它。不传参的话，goroutine 真正执行时可能看到的是最后一个值。</p>
+<p>返回错误时，如果提前 return 而没人继续接收错误 channel，其他 goroutine 会永远阻塞——又是 goroutine 泄漏。用容量足够的缓冲 channel 可以避免：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">ch := make(<span class="kw">chan</span> item, len(filenames))</code></pre></div>
+<p>当任务数量事先未知时，用 <code>sync.WaitGroup</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> wg sync.WaitGroup
+<span class="kw">for</span> f := <span class="kw">range</span> filenames {
+	wg.Add(<span class="num">1</span>) <span class="cmt">// 必须在启动 goroutine 前调用</span>
+	<span class="kw">go</span> <span class="kw">func</span>(f <span class="typ">string</span>) {
+		<span class="kw">defer</span> wg.Done()
+		<span class="cmt">// ...</span>
+	}(f)
+}
+<span class="kw">go</span> <span class="kw">func</span>() {
+	wg.Wait()
+	close(sizes)
+}()
+<span class="kw">for</span> size := <span class="kw">range</span> sizes {
+	total += size
+}</code></pre></div>
+<p><code>Add</code> 在 goroutine 启动前调用，<code>Done</code> 用 defer 保证执行；单独一个 closer goroutine 负责在全部完成后关闭结果 channel。</p>
+<h2 id="86-示例并发的-Web-爬虫">8.6 示例：并发的 Web 爬虫 <a class="anchor" href="#86-示例并发的-Web-爬虫" aria-label="锚点">#</a></h2>
+<p>把第 5 章的广度优先爬虫改成并发版：用 channel 代替 worklist slice。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">worklist := make(<span class="kw">chan</span> []<span class="typ">string</span>)
+<span class="kw">go</span> <span class="kw">func</span>() { worklist &lt;- os.Args[<span class="num">1</span>:] }() <span class="cmt">// 避免死锁</span>
+
+seen := make(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">bool</span>)
+<span class="kw">for</span> list := <span class="kw">range</span> worklist {
+	<span class="kw">for</span> _, link := <span class="kw">range</span> list {
+		<span class="kw">if</span> !seen[link] {
+			seen[link] = true
+			<span class="kw">go</span> <span class="kw">func</span>(link <span class="typ">string</span>) {
+				worklist &lt;- crawl(link)
+			}(link)
+		}
+	}
+}</code></pre></div>
+<p>两个问题：</p>
+<ol><li><strong>过度并发</strong>：创建太多连接，触发“too many open files”，甚至表现为 DNS 失败。</li><li><strong>永不终止</strong>：不知道什么时候所有任务都结束了。</li></ol>
+<h3 id="用信号量限制并发">用信号量限制并发 <a class="anchor" href="#用信号量限制并发" aria-label="锚点">#</a></h3>
+<p>用带缓冲 channel 当计数信号量：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> tokens = make(<span class="kw">chan</span> <span class="kw">struct</span>{}, <span class="num">20</span>)
+
+<span class="kw">func</span> crawl(url <span class="typ">string</span>) []<span class="typ">string</span> {
+	tokens &lt;- <span class="kw">struct</span>{}{} <span class="cmt">// 获取令牌</span>
+	list, err := links.Extract(url)
+	&lt;-tokens             <span class="cmt">// 释放令牌</span>
+	<span class="cmt">// ...</span>
+	<span class="kw">return</span> list
+}</code></pre></div>
+<p>最多 20 个请求同时进行。令牌数应接近系统资源上限。</p>
+<h3 id="用计数器保证终止">用计数器保证终止 <a class="anchor" href="#用计数器保证终止" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> n <span class="typ">int</span>
+n++
+<span class="kw">go</span> <span class="kw">func</span>() { worklist &lt;- os.Args[<span class="num">1</span>:] }()
+
+<span class="kw">for</span> ; n &gt; <span class="num">0</span>; n-- {
+	list := &lt;-worklist
+	<span class="kw">for</span> _, link := <span class="kw">range</span> list {
+		<span class="kw">if</span> !seen[link] {
+			seen[link] = true
+			n++
+			<span class="kw">go</span> <span class="kw">func</span>(link <span class="typ">string</span>) {
+				worklist &lt;- crawl(link)
+			}(link)
+		}
+	}
+}</code></pre></div>
+<p><code>n</code> 记录“还有多少个发送待完成”，减到 0 就说明没活了。</p>
+<p>另一种思路是固定 20 个常驻 crawler goroutine，由 main goroutine 统一去重并把 URL 喂给它们。<code>seen</code> map 只被 main 访问，这种<strong>约束</strong>本身就是一种正确性保障。</p>
+<h2 id="87-基于-select-的多路复用">8.7 基于 select 的多路复用 <a class="anchor" href="#87-基于-select-的多路复用" aria-label="锚点">#</a></h2>
+<p><code>select</code> 等待多个通信操作中可执行的那个：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">select</span> {
+<span class="kw">case</span> &lt;-ch1:
+	<span class="cmt">// ...</span>
+<span class="kw">case</span> x := &lt;-ch2:
+	<span class="cmt">// 使用 x</span>
+<span class="kw">case</span> ch3 &lt;- y:
+	<span class="cmt">// ...</span>
+<span class="kw">default</span>:
+	<span class="cmt">// 都不就绪时执行</span>
+}</code></pre></div>
+<p>火箭发射倒计时例子：等待定时事件，或等待用户按回车中止。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">select</span> {
+<span class="kw">case</span> &lt;-time.After(<span class="num">10</span> * time.Second):
+	<span class="cmt">// 发射</span>
+<span class="kw">case</span> &lt;-abort:
+	fmt.Println(<span class="str">&quot;Launch aborted!&quot;</span>)
+	<span class="kw">return</span>
+}</code></pre></div>
+<ul><li>多个 case 同时就绪时随机选一个，保证公平。</li><li>空 <code>select{}</code> 永远阻塞。</li><li><code>default</code> 让 select 变成非阻塞轮询。</li><li>nil channel 上的通信永远阻塞，可以用来“禁用”某个 case。</li></ul>
+<h3 id="timeTick-的陷阱">time.Tick 的陷阱 <a class="anchor" href="#timeTick-的陷阱" aria-label="锚点">#</a></h3>
+<p><code>time.Tick</code> 创建的 goroutine 会一直发送事件。如果程序提前退出且不再接收，就会泄漏。需要停止时用：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">ticker := time.NewTicker(time.Second)
+&lt;-ticker.C
+ticker.Stop()</code></pre></div>
+<h2 id="88-示例并发的目录遍历">8.8 示例：并发的目录遍历 <a class="anchor" href="#88-示例并发的目录遍历" aria-label="锚点">#</a></h2>
+<p><code>du</code> 程序递归遍历目录，把每个文件大小发到 channel。</p>
+<p>并发版本对每个子目录启动 goroutine，用 <code>WaitGroup</code> 计数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> walkDir(dir <span class="typ">string</span>, n *sync.WaitGroup, fileSizes <span class="kw">chan</span>&lt;- <span class="typ">int64</span>) {
+	<span class="kw">defer</span> n.Done()
+	<span class="kw">for</span> _, entry := <span class="kw">range</span> dirents(dir) {
+		<span class="kw">if</span> entry.IsDir() {
+			n.Add(<span class="num">1</span>)
+			<span class="kw">go</span> walkDir(filepath.Join(dir, entry.Name()), n, fileSizes)
+		} <span class="kw">else</span> {
+			fileSizes &lt;- entry.Size()
+		}
+	}
+}</code></pre></div>
+<p>main 中另起 goroutine 等待计数归零后关闭 channel。</p>
+<p>用 <code>select</code> 加入 <code>-v</code> 进度显示：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> tick &lt;-<span class="kw">chan</span> time.Time
+<span class="kw">if</span> *verbose {
+	tick = time.Tick(<span class="num">500</span> * time.Millisecond)
+}
+
+<span class="kw">for</span> {
+	<span class="kw">select</span> {
+	<span class="kw">case</span> size, ok := &lt;-fileSizes:
+		<span class="kw">if</span> !ok {
+			<span class="kw">break</span> loop <span class="cmt">// 标签 break 同时退出 select 和 for</span>
+		}
+		<span class="cmt">// 累加</span>
+	<span class="kw">case</span> &lt;-tick:
+		printDiskUsage(nfiles, nbytes)
+	}
+}</code></pre></div>
+<p>如果 <code>-v</code> 没开，<code>tick</code> 保持 nil，对应 case 自动禁用。</p>
+<p>高并发读目录同样需要信号量防止打开太多文件。</p>
+<h2 id="89-并发的退出">8.9 并发的退出 <a class="anchor" href="#89-并发的退出" aria-label="锚点">#</a></h2>
+<p>Go 没有“从一个 goroutine 杀掉另一个 goroutine”的机制，因为那会让共享状态变得不可预测。正确做法是<strong>请求</strong>对方自行退出。</p>
+<p>向 channel 发送退出信号只适合一个接收者；多个接收者会互相“抢走”消息。更好的办法是<strong>关闭 channel 来广播</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> done = make(<span class="kw">chan</span> <span class="kw">struct</span>{})
+
+<span class="kw">func</span> cancelled() <span class="typ">bool</span> {
+	<span class="kw">select</span> {
+	<span class="kw">case</span> &lt;-done:
+		<span class="kw">return</span> true
+	<span class="kw">default</span>:
+		<span class="kw">return</span> false
+	}
+}</code></pre></div>
+<p>监听标准输入，一旦有输入就 <code>close(done)</code>。所有 goroutine 通过 <code>cancelled()</code> 轮询。</p>
+<p>主 goroutine 收到取消后要排空结果 channel，避免 worker 卡在发送上：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">case</span> &lt;-done:
+	<span class="kw">for</span> <span class="kw">range</span> fileSizes {
+		<span class="cmt">// 排空</span>
+	}
+	<span class="kw">return</span></code></pre></div>
+<p>在循环关键位置检查取消状态，能避免在取消后又创建新 goroutine。对获取信号量的操作也用 select，可以让取消更快响应。</p>
+<h2 id="810-示例聊天服务">8.10 示例：聊天服务 <a class="anchor" href="#810-示例聊天服务" aria-label="锚点">#</a></h2>
+<p>聊天服务器有四类 goroutine：</p>
+<ul><li>main：监听并接受连接。</li><li>broadcaster：唯一持有 <code>clients</code> map，处理加入、离开和消息广播。</li><li>每个连接一个 <code>handleConn</code>：读客户端输入，发送到全局 <code>messages</code>。</li><li>每个连接一个 <code>clientWriter</code>：从该客户端的专属 channel 读取并写回网络。</li></ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> client <span class="kw">chan</span>&lt;- <span class="typ">string</span>
+
+<span class="kw">var</span> (
+	entering = make(<span class="kw">chan</span> client)
+	leaving  = make(<span class="kw">chan</span> client)
+	messages = make(<span class="kw">chan</span> <span class="typ">string</span>)
+)
+
+<span class="kw">func</span> broadcaster() {
+	clients := make(<span class="kw">map</span>[client]<span class="typ">bool</span>)
+	<span class="kw">for</span> {
+		<span class="kw">select</span> {
+		<span class="kw">case</span> msg := &lt;-messages:
+			<span class="kw">for</span> cli := <span class="kw">range</span> clients {
+				cli &lt;- msg
+			}
+		<span class="kw">case</span> cli := &lt;-entering:
+			clients[cli] = true
+		<span class="kw">case</span> cli := &lt;-leaving:
+			delete(clients, cli)
+			close(cli)
+		}
+	}
+}</code></pre></div>
+<p>这个设计很漂亮：<strong><code>clients</code> map 只被 broadcaster 访问，所以不需要锁</strong>。共享的只有 channel 和 <code>net.Conn</code>，它们本身是并发安全的。</p>
+<p>n 个客户端时共有 <code>2n+2</code> 个 goroutine，却没有一把显式锁。这就是 CSP 风格的力量：把状态约束在单个 goroutine 内，用 channel 传递变化。</p>
+<h3 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="锚点">#</a></h3>
+<ol><li><code>go f()</code> 启动 goroutine；main 返回会终止整个程序。</li><li>无缓冲 channel 同时传递数据和同步；带缓冲 channel 解耦收发。</li><li>发送方关闭 channel，接收方用 <code>range</code> 或 <code>ok</code> 判断结束。</li><li>循环里启动 goroutine 要传参复制循环变量；提前返回要防止 goroutine 泄漏。</li><li><code>select</code> 实现多路复用；<code>close(done)</code> 是广播取消的标准方式。</li><li>把共享状态限制在单个 goroutine 内，往往比加锁更简单、更可靠。</li></ol></article>
+    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="ch07.html"><span>← 上一页</span><strong>第 7 章 接口</strong></a><a class="pager-next" href="ch09.html"><span>下一页 →</span><strong>第 9 章 基于共享变量的并发</strong></a></div></nav>
+    <footer class="footer">
+      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
+      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#81-Goroutines">8.1 Goroutines</a><a class="toc-l2" href="#82-示例并发的-Clock-服务">8.2 示例：并发的 Clock 服务</a><a class="toc-l2" href="#83-示例并发的-Echo-服务">8.3 示例：并发的 Echo 服务</a><a class="toc-l2" href="#84-Channels">8.4 Channels</a><a class="toc-l3" href="#841-无缓冲-channel">8.4.1 无缓冲 channel</a><a class="toc-l3" href="#842-Pipeline串联的-channel">8.4.2 Pipeline：串联的 channel</a><a class="toc-l3" href="#843-单向-channel">8.4.3 单向 channel</a><a class="toc-l3" href="#844-带缓冲-channel">8.4.4 带缓冲 channel</a><a class="toc-l2" href="#85-并发的循环">8.5 并发的循环</a><a class="toc-l2" href="#86-示例并发的-Web-爬虫">8.6 示例：并发的 Web 爬虫</a><a class="toc-l3" href="#用信号量限制并发">用信号量限制并发</a><a class="toc-l3" href="#用计数器保证终止">用计数器保证终止</a><a class="toc-l2" href="#87-基于-select-的多路复用">8.7 基于 select 的多路复用</a><a class="toc-l3" href="#timeTick-的陷阱">time.Tick 的陷阱</a><a class="toc-l2" href="#88-示例并发的目录遍历">8.8 示例：并发的目录遍历</a><a class="toc-l2" href="#89-并发的退出">8.9 并发的退出</a><a class="toc-l2" href="#810-示例聊天服务">8.10 示例：聊天服务</a><a class="toc-l3" href="#本章收束">本章收束</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

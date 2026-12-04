@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="《Go 语言圣经》通俗版：按原书章节重新整理，简单直白、清晰易懂，且保持专业正确。">
+<title>Go 语言圣经 · 通俗版</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
+  <main class="main">
+    <article class="article home">
+      <div class="hero">
+        <div class="hero-tag">THE GO PROGRAMMING LANGUAGE · 通俗整理版</div>
+        <h1>Go 语言圣经 <span>通俗版</span></h1>
+        <p class="hero-lead">按原书章节层级逐章重写：把晦涩的长句讲直白，把示例代码写清楚，同时保留术语、语义与边界条件的准确性。</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="front.html">从序与前言开始 →</a>
+          <a class="btn" href="ch01.html">直接读第 1 章</a>
+        </div>
+      </div>
+      <div class="feature-grid">
+        <div class="feature"><h3>原书结构</h3><p>章 → 节 → 少数小节，完全沿用原书层级，不打乱、不遗漏。</p></div>
+        <div class="feature"><h3>通俗表达</h3><p>用更直白的话解释概念，复杂的例子拆成能读懂、能运行的小段。</p></div>
+        <div class="feature"><h3>专业准确</h3><p>内容正确排第一：术语、语义、边界条件不为“好懂”而说错。</p></div>
+      </div>
+      <h2 id="catalog">全书目录</h2>
+      <div class="catalog"><a class="catalog-item" href="front.html"><strong>序与前言</strong><span>译者序 · 前言 · 本书组织</span></a><a class="catalog-item" href="ch01.html"><strong>第 1 章 入门</strong><span>1 Hello, World · 2 命令行参数 · 3 查找重复的行 · 4 GIF 动画</span></a><a class="catalog-item" href="ch02.html"><strong>第 2 章 程序结构</strong><span>1 命名 · 2 声明 · 3 变量 · 4 赋值</span></a><a class="catalog-item" href="ch03.html"><strong>第 3 章 基础数据类型</strong><span>1 整型 · 2 浮点数 · 3 复数 · 4 布尔型</span></a><a class="catalog-item" href="ch04.html"><strong>第 4 章 复合数据类型</strong><span>1 数组 · 2 Slice · 3 Map · 4 结构体</span></a><a class="catalog-item" href="ch05.html"><strong>第 5 章 函数</strong><span>1 函数声明 · 2 递归 · 3 多返回值 · 4 错误</span></a><a class="catalog-item" href="ch06.html"><strong>第 6 章 方法</strong><span>1 方法声明 · 2 基于指针对象的方法 · 3 通过嵌入结构体扩展类型 · 4 方法值和方法表达式</span></a><a class="catalog-item" href="ch07.html"><strong>第 7 章 接口</strong><span>1 接口是合约 · 2 接口类型 · 3 实现接口的条件 · 4 flag.Value 接口</span></a><a class="catalog-item" href="ch08.html"><strong>第 8 章 Goroutines 和 Channels</strong><span>1 Goroutines · 2 示例：并发的 Clock 服务 · 3 示例：并发的 Echo 服务 · 4 Channels</span></a><a class="catalog-item" href="ch09.html"><strong>第 9 章 基于共享变量的并发</strong><span>1 竞争条件 · 2 sync.Mutex 互斥锁 · 3 sync.RWMutex 读写锁 · 4 内存同步</span></a><a class="catalog-item" href="ch10.html"><strong>第 10 章 包和工具</strong><span>1 包简介 · 2 导入路径 · 3 包声明 · 4 导入声明</span></a><a class="catalog-item" href="ch11.html"><strong>第 11 章 测试</strong><span>1 go test · 2 测试函数 · 3 测试覆盖率 · 4 基准测试</span></a><a class="catalog-item" href="ch12.html"><strong>第 12 章 反射</strong><span>1 为何需要反射？ · 2 reflect.Type 和 reflect.Value · 3 Display，一个递归的值打印器 · 4 示例：编码为 S 表达式</span></a><a class="catalog-item" href="ch13.html"><strong>第 13 章 底层编程</strong><span>1 unsafe.Sizeof、Alignof 和 Offsetof · 2 unsafe.Pointer · 3 示例：深度相等判断 · 4 通过 cgo 调用 C 代码</span></a><a class="catalog-item" href="appendix.html"><strong>附录</strong><span>勘误 · 作者译者 · 授权 · 其它语言</span></a></div>
+      <div class="notice">
+        <h3>关于本站</h3>
+        <p>本站依据公开的《Go 语言圣经》中文版（gopl-zh.github.io）重新整理，属于学习用途的通俗化改写。原书英文版由 Alan A. A. Donovan 与 Brian W. Kernighan 合著，中文版由社区协作翻译。内容采用 <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC-BY 3.0</a> 授权，代码遵循 Go 项目的 BSD 协议。</p>
+      </div>
+    </article>
+    <footer class="footer">
+      <p>静态站点，可直接部署到 GitHub Pages。所有页面相互跳转，支持章内目录、搜索与深浅主题。</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#catalog">全书目录</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

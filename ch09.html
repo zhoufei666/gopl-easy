@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content=" 第 9 章 基于共享变量的并发 上一章用 goroutine 和 channel 写出了并发程序，但刻意绕开了并发中最棘手的问题。这一章正面处理它：当多个 goroutine 访问同一份数据时会发生什么、怎么分析、怎么解决。最后比较 goroutine 和操作系统的线程到底有什么不同。 9.1 竞">
+<title>第 9 章 基于共享变量的并发 · Go 语言圣经 通俗版</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link active" href="ch09.html">第 9 章 基于共享变量的并发</a><div class="side-subs"><a href="#91-竞争条件">9.1 竞争条件</a><a href="#92-syncMutex-互斥锁">9.2 sync.Mutex 互斥锁</a><a href="#93-syncRWMutex-读写锁">9.3 sync.RWMutex 读写锁</a><a href="#94-内存同步">9.4 内存同步</a><a href="#95-syncOnce-惰性初始化">9.5 sync.Once 惰性初始化</a><a href="#96-竞争条件检测">9.6 竞争条件检测</a><a href="#97-示例并发的非阻塞缓存">9.7 示例：并发的非阻塞缓存</a><a href="#98-Goroutines-和线程">9.8 Goroutines 和线程</a></div><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
+  <main class="main">
+    <article class="article"><h1 id="第-9-章-基于共享变量的并发">第 9 章 基于共享变量的并发</h1>
+<blockquote><p>上一章用 goroutine 和 channel 写出了并发程序，但刻意绕开了并发中最棘手的问题。这一章正面处理它：当多个 goroutine 访问同一份数据时会发生什么、怎么分析、怎么解决。最后比较 goroutine 和操作系统的线程到底有什么不同。</p></blockquote>
+<h2 id="91-竞争条件">9.1 竞争条件 <a class="anchor" href="#91-竞争条件" aria-label="锚点">#</a></h2>
+<p>在只有一个 goroutine 的程序里，执行顺序就是代码的书写顺序，一目了然。但在有多个 goroutine 的程序里，每个 goroutine 内部的语句仍然按顺序执行，可不同 goroutine 之间的事件谁先谁后，一般无法判断。当我们无法确定事件 x 在事件 y 之前还是之后时，就说 x 和 y 是<strong>并发的</strong>。</p>
+<p>一个函数如果在线性程序里正确，在并发调用时也仍然正确（调用方不需要额外同步），我们就说它是<strong>并发安全的</strong>。如果一个类型的所有可访问方法和操作都是并发安全的，这个类型就是并发安全的。</p>
+<p>要记住一个关键点：<strong>并发安全的类型是例外，不是常态</strong>。只有当文档明确说明某个类型并发安全时，你才可以并发访问它。包级别的导出函数通常是并发安全的，但包级变量不行——因为无法限制在单个 goroutine 里，修改它们"必须"加锁。</p>
+<p>并发调用会出问题的原因很多：死锁、活锁、资源饥饿等。这一章聚焦最常见的一种——<strong>竞争条件（race condition）</strong>：多个 goroutine 交叉执行时得不到正确结果。它之所以恶劣，是因为问题会一直潜伏，只在极少见的情况下冒出来——可能只在负载很大时，或只在特定编译器、平台、架构上。因此极难复现和诊断。</p>
+<h3 id="银行账户的经典例子">银行账户的经典例子 <a class="anchor" href="#银行账户的经典例子" aria-label="锚点">#</a></h3>
+<p>用一个只有余额的银行账户来说明：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> bank
+
+<span class="kw">var</span> balance <span class="typ">int</span>
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) { balance = balance + amount }
+<span class="kw">func</span> Balance() <span class="typ">int</span>       { <span class="kw">return</span> balance }</code></pre></div>
+<p>顺序调用时，<code>Balance()</code> 总会返回之前所有存款之和，没问题。但并发调用就不一定了。看两个 goroutine：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Alice</span>
+<span class="kw">go</span> <span class="kw">func</span>() {
+	bank.Deposit(<span class="num">200</span>)                <span class="cmt">// A1</span>
+	fmt.Println(<span class="str">&quot;=&quot;</span>, bank.Balance()) <span class="cmt">// A2</span>
+}()
+
+<span class="cmt">// Bob</span>
+<span class="kw">go</span> bank.Deposit(<span class="num">100</span>) <span class="cmt">// B</span></code></pre></div>
+<p>直觉上以为只有三种交错：Alice 先、Bob 先、Alice/Bob/Alice 交错，最终余额都是 $300，差别只是 Alice 的余额单里有没有算上 Bob 的钱。</p>
+<p>但这个直觉是错的。还有第四种可能：Bob 的存款正好插在 Alice 存款的中间——在读出余额之后、写回余额之前。因为 A1 其实是"读、写"两步（记作 A1r 和 A1w）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">A1r      0     ... = balance + amount   // 读到 0，算出 200
+B      100                              // Bob 存 100，余额变 100
+A1w    200     balance = ...            // Alice 写回 200，覆盖了 Bob
+A2  &quot;= 200&quot;</code></pre></div>
+<p>最终余额是 $200，Bob 的钱丢了。这就是<strong>数据竞争</strong>：两个以上 goroutine 并发访问同一个变量，且至少有一个是写操作。</p>
+<h3 id="数据竞争为什么这么危险">数据竞争为什么这么危险 <a class="anchor" href="#数据竞争为什么这么危险" aria-label="锚点">#</a></h3>
+<p>如果竞争的是一个比机器字更大的类型——比如 interface、string、slice——后果更严重。看这段代码：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x []<span class="typ">int</span>
+<span class="kw">go</span> <span class="kw">func</span>() { x = make([]<span class="typ">int</span>, <span class="num">10</span>) }()
+<span class="kw">go</span> <span class="kw">func</span>() { x = make([]<span class="typ">int</span>, <span class="num">1000000</span>) }()
+x[<span class="num">999999</span>] = <span class="num">1</span> <span class="cmt">// 未定义行为，可能破坏内存</span></code></pre></div>
+<p>slice 由指针、长度、容量三部分组成。如果指针来自第一个 <code>make</code>，长度却来自第二个，<code>x</code> 就成了一个"自称长度 100 万、实际只有 10 个元素"的混合体。写入第 999999 个元素时会跑到很远的内存位置，结果无法预测，调试起来是噩梦。这叫<strong>未定义行为</strong>，C 程序员很熟悉；幸运的是 Go 里比 C 温和得多。</p>
+<p>不要相信"良性的数据竞争"这种说法。有人会找理由："互斥太贵""只是写写日志""丢几条消息无所谓"。在自己的机器上没出过问题，只会给你虚假的信心。<strong>经验法则：根本不存在良性数据竞争，一定要避免。</strong></p>
+<h3 id="避免数据竞争的三种方法">避免数据竞争的三种方法 <a class="anchor" href="#避免数据竞争的三种方法" aria-label="锚点">#</a></h3>
+<p>重复一遍定义，因为它太重要了：<strong>数据竞争发生在两个以上 goroutine 并发访问同一变量、且至少一个为写操作时。</strong> 由此有三种避免方法：</p>
+<p><strong>方法一：不去写它。</strong> 比如一个懒加载的图标 map：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> icons = make(<span class="kw">map</span>[<span class="typ">string</span>]image.Image)
+
+<span class="kw">func</span> loadIcon(name <span class="typ">string</span>) image.Image
+
+<span class="cmt">// 并发不安全！</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image {
+	icon, ok := icons[name]
+	<span class="kw">if</span> !ok {
+		icon = loadIcon(name)
+		icons[name] = icon <span class="cmt">// 并发写</span>
+	}
+	<span class="kw">return</span> icon
+}</code></pre></div>
+<p>如果在创建 goroutine 之前就把所有条目初始化好、之后永不修改，那么任意多个 goroutine 并发读都是安全的：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> icons = <span class="kw">map</span>[<span class="typ">string</span>]image.Image{
+	<span class="str">&quot;spades.png&quot;</span>:   loadIcon(<span class="str">&quot;spades.png&quot;</span>),
+	<span class="str">&quot;hearts.png&quot;</span>:   loadIcon(<span class="str">&quot;hearts.png&quot;</span>),
+	<span class="str">&quot;diamonds.png&quot;</span>: loadIcon(<span class="str">&quot;diamonds.png&quot;</span>),
+	<span class="str">&quot;clubs.png&quot;</span>:    loadIcon(<span class="str">&quot;clubs.png&quot;</span>),
+}
+
+<span class="cmt">// 并发安全</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image { <span class="kw">return</span> icons[name] }</code></pre></div>
+<p><code>icons</code> 在包初始化阶段（main 开始之前）赋值完成，之后不再改动。<strong>从不修改的数据结构（不可变量）天然并发安全，不需要同步。</strong> 但像银行账户这种必须更新的场景就用不了。</p>
+<p><strong>方法二：不让多个 goroutine 访问它。</strong> 这是上一章大多数程序采用的办法。并发爬虫里 <code>seen</code> map 只有 main goroutine 访问；聊天服务里 <code>clients</code> map 只有 broadcaster goroutine 访问。变量被限制在单一 goroutine 内，其他 goroutine 只能通过 channel 发请求来间接读写。</p>
+<p>这就是 Go 的口头禅：<strong>不要用共享数据来通信，要用通信来共享数据。</strong> 专门用一个 goroutine 保管某个变量、通过 channel 响应对它的请求，这个 goroutine 叫这个变量的 <strong>monitor（监控）goroutine</strong>。</p>
+<p>用 monitor goroutine 重写的银行：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Package bank provides a concurrency-safe bank with one account.</span>
+<span class="kw">package</span> bank
+
+<span class="kw">var</span> deposits  = make(<span class="kw">chan</span> <span class="typ">int</span>) <span class="cmt">// 发送存款金额</span>
+<span class="kw">var</span> balances  = make(<span class="kw">chan</span> <span class="typ">int</span>) <span class="cmt">// 接收余额</span>
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) { deposits &lt;- amount }
+<span class="kw">func</span> Balance() <span class="typ">int</span>       { <span class="kw">return</span> &lt;-balances }
+
+<span class="kw">func</span> teller() {
+	<span class="kw">var</span> balance <span class="typ">int</span> <span class="cmt">// balance 被限制在 teller goroutine 内</span>
+	<span class="kw">for</span> {
+		<span class="kw">select</span> {
+		<span class="kw">case</span> amount := &lt;-deposits:
+			balance += amount
+		<span class="kw">case</span> balances &lt;- balance:
+		}
+	}
+}
+
+<span class="kw">func</span> init() {
+	<span class="kw">go</span> teller() <span class="cmt">// 启动监控 goroutine</span>
+}</code></pre></div>
+<p>即使变量无法终身绑定到一个 goroutine，这个思路依然有用。比如流水线中，一个 goroutine 把变量的地址通过 channel 传给下一个，传出去之后就不再碰它——这样每次访问都是线性的。这种规则叫<strong>串行绑定（serial confinement）</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Cake <span class="kw">struct</span>{ state <span class="typ">string</span> }
+
+<span class="kw">func</span> baker(cooked <span class="kw">chan</span>&lt;- *Cake) {
+	<span class="kw">for</span> {
+		cake := new(Cake)
+		cake.state = <span class="str">&quot;cooked&quot;</span>
+		cooked &lt;- cake <span class="cmt">// baker 之后不再碰这个蛋糕</span>
+	}
+}
+
+<span class="kw">func</span> icer(iced <span class="kw">chan</span>&lt;- *Cake, cooked &lt;-<span class="kw">chan</span> *Cake) {
+	<span class="kw">for</span> cake := <span class="kw">range</span> cooked {
+		cake.state = <span class="str">&quot;iced&quot;</span>
+		iced &lt;- cake <span class="cmt">// icer 之后不再碰这个蛋糕</span>
+	}
+}</code></pre></div>
+<p><strong>方法三：允许多个 goroutine 访问，但同一时刻最多一个。</strong> 这叫<strong>互斥（mutual exclusion）</strong>，下一节详细讲。</p>
+<blockquote><p>练习 9.1：给 bank1 程序加一个 <code>Withdraw(amount int)</code> 取款函数，返回事务成功还是因为余额不足失败。消息要发给 monitor goroutine，并带上取款额度以及一个新的 channel，monitor 用这个 channel 把布尔结果发回给 Withdraw。</p></blockquote>
+<h2 id="92-syncMutex-互斥锁">9.2 sync.Mutex 互斥锁 <a class="anchor" href="#92-syncMutex-互斥锁" aria-label="锚点">#</a></h2>
+<p>第 8.6 节用容量为 20 的 buffered channel 当计数信号量，限制同时最多 20 个 HTTP 请求。同理，容量为 1 的 channel（<strong>二元信号量</strong>）能保证同一时刻只有一个 goroutine 访问共享变量：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> (
+	sema    = make(<span class="kw">chan</span> <span class="kw">struct</span>{}, <span class="num">1</span>) <span class="cmt">// 保护 balance 的二元信号量</span>
+	balance <span class="typ">int</span>
+)
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) {
+	sema &lt;- <span class="kw">struct</span>{}{} <span class="cmt">// 获取令牌</span>
+	balance = balance + amount
+	&lt;-sema <span class="cmt">// 释放令牌</span>
+}
+
+<span class="kw">func</span> Balance() <span class="typ">int</span> {
+	sema &lt;- <span class="kw">struct</span>{}{}
+	b := balance
+	&lt;-sema
+	<span class="kw">return</span> b
+}</code></pre></div>
+<p>这种互斥很实用，<code>sync</code> 包里的 <code>Mutex</code> 类型就是它的现成实现。<code>Lock</code> 获取锁，<code>Unlock</code> 释放锁：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">&quot;sync&quot;</span>
+
+<span class="kw">var</span> (
+	mu      sync.Mutex <span class="cmt">// 保护 balance</span>
+	balance <span class="typ">int</span>
+)
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) {
+	mu.Lock()
+	balance = balance + amount
+	mu.Unlock()
+}
+
+<span class="kw">func</span> Balance() <span class="typ">int</span> {
+	mu.Lock()
+	b := balance
+	mu.Unlock()
+	<span class="kw">return</span> b
+}</code></pre></div>
+<p>每次访问变量前调用 <code>Lock</code>，如果锁已被别人拿走就阻塞等待，直到对方 <code>Unlock</code>。惯例是把被保护的变量紧挨着 mutex 声明（如上面 <code>mu</code> 后面的 <code>balance</code>）；如果不这么做，要在文档里说明。</p>
+<p><code>Lock</code> 和 <code>Unlock</code> 之间的代码叫<strong>临界区</strong>，锁的持有者必须在其他 goroutine 拿锁前 <code>Unlock</code>。无论函数从哪条路径返回——包括错误路径——都要释放锁。</p>
+<h3 id="用-defer-保证解锁">用 defer 保证解锁 <a class="anchor" href="#用-defer-保证解锁" aria-label="锚点">#</a></h3>
+<p>上面临界区只有一行，直接写 <code>Unlock</code> 没问题。但临界区一复杂，尤其是要尽早出错返回时，就很难靠人眼保证 <code>Lock</code>/<code>Unlock</code> 在所有路径都配对。这时 <code>defer</code> 是救星：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Balance() <span class="typ">int</span> {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	<span class="kw">return</span> balance
+}</code></pre></div>
+<p><code>Unlock</code> 会在 <code>return</code> 读取完 <code>balance</code> 之后才执行，而且即使临界区里发生 panic 也会执行（这对用 recover 恢复的程序很重要）。<code>defer</code> 只比显式 <code>Unlock</code> 多一点点成本，换来的是代码整洁和正确性——<strong>并发程序里，整洁通常比过度优化更重要</strong>。</p>
+<h3 id="锁的粒度与不可重入">锁的粒度与不可重入 <a class="anchor" href="#锁的粒度与不可重入" aria-label="锚点">#</a></h3>
+<p>看这个取款函数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// 不是原子操作！</span>
+<span class="kw">func</span> Withdraw(amount <span class="typ">int</span>) <span class="typ">bool</span> {
+	Deposit(-amount)
+	<span class="kw">if</span> Balance() &lt; <span class="num">0</span> {
+		Deposit(amount)
+		<span class="kw">return</span> false <span class="cmt">// 余额不足</span>
+	}
+	<span class="kw">return</span> true
+}</code></pre></div>
+<p>结果是对的，但有个副作用：并发取款较多时，余额可能瞬时被减到 0 以下，导致本该成功的取款被拒绝。问题是<strong>取款不是原子的</strong>——它有三个步骤，每步各自加锁解锁，没有任何一把锁覆盖整个取款过程。</p>
+<p>理想情况是整个操作只加一次锁。但下面这样是错的：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// 错误！会死锁</span>
+<span class="kw">func</span> Withdraw(amount <span class="typ">int</span>) <span class="typ">bool</span> {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	Deposit(-amount) <span class="cmt">// 这里又调用 mu.Lock()</span>
+	<span class="cmt">// ...</span>
+}</code></pre></div>
+<p><code>Deposit</code> 会再次调用 <code>mu.Lock()</code>，但 Go 的 mutex <strong>不可重入</strong>——对已锁的 mutex 再次上锁会导致死锁，Withdraw 永远阻塞。</p>
+<p>不可重入是有充分理由的：mutex 要保证共享变量在关键点的<strong>不变性</strong>。一层含义是"没有 goroutine 在访问变量"，更深一层是：拿到锁的 goroutine 可以断定变量处于一个不变的状态，更新期间短暂破坏，释放锁时必须恢复不变性。可重入锁做不到这更深一层（ Russ Cox 认为可重入锁是 bug 的温床）。</p>
+<p>通用解法是把函数拆成两半：一个不导出的版本假设调用方已持锁、只做实际操作；一个导出的版本负责加锁解锁：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Withdraw(amount <span class="typ">int</span>) <span class="typ">bool</span> {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	deposit(-amount)
+	<span class="kw">if</span> balance &lt; <span class="num">0</span> {
+		deposit(amount)
+		<span class="kw">return</span> false <span class="cmt">// 余额不足</span>
+	}
+	<span class="kw">return</span> true
+}
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	deposit(amount)
+}
+
+<span class="kw">func</span> Balance() <span class="typ">int</span> {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	<span class="kw">return</span> balance
+}
+
+<span class="cmt">// 调用前必须已经持有锁</span>
+<span class="kw">func</span> deposit(amount <span class="typ">int</span>) { balance += amount }</code></pre></div>
+<p>这里体现了<strong>封装</strong>（第 6.6 节）的另一个好处：封装带来数据结构的不变性，也帮我们获得并发的不变性。用 mutex 时，<strong>确保 mutex 和它保护的变量都不被导出</strong>（小写开头，且不要被大写开头的函数访问）——无论是包级变量还是结构体字段。</p>
+<blockquote><p>上面这种&quot;导出函数 + mutex + 私有变量&quot;的编排叫 <strong>monitor</strong>，和第 9.1 节的 monitor goroutine 是同一个词、同一种思想：由一个代理人保证变量被顺序访问。</p></blockquote>
+<h2 id="93-syncRWMutex-读写锁">9.3 sync.RWMutex 读写锁 <a class="anchor" href="#93-syncRWMutex-读写锁" aria-label="锚点">#</a></h2>
+<p>Bob 怕钱丢，写了个程序每秒查几百次余额，在家、在单位、在手机上都跑。银行发现流量陡增拖慢了存取款——因为所有余额查询是互斥的，一次只能一个，还临时挡住了别的 goroutine。</p>
+<p>但 <code>Balance</code> 只是读变量，只要没有存款或取款同时进行，让多个 <code>Balance</code> 并发执行其实是安全的。我们需要一种锁：<strong>允许多个读操作并行，但写操作完全互斥</strong>。这就是"多读单写"锁，Go 里是 <code>sync.RWMutex</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> mu sync.RWMutex
+<span class="kw">var</span> balance <span class="typ">int</span>
+
+<span class="kw">func</span> Balance() <span class="typ">int</span> {
+	mu.RLock() <span class="cmt">// 读锁</span>
+	<span class="kw">defer</span> mu.RUnlock()
+	<span class="kw">return</span> balance
+}</code></pre></div>
+<p><code>Balance</code> 用 <code>RLock</code>/<code>RUnlock</code> 获取和释放共享的读锁；<code>Deposit</code> 不变，仍用 <code>Lock</code>/<code>Unlock</code> 获取独占的写锁。改完后 Bob 的查询可以并行完成，锁在更多时间可用，存款也能及时响应了。</p>
+<p>两个注意点：</p>
+<ol><li><strong>读锁只在临界区确实没有任何写操作时才能用。</strong> 别想当然认为&quot;逻辑上只读&quot;的函数真的只读——它可能顺手给内部计数器 +1，或更新缓存来加速后续调用。有疑问就用互斥锁。</li><li><strong>只有当持锁的 goroutine 大多是读操作、且锁存在竞争（goroutine 需要等待）时，<code>RWMutex</code> 才有收益。</strong> 它的内部记录更复杂，在无竞争时比普通 mutex 慢一些。</li></ol>
+<h2 id="94-内存同步">9.4 内存同步 <a class="anchor" href="#94-内存同步" aria-label="锚点">#</a></h2>
+<p>你可能会疑惑：为什么 <code>Balance</code> 也要加锁？它只是一个简单操作，不会跟别的 goroutine"交错"啊。</p>
+<p>原因有两层。第一，<code>Balance</code> 不会在 <code>Withdraw</code> 这类操作"中间"执行。第二——更重要的——<strong>同步不只是执行顺序问题，还涉及内存可见性</strong>。</p>
+<p>现代计算机有多个处理器，每个都有自己的本地缓存。为了效率，对内存的写入通常先在各处理器缓冲，必要时才一起刷到主存，数据提交到主存的顺序可能和 goroutine 的写入顺序不同。而 channel 通信、mutex 操作这类<strong>同步原语</strong>会促使处理器把攒着的写入刷出并提交，让一个 goroutine 的结果能被别的处理器上的 goroutine 看到。</p>
+<p>看这段代码可能的输出：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x, y <span class="typ">int</span>
+<span class="kw">go</span> <span class="kw">func</span>() {
+	x = <span class="num">1</span>                   <span class="cmt">// A1</span>
+	fmt.Print(<span class="str">&quot;y:&quot;</span>, y, <span class="str">&quot; &quot;</span>) <span class="cmt">// A2</span>
+}()
+<span class="kw">go</span> <span class="kw">func</span>() {
+	y = <span class="num">1</span>                   <span class="cmt">// B1</span>
+	fmt.Print(<span class="str">&quot;x:&quot;</span>, x, <span class="str">&quot; &quot;</span>) <span class="cmt">// B2</span>
+}()</code></pre></div>
+<p>因为没有同步、存在数据竞争，结果无法预测。你以为最多是这四种交错：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">y:0 x:1
+x:0 y:1
+x:1 y:1
+y:1 x:1</code></pre></div>
+<p>但实际运行时，下面这种也可能出现：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">x:0 y:0
+y:0 x:0</code></pre></div>
+<p>怎么解释？在单个 goroutine 内，语句顺序是保证的——A 里一定先执行 <code>x=1</code> 再读 <code>y</code>。但<strong>没有显式同步时，无法保证不同 goroutine 看到的执行顺序一致</strong>：goroutine A 虽然观察到自己的 <code>x=1</code> 完成了，但看不到 B 对 <code>y</code> 的写入，于是打印出旧的 <code>y</code>。</p>
+<p>把并发理解成"不同 goroutine 的语句交错执行"只是一种简化模型。现代编译器和 CPU 不是这么工作的：因为赋值和打印指向不同变量，编译器可能断定调换顺序不影响结果而真的调换；如果两个 goroutine 跑在不同 CPU、各有缓存，一个 goroutine 的写入在主存同步前对另一个的 Print 就是不可见的。</p>
+<p>结论还是那个简单一致的规则：<strong>能把变量限制在 goroutine 内部就限制；多个 goroutine 都要访问，就用互斥。</strong></p>
+<h2 id="95-syncOnce-惰性初始化">9.5 sync.Once 惰性初始化 <a class="anchor" href="#95-syncOnce-惰性初始化" aria-label="锚点">#</a></h2>
+<p>如果初始化成本很高，延迟到真正需要时再做是个好选择——启动时就做会拖慢启动，而且有些变量可能根本用不到。回到 <code>icons</code> 变量，这个版本用了懒初始化：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> icons <span class="kw">map</span>[<span class="typ">string</span>]image.Image
+
+<span class="kw">func</span> loadIcons() {
+	icons = <span class="kw">map</span>[<span class="typ">string</span>]image.Image{
+		<span class="str">&quot;spades.png&quot;</span>:   loadIcon(<span class="str">&quot;spades.png&quot;</span>),
+		<span class="str">&quot;hearts.png&quot;</span>:   loadIcon(<span class="str">&quot;hearts.png&quot;</span>),
+		<span class="str">&quot;diamonds.png&quot;</span>: loadIcon(<span class="str">&quot;diamonds.png&quot;</span>),
+		<span class="str">&quot;clubs.png&quot;</span>:    loadIcon(<span class="str">&quot;clubs.png&quot;</span>),
+	}
+}
+
+<span class="cmt">// 并发不安全！</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image {
+	<span class="kw">if</span> icons == nil {
+		loadIcons() <span class="cmt">// 一次性初始化</span>
+	}
+	<span class="kw">return</span> icons[name]
+}</code></pre></div>
+<p>单 goroutine 下没问题，并发调用就不安全了。<code>Icon</code> 分三步：检查是否为 nil、加载、更新为非 nil。直觉以为最坏是 <code>loadIcons</code> 被调用多次、产生数据竞争。<strong>但这个直觉又是错的</strong>（希望你已经建立起"并发直觉总不可信"的意识）。</p>
+<p>回忆 9.4 节：缺少显式同步时，编译器和 CPU 可以随意重排访存指令，只要每个 goroutine 自己的顺序一致。比如 <code>loadIcons</code> 可能被重排成先塞一个空 map，再逐个填值：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> loadIcons() {
+	icons = make(<span class="kw">map</span>[<span class="typ">string</span>]image.Image) <span class="cmt">// 先赋值一个空 map</span>
+	icons[<span class="str">&quot;spades.png&quot;</span>] = loadIcon(<span class="str">&quot;spades.png&quot;</span>)
+	<span class="cmt">// ...</span>
+}</code></pre></div>
+<p>于是另一个 goroutine 看到 <code>icons</code> 非空时，并不能认为初始化已经完成——可能只是塞了个空 map，值还没填完。</p>
+<h3 id="正确做法一加锁">正确做法一：加锁 <a class="anchor" href="#正确做法一加锁" aria-label="锚点">#</a></h3>
+<p>最简单正确的是用 mutex 同步检查：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> mu sync.Mutex <span class="cmt">// 保护 icons</span>
+<span class="kw">var</span> icons <span class="kw">map</span>[<span class="typ">string</span>]image.Image
+
+<span class="cmt">// 并发安全</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	<span class="kw">if</span> icons == nil {
+		loadIcons()
+	}
+	<span class="kw">return</span> icons[name]
+}</code></pre></div>
+<p>代价是即使初始化早已完成、永不再变，也无法并发访问了。</p>
+<h3 id="正确做法二读写锁">正确做法二：读写锁 <a class="anchor" href="#正确做法二读写锁" aria-label="锚点">#</a></h3>
+<p>引入一个允许多读的锁：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> mu sync.RWMutex <span class="cmt">// 保护 icons</span>
+<span class="kw">var</span> icons <span class="kw">map</span>[<span class="typ">string</span>]image.Image
+
+<span class="cmt">// 并发安全</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image {
+	mu.RLock()
+	<span class="kw">if</span> icons != nil {
+		icon := icons[name]
+		mu.RUnlock()
+		<span class="kw">return</span> icon
+	}
+	mu.RUnlock()
+
+	<span class="cmt">// 获取独占锁</span>
+	mu.Lock()
+	<span class="kw">if</span> icons == nil { <span class="cmt">// 注意：必须重新检查</span>
+		loadIcons()
+	}
+	icon := icons[name]
+	mu.Unlock()
+	<span class="kw">return</span> icon
+}</code></pre></div>
+<p>两个临界区：先拿读锁查 map，找到就返回；没找到再拿写锁。因为读锁不能升级成写锁（必须先释放），释放后到拿写锁之间可能已被别的 goroutine 初始化，所以<strong>必须重新检查是否为 nil</strong>。这个写法并发性更好，但太复杂、容易出错。</p>
+<h3 id="正确做法三syncOnce">正确做法三：sync.Once <a class="anchor" href="#正确做法三syncOnce" aria-label="锚点">#</a></h3>
+<p><code>sync</code> 包提供了专门解决一次性初始化的 <code>sync.Once</code>。概念上它就是一个 mutex 加一个记录"是否已完成"的布尔变量，<code>Do</code> 方法接收初始化函数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> loadIconsOnce sync.Once
+<span class="kw">var</span> icons <span class="kw">map</span>[<span class="typ">string</span>]image.Image
+
+<span class="cmt">// 并发安全</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image {
+	loadIconsOnce.Do(loadIcons)
+	<span class="kw">return</span> icons[name]
+}</code></pre></div>
+<p>每次 <code>Do(loadIcons)</code> 都会检查布尔变量（Go 1.9 起先无锁判断，为真就直接返回），第一次调用会执行 <code>loadIcons</code> 并把布尔变量设为 true，后续调用什么也不做。而 mutex 的同步保证 <code>loadIcons</code> 对 <code>icons</code> 的写入对所有 goroutine 可见。这样就能避免在其他 goroutine 还没构建完变量时就共享它。</p>
+<blockquote><p>练习 9.2：用 <code>sync.Once</code> 重写第 2.6.2 节的 PopCount 例子，只在第一次用到时初始化。（不过对 PopCount 这样小而高度优化的函数，同步的代价可能无法接受。）</p></blockquote>
+<h2 id="96-竞争条件检测">9.6 竞争条件检测 <a class="anchor" href="#96-竞争条件检测" aria-label="锚点">#</a></h2>
+<p>即使再小心，并发程序里还是很容易犯错。幸运的是 Go 的工具链提供了强大的动态分析工具——<strong>竞争检查器（race detector）</strong>。</p>
+<p>在 <code>go build</code>、<code>go run</code>、<code>go test</code> 后加 <code>-race</code> 标志，编译器会生成一个"修改版"程序：它记录所有对共享变量的读写，以及每个读写的 goroutine 身份；同时记录所有同步事件——<code>go</code> 语句、channel 操作、<code>(*sync.Mutex).Lock</code>、<code>(*sync.WaitGroup).Wait</code> 等（完整列表见 Go 内存模型文档）。</p>
+<p>竞争检查器分析这些事件，寻找"一个 goroutine 读写了某个共享变量，而另一个 goroutine 在没有任何同步干预的情况下也写过它"的情况，这就是数据竞争。它会打印一份报告，包含变量身份以及读写 goroutine 的活动调用栈，对定位问题非常有用。9.7 节有实战例子。</p>
+<p>注意两点：</p>
+<ul><li>它只报告<strong>已经发生</strong>的数据竞争，不能证明以后不会有。所以要让测试尽量并发地覆盖到包。</li><li>因为要额外记录，程序跑起来更慢、占用内存更大，但这些代价对很多生产场景仍可接受。对于偶发的竞争条件，让竞争检查器干活能省下无数个昼夜的调试。</li></ul>
+<h2 id="97-示例并发的非阻塞缓存">9.7 示例：并发的非阻塞缓存 <a class="anchor" href="#97-示例并发的非阻塞缓存" aria-label="锚点">#</a></h2>
+<p>这一节做一个<strong>并发非阻塞缓存</strong>，解决一个现实中常见、却没有现成库的问题——<strong>记忆化（memoizing）函数</strong>：缓存函数的返回结果，同一个调用只算一次，之后直接返回缓存值。我们的方案要并发安全，又不能因为给整个缓存加锁而让所有操作争抢一把锁。</p>
+<p>以 <code>httpGetBody</code> 作为要缓存的函数，它做一次 HTTP GET 并取回 body，开销较大：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> httpGetBody(url <span class="typ">string</span>) (<span class="kw">interface</span>{}, <span class="typ">error</span>) {
+	resp, err := http.Get(url)
+	<span class="kw">if</span> err != nil {
+		<span class="kw">return</span> nil, err
+	}
+	<span class="kw">defer</span> resp.Body.Close()
+	<span class="kw">return</span> ioutil.ReadAll(resp.Body)
+}</code></pre></div>
+<p>最后一行有个小技巧：<code>ReadAll</code> 返回 <code>[]byte</code> 和 <code>error</code>，正好能赋值给 <code>httpGetBody</code> 声明的 <code>interface{}</code> 和 <code>error</code>，所以直接返回即可。</p>
+<h3 id="草稿并发不安全的版本">草稿：并发不安全的版本 <a class="anchor" href="#草稿并发不安全的版本" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Package memo provides a concurrency-unsafe memoization of a Func.</span>
+<span class="kw">package</span> memo
+
+<span class="kw">type</span> Func <span class="kw">func</span>(key <span class="typ">string</span>) (<span class="kw">interface</span>{}, <span class="typ">error</span>)
+
+<span class="kw">type</span> result <span class="kw">struct</span> {
+	value <span class="kw">interface</span>{}
+	err   <span class="typ">error</span>
+}
+
+<span class="kw">type</span> Memo <span class="kw">struct</span> {
+	f     Func
+	cache <span class="kw">map</span>[<span class="typ">string</span>]result
+}
+
+<span class="kw">func</span> New(f Func) *Memo {
+	<span class="kw">return</span> &amp;Memo{f: f, cache: make(<span class="kw">map</span>[<span class="typ">string</span>]result)}
+}
+
+<span class="cmt">// 并发不安全！</span>
+<span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (<span class="kw">interface</span>{}, <span class="typ">error</span>) {
+	res, ok := memo.cache[key]
+	<span class="kw">if</span> !ok {
+		res.value, res.err = memo.f(key)
+		memo.cache[key] = res
+	}
+	<span class="kw">return</span> res.value, res.err
+}</code></pre></div>
+<p><code>Memo</code> 记录要缓存的函数 <code>f</code> 和 <code>string</code> 到 <code>result</code> 的 map。顺序使用时缓存效果很好：第一次调用花几百毫秒，第二次只要 1 毫秒。</p>
+<p>但把测试改成并发形式（用 <code>sync.WaitGroup</code> 等待所有请求完成）后，问题来了：出现意外的缓存未命中、命中却返回错误的值，甚至直接崩溃；更糟的是有时还能正常跑，让我们意识不到 bug。用 <code>-race</code> 运行，竞争检查器会打印报告，两次都指向 <code>memo.go</code> 第 32 行 <code>memo.cache[key] = res</code>——说明两个 goroutine 在没有同步的情况下更新 map，<code>Get</code> 不是并发安全的。</p>
+<h3 id="版本一整段加锁安全但慢">版本一：整段加锁（安全但慢） <a class="anchor" href="#版本一整段加锁安全但慢" aria-label="锚点">#</a></h3>
+<p>给 <code>Memo</code> 加一个 mutex，在 <code>Get</code> 开头加锁、返回时释放：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Memo <span class="kw">struct</span> {
+	f     Func
+	mu    sync.Mutex <span class="cmt">// 保护 cache</span>
+	cache <span class="kw">map</span>[<span class="typ">string</span>]result
+}
+
+<span class="cmt">// 并发安全</span>
+<span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (value <span class="kw">interface</span>{}, err <span class="typ">error</span>) {
+	memo.mu.Lock()
+	res, ok := memo.cache[key]
+	<span class="kw">if</span> !ok {
+		res.value, res.err = memo.f(key)
+		memo.cache[key] = res
+	}
+	memo.mu.Unlock()
+	<span class="kw">return</span> res.value, res.err
+}</code></pre></div>
+<p>竞争检查器沉默了，但<strong>完全丧失了并发性能</strong>：<code>f</code> 调用期间一直持锁，把本可以并行的 I/O 串行化了。我们的目标是"无锁缓存"，不是串行缓存。</p>
+<h3 id="版本二两段锁快但重复计算">版本二：两段锁（快但重复计算） <a class="anchor" href="#版本二两段锁快但重复计算" aria-label="锚点">#</a></h3>
+<p><code>Get</code> 的调用方两次获取锁：查找时一次，没找到则进入更新阶段再获取一次。两次之间其他 goroutine 可以随意使用缓存：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (value <span class="kw">interface</span>{}, err <span class="typ">error</span>) {
+	memo.mu.Lock()
+	res, ok := memo.cache[key]
+	memo.mu.Unlock()
+	<span class="kw">if</span> !ok {
+		res.value, res.err = memo.f(key)
+
+		<span class="cmt">// 两个临界区之间，可能有多个 goroutine</span>
+		<span class="cmt">// 同时计算 f(key) 并更新 map</span>
+		memo.mu.Lock()
+		memo.cache[key] = res
+		memo.mu.Unlock()
+	}
+	<span class="kw">return</span> res.value, res.err
+}</code></pre></div>
+<p>性能回来了，但同一个 URL 可能被获取两次：两个 goroutine 同时查缓存都没找到，就一起调用慢函数 <code>f</code>，最后互相覆盖。理想的做法是<strong>避免重复工作（duplicate suppression）</strong>。</p>
+<h3 id="版本三用-ready-channel-做重复抑制">版本三：用 ready channel 做重复抑制 <a class="anchor" href="#版本三用-ready-channel-做重复抑制" aria-label="锚点">#</a></h3>
+<p>让 map 的每个元素是指向一个条目的指针，条目里除了结果，还有一个 <code>ready</code> channel——结果写入后关闭它，向所有等待者广播"可以读了"：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> entry <span class="kw">struct</span> {
+	res   result
+	ready <span class="kw">chan</span> <span class="kw">struct</span>{} <span class="cmt">// res 就绪后关闭</span>
+}
+
+<span class="kw">type</span> Memo <span class="kw">struct</span> {
+	f     Func
+	mu    sync.Mutex <span class="cmt">// 保护 cache</span>
+	cache <span class="kw">map</span>[<span class="typ">string</span>]*entry
+}
+
+<span class="kw">func</span> New(f Func) *Memo {
+	<span class="kw">return</span> &amp;Memo{f: f, cache: make(<span class="kw">map</span>[<span class="typ">string</span>]*entry)}
+}
+
+<span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (value <span class="kw">interface</span>{}, err <span class="typ">error</span>) {
+	memo.mu.Lock()
+	e := memo.cache[key]
+	<span class="kw">if</span> e == nil {
+		<span class="cmt">// 这个 key 的第一次请求：本 goroutine</span>
+		<span class="cmt">// 负责计算值并广播就绪消息</span>
+		e = &amp;entry{ready: make(<span class="kw">chan</span> <span class="kw">struct</span>{})}
+		memo.cache[key] = e
+		memo.mu.Unlock()
+
+		e.res.value, e.res.err = memo.f(key)
+		close(e.ready) <span class="cmt">// 广播就绪</span>
+	} <span class="kw">else</span> {
+		<span class="cmt">// 这个 key 的重复请求</span>
+		memo.mu.Unlock()
+		&lt;-e.ready <span class="cmt">// 等待就绪</span>
+	}
+	<span class="kw">return</span> e.res.value, e.res.err
+}</code></pre></div>
+<p>流程是：加锁保护 map → 查条目 → 没有就插入一个"未就绪"条目 → 释放锁。若条目存在但值还没写好（别的 goroutine 正在跑慢函数），就从 <code>ready</code> channel 读取，它会一直阻塞到 channel 关闭。</p>
+<p><code>e.res.value</code> 和 <code>e.res.err</code> 被多个 goroutine 共享却不用加锁，因为 <code>ready</code> channel 的关闭一定发生在等待者收到广播之前——第一个 goroutine 的写一定happens-before其他 goroutine 的读，不会有数据竞争。这样，<strong>并发、不重复、无阻塞的缓存</strong>就完成了。</p>
+<h3 id="版本四用-monitor-goroutine-代替锁">版本四：用 monitor goroutine 代替锁 <a class="anchor" href="#版本四用-monitor-goroutine-代替锁" aria-label="锚点">#</a></h3>
+<p>上面用 mutex 保护 map。作为对比，也可以用第 9.1 节的 monitor goroutine 方案——<code>Get</code> 通过 channel 发消息给它：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> request <span class="kw">struct</span> {
+	key      <span class="typ">string</span>
+	response <span class="kw">chan</span>&lt;- result <span class="cmt">// 客户端想要单个结果</span>
+}
+
+<span class="kw">type</span> Memo <span class="kw">struct</span>{ requests <span class="kw">chan</span> request }
+
+<span class="kw">func</span> New(f Func) *Memo {
+	memo := &amp;Memo{requests: make(<span class="kw">chan</span> request)}
+	<span class="kw">go</span> memo.server(f)
+	<span class="kw">return</span> memo
+}
+
+<span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (<span class="kw">interface</span>{}, <span class="typ">error</span>) {
+	response := make(<span class="kw">chan</span> result)
+	memo.requests &lt;- request{key, response}
+	res := &lt;-response
+	<span class="kw">return</span> res.value, res.err
+}
+
+<span class="kw">func</span> (memo *Memo) Close() { close(memo.requests) }</code></pre></div>
+<p><code>Get</code> 创建一个 response channel 放进 request，发给 monitor 后立即接收。cache 被限制在 <code>server</code> goroutine 里，它循环读请求直到 channel 被 <code>Close</code> 关闭：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (memo *Memo) server(f Func) {
+	cache := make(<span class="kw">map</span>[<span class="typ">string</span>]*entry)
+	<span class="kw">for</span> req := <span class="kw">range</span> memo.requests {
+		e := cache[req.key]
+		<span class="kw">if</span> e == nil {
+			e = &amp;entry{ready: make(<span class="kw">chan</span> <span class="kw">struct</span>{})}
+			cache[req.key] = e
+			<span class="kw">go</span> e.call(f, req.key) <span class="cmt">// 调用 f(key)</span>
+		}
+		<span class="kw">go</span> e.deliver(req.response)
+	}
+}
+
+<span class="kw">func</span> (e *entry) call(f Func, key <span class="typ">string</span>) {
+	e.res.value, e.res.err = f(key) <span class="cmt">// 求值</span>
+	close(e.ready)                  <span class="cmt">// 广播就绪</span>
+}
+
+<span class="kw">func</span> (e *entry) deliver(response <span class="kw">chan</span>&lt;- result) {
+	&lt;-e.ready          <span class="cmt">// 等待就绪</span>
+	response &lt;- e.res  <span class="cmt">// 把结果发给客户端</span>
+}</code></pre></div>
+<p>第一个请求某 key 的 goroutine 负责调 <code>f</code>、存结果、关闭 <code>ready</code>，由 <code>call</code> 完成；后续对同 key 的请求发现已有条目，等待就绪后把结果送回客户端，由 <code>deliver</code> 完成。<code>call</code> 和 <code>deliver</code> 必须各自在自己的 goroutine 里调用，否则会阻塞 monitor，让它没法处理新请求。</p>
+<p>这个例子说明：<strong>用锁、用通信都能建立并发程序</strong>，很难说哪种一定更好，但都值得掌握——有时切换一下，代码会更简洁。</p>
+<blockquote><p>练习 9.3：扩展 <code>Func</code> 类型和 <code>(*Memo).Get</code>，支持调用方提供一个可选的 done channel，以便通过它取消整个操作（第 8.9 节）。被取消的 <code>Func</code> 调用结果不应该被缓存。</p></blockquote>
+<h2 id="98-Goroutines-和线程">9.8 Goroutines 和线程 <a class="anchor" href="#98-Goroutines-和线程" aria-label="锚点">#</a></h2>
+<p>上一章说 goroutine 和操作系统的线程可以先忽略区别。虽然差别只是"量"上的，但量变引起质变，现在是时候区分了。</p>
+<h3 id="981-动态栈">9.8.1 动态栈 <a class="anchor" href="#981-动态栈" aria-label="锚点">#</a></h3>
+<p>每个 OS 线程有一块固定大小的栈（通常 2MB），用来存当前调用或挂起函数的局部变量。这个固定大小既太大又太小：对很多小 goroutine（比如只是等 <code>WaitGroup</code> 然后关 channel）来说 2MB 是巨大浪费，而 Go 程序同时创建成百上千个 goroutine 很普遍；可对于更深层的递归，2MB 又不够。想兼顾更多线程和更深递归，固定大小做不到。</p>
+<p>goroutine 则以一个很小的栈开始生命，通常只要 2KB。和 OS 线程一样，它的栈保存活跃或挂起函数的局部变量，但<strong>大小不固定，会按需动态伸缩</strong>；上限可达 1GB，比传统的固定线程栈大得多（尽管多数 goroutine 用不到）。</p>
+<blockquote><p>练习 9.4：写一个流水线程序，用 channel 连接任意数量的 goroutine。在跑爆内存之前，最多能创建多少个流水线阶段？一个变量通过整个流水线需要多久？</p></blockquote>
+<h3 id="982-Goroutine-调度">9.8.2 Goroutine 调度 <a class="anchor" href="#982-Goroutine-调度" aria-label="锚点">#</a></h3>
+<p>OS 线程由操作系统内核调度：每隔几毫秒硬件计时器中断处理器，调用内核的 scheduler，挂起当前线程、保存寄存器、检查线程列表、决定下一个运行的线程、恢复其寄存器和现场。这种完整上下文切换要多次访存、局部性差、耗 CPU 周期，所以很慢。</p>
+<p>Go 运行时有自己的调度器，采用 <strong>m:n 调度</strong>——在 n 个 OS 线程上多路复用 m 个 goroutine。它和内核调度类似，但只关心单个 Go 程序内的 goroutine。</p>
+<p>关键区别：Go 调度器<strong>不用硬件定时器，而是由 Go 语言结构本身触发调度</strong>。当某个 goroutine 调用 <code>time.Sleep</code>、被 channel 或 mutex 操作阻塞时，调度器让它休眠、转去执行另一个 goroutine，时机到了再唤醒。因为不需要进入内核做上下文切换，重新调度一个 goroutine 比调度线程便宜得多。</p>
+<blockquote><p>练习 9.5：写个程序，两个 goroutine 反复向两个无缓冲 channel 互发 ping-pong 消息。这样的程序每秒能支持多少次通信？</p></blockquote>
+<h3 id="983-GOMAXPROCS">9.8.3 GOMAXPROCS <a class="anchor" href="#983-GOMAXPROCS" aria-label="锚点">#</a></h3>
+<p>Go 调度器用 <code>GOMAXPROCS</code> 决定同时有多少个 OS 线程执行 Go 代码，默认值是机器的 CPU 核心数（8 核机器上一次在 8 个 OS 线程上调度 Go 代码）。这就是 m:n 里的 n。休眠中或通信阻塞的 goroutine 不需要对应线程；但做 I/O、系统调用或调用非 Go 函数时需要一个 OS 线程，这些不算在 GOMAXPROCS 内。</p>
+<p>可以用环境变量 <code>GOMAXPROCS</code> 显式控制，也可以运行时用 <code>runtime.GOMAXPROCS</code> 修改。看这个无限打印 0 和 1 的小程序：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">for</span> {
+	<span class="kw">go</span> fmt.Print(<span class="num">0</span>)
+	fmt.Print(<span class="num">1</span>)
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ GOMAXPROCS=1 go run hacker-cliché.go
+111111111111111111110000000000000000000011111...
+
+$ GOMAXPROCS=2 go run hacker-cliché.go
+010101010101010101011001100101011010010100110...</code></pre></div>
+<p>第一次最多只有一个 goroutine 同时执行：起初 main goroutine 一直打印 1，过一阵调度器让它休眠、唤醒另一个，才开始打印一串 0。第二次用了两个 OS 线程，两个 goroutine 真正并行，以相近频率交替打印。要强调：goroutine 调度受很多因素影响、runtime 也在不断演进，你实际跑出的结果可能因版本而异。</p>
+<blockquote><p>练习 9.6：测试一个计算密集型的并发程序（如练习 8.5）受 <code>GOMAXPROCS</code> 怎样影响。你机器上最佳值是多少？CPU 有几个核心？</p></blockquote>
+<h3 id="984-Goroutine-没有-ID-号">9.8.4 Goroutine 没有 ID 号 <a class="anchor" href="#984-Goroutine-没有-ID-号" aria-label="锚点">#</a></h3>
+<p>大多数支持多线程的操作系统和语言里，当前线程都有一个唯一身份（id），通常是整数或指针，很容易拿到。于是做<strong>线程本地存储（TLS）</strong>很方便：用一个以线程 id 为 key 的 map，各线程按自己的 id 取值，互不冲突。</p>
+<p><strong>goroutine 没有程序员可获取的身份（id）概念</strong>——这是故意的设计，因为 TLS 总被滥用。比如一个用支持 TLS 的语言写的 web server，很多函数会去 TLS 里找 HTTP 请求信息，这就像过度依赖全局变量，导致一种不健康的"远距离行为"：一个函数的行为不只由参数决定，还取决于它运行在哪个线程上。一旦线程身份改变（比如 worker 线程复用），函数行为就变得神秘莫测。</p>
+<p>Go 鼓励更简单的模式：<strong>让参数对函数的影响都是显式的</strong>。这不仅让程序更易读，也让我们在把子任务分配给任意函数时，不用担心身份信息影响行为。</p>
+<p>你现在已经掌握了写 Go 程序所需的全部语言特性。后面两章会回顾一些实例和工具，帮你写出更大规模的程序：怎样把工程组织成一系列包，怎样获取、构建、测试、性能测试、剖析、写文档，以及分享这些包。</p></article>
+    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="ch08.html"><span>← 上一页</span><strong>第 8 章 Goroutines 和 Channels</strong></a><a class="pager-next" href="ch10.html"><span>下一页 →</span><strong>第 10 章 包和工具</strong></a></div></nav>
+    <footer class="footer">
+      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
+      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#91-竞争条件">9.1 竞争条件</a><a class="toc-l3" href="#银行账户的经典例子">银行账户的经典例子</a><a class="toc-l3" href="#数据竞争为什么这么危险">数据竞争为什么这么危险</a><a class="toc-l3" href="#避免数据竞争的三种方法">避免数据竞争的三种方法</a><a class="toc-l2" href="#92-syncMutex-互斥锁">9.2 sync.Mutex 互斥锁</a><a class="toc-l3" href="#用-defer-保证解锁">用 defer 保证解锁</a><a class="toc-l3" href="#锁的粒度与不可重入">锁的粒度与不可重入</a><a class="toc-l2" href="#93-syncRWMutex-读写锁">9.3 sync.RWMutex 读写锁</a><a class="toc-l2" href="#94-内存同步">9.4 内存同步</a><a class="toc-l2" href="#95-syncOnce-惰性初始化">9.5 sync.Once 惰性初始化</a><a class="toc-l3" href="#正确做法一加锁">正确做法一：加锁</a><a class="toc-l3" href="#正确做法二读写锁">正确做法二：读写锁</a><a class="toc-l3" href="#正确做法三syncOnce">正确做法三：sync.Once</a><a class="toc-l2" href="#96-竞争条件检测">9.6 竞争条件检测</a><a class="toc-l2" href="#97-示例并发的非阻塞缓存">9.7 示例：并发的非阻塞缓存</a><a class="toc-l3" href="#草稿并发不安全的版本">草稿：并发不安全的版本</a><a class="toc-l3" href="#版本一整段加锁安全但慢">版本一：整段加锁（安全但慢）</a><a class="toc-l3" href="#版本二两段锁快但重复计算">版本二：两段锁（快但重复计算）</a><a class="toc-l3" href="#版本三用-ready-channel-做重复抑制">版本三：用 ready channel 做重复抑制</a><a class="toc-l3" href="#版本四用-monitor-goroutine-代替锁">版本四：用 monitor goroutine 代替锁</a><a class="toc-l2" href="#98-Goroutines-和线程">9.8 Goroutines 和线程</a><a class="toc-l3" href="#981-动态栈">9.8.1 动态栈</a><a class="toc-l3" href="#982-Goroutine-调度">9.8.2 Goroutine 调度</a><a class="toc-l3" href="#983-GOMAXPROCS">9.8.3 GOMAXPROCS</a><a class="toc-l3" href="#984-Goroutine-没有-ID-号">9.8.4 Goroutine 没有 ID 号</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

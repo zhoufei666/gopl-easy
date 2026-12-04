@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content=" 第 7 章 接口 接口是 Go 里最独特、也最能体现设计哲学的部分：类型不需要声明“我实现了某接口”，只要方法对得上，就自动满足。这让抽象可以在使用方定义，而不必改动被使用的类型。 7.1 接口是合约 # 具体类型告诉你“它是什么”和“能做什么”；接口只告诉你“能做什么”。 fmt.Fprintf">
+<title>第 7 章 接口 · Go 语言圣经 通俗版</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link active" href="ch07.html">第 7 章 接口</a><div class="side-subs"><a href="#71-接口是合约">7.1 接口是合约</a><a href="#72-接口类型">7.2 接口类型</a><a href="#73-实现接口的条件">7.3 实现接口的条件</a><a href="#74-flagValue-接口">7.4 flag.Value 接口</a><a href="#75-接口值">7.5 接口值</a><a href="#76-sortInterface-接口">7.6 sort.Interface 接口</a><a href="#77-httpHandler-接口">7.7 http.Handler 接口</a><a href="#78-error-接口">7.8 error 接口</a><a href="#79-示例表达式求值">7.9 示例：表达式求值</a><a href="#710-类型断言">7.10 类型断言</a><a href="#711-基于类型断言识别错误类型">7.11 基于类型断言识别错误类型</a><a href="#712-通过类型断言查询接口">7.12 通过类型断言查询接口</a><a href="#713-类型分支">7.13 类型分支</a><a href="#714-示例基于标记的-XML-解码">7.14 示例：基于标记的 XML 解码</a><a href="#715-接口设计的建议">7.15 接口设计的建议</a></div><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
+  <main class="main">
+    <article class="article"><h1 id="第-7-章-接口">第 7 章 接口</h1>
+<blockquote><p>接口是 Go 里最独特、也最能体现设计哲学的部分：类型不需要声明“我实现了某接口”，只要方法对得上，就自动满足。这让抽象可以在使用方定义，而不必改动被使用的类型。</p></blockquote>
+<h2 id="71-接口是合约">7.1 接口是合约 <a class="anchor" href="#71-接口是合约" aria-label="锚点">#</a></h2>
+<p>具体类型告诉你“它是什么”和“能做什么”；接口只告诉你“能做什么”。</p>
+<p><code>fmt.Fprintf</code> 是理解接口的最佳例子：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Fprintf(w io.Writer, format <span class="typ">string</span>, args ...<span class="kw">interface</span>{}) (<span class="typ">int</span>, <span class="typ">error</span>)
+
+<span class="kw">func</span> Printf(format <span class="typ">string</span>, args ...<span class="kw">interface</span>{}) (<span class="typ">int</span>, <span class="typ">error</span>) {
+	<span class="kw">return</span> Fprintf(os.Stdout, format, args...)
+}
+
+<span class="kw">func</span> Sprintf(format <span class="typ">string</span>, args ...<span class="kw">interface</span>{}) <span class="typ">string</span> {
+	<span class="kw">var</span> buf bytes.Buffer
+	Fprintf(&amp;buf, format, args...)
+	<span class="kw">return</span> buf.String()
+}</code></pre></div>
+<p>同一个格式化逻辑，既能写文件、写网络，也能写内存缓冲区。原因是 <code>io.Writer</code> 只要求一个方法：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Writer <span class="kw">interface</span> {
+	Write(p []<span class="typ">byte</span>) (n <span class="typ">int</span>, err <span class="typ">error</span>)
+}</code></pre></div>
+<p>任何有这个方法的类型都可以传进来。比如一个只统计字节数的类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> ByteCounter <span class="typ">int</span>
+
+<span class="kw">func</span> (c *ByteCounter) Write(p []<span class="typ">byte</span>) (<span class="typ">int</span>, <span class="typ">error</span>) {
+	*c += ByteCounter(len(p))
+	<span class="kw">return</span> len(p), nil
+}
+
+<span class="kw">var</span> c ByteCounter
+fmt.Fprintf(&amp;c, <span class="str">&quot;hello, %s&quot;</span>, <span class="str">&quot;Dolly&quot;</span>)
+fmt.Println(c) <span class="cmt">// 12</span></code></pre></div>
+<p><code>fmt.Stringer</code> 是另一个常见接口：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Stringer <span class="kw">interface</span> {
+	String() <span class="typ">string</span>
+}</code></pre></div>
+<p>给类型定义 <code>String()</code>，打印时就会自动用它。</p>
+<h2 id="72-接口类型">7.2 接口类型 <a class="anchor" href="#72-接口类型" aria-label="锚点">#</a></h2>
+<p>接口是一组方法的集合。<code>io</code> 包里大量使用单方法接口：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Reader <span class="kw">interface</span> {
+	Read(p []<span class="typ">byte</span>) (n <span class="typ">int</span>, err <span class="typ">error</span>)
+}
+
+<span class="kw">type</span> Closer <span class="kw">interface</span> {
+	Close() <span class="typ">error</span>
+}</code></pre></div>
+<p>接口可以嵌入接口，等价于把方法合并：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> ReadWriter <span class="kw">interface</span> {
+	Reader
+	Writer
+}
+
+<span class="kw">type</span> ReadWriteCloser <span class="kw">interface</span> {
+	Reader
+	Writer
+	Closer
+}</code></pre></div>
+<p>方法顺序不重要，方法集合才重要。</p>
+<h2 id="73-实现接口的条件">7.3 实现接口的条件 <a class="anchor" href="#73-实现接口的条件" aria-label="锚点">#</a></h2>
+<p><strong>一个类型拥有接口要求的全部方法，就实现了该接口。</strong> 不需要 <code>implements</code> 关键字。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> w io.Writer
+w = os.Stdout         <span class="cmt">// OK：*os.File 有 Write</span>
+w = new(bytes.Buffer) <span class="cmt">// OK：*bytes.Buffer 有 Write</span>
+w = time.Second       <span class="cmt">// 编译错误：time.Duration 没有 Write</span>
+
+<span class="kw">var</span> rwc io.ReadWriteCloser
+rwc = os.Stdout         <span class="cmt">// OK：有 Read/Write/Close</span>
+rwc = new(bytes.Buffer) <span class="cmt">// 编译错误：没有 Close</span></code></pre></div>
+<p>接口之间也遵守这个规则：<code>io.ReadWriteCloser</code> 可以赋给 <code>io.Writer</code>，因为它包含 <code>Write</code>；反过来不行。</p>
+<h3 id="方法集的一个关键细节">方法集的一个关键细节 <a class="anchor" href="#方法集的一个关键细节" aria-label="锚点">#</a></h3>
+<p><code>T</code> 类型的值不拥有 <code>*T</code> 的方法，即使编译器允许你通过可寻址变量调用：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> s IntSet
+s.String()              <span class="cmt">// OK：编译器自动取 &amp;s</span>
+<span class="kw">var</span> _ fmt.Stringer = s  <span class="cmt">// 编译错误：IntSet 没有 String 方法</span>
+<span class="kw">var</span> _ fmt.Stringer = &amp;s <span class="cmt">// OK：*IntSet 才有</span></code></pre></div>
+<p>接口只暴露自己声明的方法：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> w io.Writer = os.Stdout
+w.Write([]<span class="typ">byte</span>(<span class="str">&quot;hi&quot;</span>)) <span class="cmt">// OK</span>
+w.Close()             <span class="cmt">// 编译错误：io.Writer 没有 Close</span></code></pre></div>
+<h3 id="空接口">空接口 <a class="anchor" href="#空接口" aria-label="锚点">#</a></h3>
+<p><code>interface{}</code> 没有方法，所以任何类型都满足它。<code>fmt.Println</code>、<code>fmt.Errorf</code> 的可变参数就是 <code>interface{}</code>。</p>
+<p>但空接口没有暴露任何操作，想取回具体值需要类型断言（7.10）。</p>
+<h3 id="编译期接口检查">编译期接口检查 <a class="anchor" href="#编译期接口检查" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> _ io.Writer = (*bytes.Buffer)(nil)</code></pre></div>
+<p>这个声明不会分配内存，只是让编译器确认 <code>*bytes.Buffer</code> 确实实现了 <code>io.Writer</code>。接口变更导致实现遗漏时，会立刻编译报错。</p>
+<h3 id="什么时候定义接口">什么时候定义接口 <a class="anchor" href="#什么时候定义接口" aria-label="锚点">#</a></h3>
+<p>一个具体类型可以实现多个不相关的接口。比如数字产品可以有：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Artifact <span class="kw">interface</span> {
+	Title() <span class="typ">string</span>
+	Creators() []<span class="typ">string</span>
+	Created() time.Time
+}
+
+<span class="kw">type</span> Audio <span class="kw">interface</span> {
+	Stream() (io.ReadCloser, <span class="typ">error</span>)
+	RunningTime() time.Duration
+	Format() <span class="typ">string</span>
+}</code></pre></div>
+<p>以后发现 Audio 和 Video 需要统一处理，可以再定义 <code>Streamer</code>，<strong>不需要修改已有类型</strong>。这是隐式接口最实用的地方，尤其当类型来自别人的包。</p>
+<h2 id="74-flagValue-接口">7.4 flag.Value 接口 <a class="anchor" href="#74-flagValue-接口" aria-label="锚点">#</a></h2>
+<p><code>flag</code> 包允许自定义命令行参数类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Value <span class="kw">interface</span> {
+	String() <span class="typ">string</span>
+	Set(<span class="typ">string</span>) <span class="typ">error</span>
+}</code></pre></div>
+<p><code>String()</code> 用于帮助信息，<code>Set()</code> 解析输入。它们应该互为逆操作。</p>
+<p>例如支持 <code>100C</code> / <code>212F</code> 的温度参数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> celsiusFlag <span class="kw">struct</span>{ Celsius }
+
+<span class="kw">func</span> (f *celsiusFlag) Set(s <span class="typ">string</span>) <span class="typ">error</span> {
+	<span class="kw">var</span> unit <span class="typ">string</span>
+	<span class="kw">var</span> value <span class="typ">float64</span>
+	fmt.Sscanf(s, <span class="str">&quot;%f%s&quot;</span>, &amp;value, &amp;unit)
+	<span class="kw">switch</span> unit {
+	<span class="kw">case</span> <span class="str">&quot;C&quot;</span>, <span class="str">&quot;°C&quot;</span>:
+		f.Celsius = Celsius(value)
+		<span class="kw">return</span> nil
+	<span class="kw">case</span> <span class="str">&quot;F&quot;</span>, <span class="str">&quot;°F&quot;</span>:
+		f.Celsius = FToC(Fahrenheit(value))
+		<span class="kw">return</span> nil
+	}
+	<span class="kw">return</span> fmt.Errorf(<span class="str">&quot;invalid temperature %q&quot;</span>, s)
+}</code></pre></div>
+<p><code>celsiusFlag</code> 嵌入了 <code>Celsius</code>，所以自动获得 <code>String()</code>，只需实现 <code>Set()</code> 就满足 <code>flag.Value</code>。</p>
+<h2 id="75-接口值">7.5 接口值 <a class="anchor" href="#75-接口值" aria-label="锚点">#</a></h2>
+<p>接口值由两部分组成：</p>
+<ul><li><strong>动态类型</strong>：当前装的具体类型。</li><li><strong>动态值</strong>：该类型的值。</li></ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> w io.Writer      <span class="cmt">// 类型和值都是 nil，w == nil</span>
+w = os.Stdout        <span class="cmt">// 动态类型 *os.File，值是 os.Stdout 的副本</span>
+w = new(bytes.Buffer)<span class="cmt">// 动态类型 *bytes.Buffer</span>
+w = nil              <span class="cmt">// 回到空接口</span></code></pre></div>
+<p>调用接口方法时，编译期通常不知道动态类型，所以使用动态分派：查类型描述符，找到对应方法，再间接调用。</p>
+<p>接口值可以用 <code>==</code> / <code>!=</code> 比较，条件是：都 nil，或动态类型相同且动态值可比较。如果动态值是不可比较类型（如 slice），比较会 panic：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x <span class="kw">interface</span>{} = []<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>}
+fmt.Println(x == x) <span class="cmt">// panic</span></code></pre></div>
+<p><code>%T</code> 可以查看动态类型。</p>
+<h3 id="751-警告含-nil-指针的接口不是-nil-接口">7.5.1 警告：含 nil 指针的接口不是 nil 接口 <a class="anchor" href="#751-警告含-nil-指针的接口不是-nil-接口" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> buf *bytes.Buffer        <span class="cmt">// nil 指针</span>
+<span class="kw">var</span> out io.Writer = buf      <span class="cmt">// out != nil！动态类型是 *bytes.Buffer</span></code></pre></div>
+<p>此时 <code>out != nil</code> 为真，但动态值是 nil，调用 <code>Write</code> 会 panic。因为 <code>*bytes.Buffer</code> 不像 <code>*os.File</code> 那样允许 nil 接收器。</p>
+<p>解决办法：从一开始就让变量是接口类型，避免把不完整的指针塞进接口：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> buf io.Writer
+<span class="kw">if</span> debug {
+	buf = new(bytes.Buffer)
+}
+f(buf) <span class="cmt">// 关闭 debug 时传入的是真正的 nil 接口</span></code></pre></div>
+<h2 id="76-sortInterface-接口">7.6 sort.Interface 接口 <a class="anchor" href="#76-sortInterface-接口" aria-label="锚点">#</a></h2>
+<p>排序算法只需要知道三件事：长度、比较两个元素、交换两个元素。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Interface <span class="kw">interface</span> {
+	Len() <span class="typ">int</span>
+	Less(i, j <span class="typ">int</span>) <span class="typ">bool</span>
+	Swap(i, j <span class="typ">int</span>)
+}</code></pre></div>
+<p>给切片定义这三个方法，就能用 <code>sort.Sort</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> byArtist []*Track
+
+<span class="kw">func</span> (x byArtist) Len() <span class="typ">int</span>           { <span class="kw">return</span> len(x) }
+<span class="kw">func</span> (x byArtist) Less(i, j <span class="typ">int</span>) <span class="typ">bool</span> { <span class="kw">return</span> x[i].Artist &lt; x[j].Artist }
+<span class="kw">func</span> (x byArtist) Swap(i, j <span class="typ">int</span>)      { x[i], x[j] = x[j], x[i] }
+
+sort.Sort(byArtist(tracks))</code></pre></div>
+<p>逆序不需要再写一个类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">sort.Sort(sort.Reverse(byArtist(tracks)))</code></pre></div>
+<p><code>sort.Reverse</code> 的实现是嵌入 + 方法覆盖的经典例子：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> reverse <span class="kw">struct</span>{ Interface }
+
+<span class="kw">func</span> (r reverse) Less(i, j <span class="typ">int</span>) <span class="typ">bool</span> { <span class="kw">return</span> r.Interface.Less(j, i) }
+
+<span class="kw">func</span> Reverse(data Interface) Interface { <span class="kw">return</span> reverse{data} }</code></pre></div>
+<p><code>Len</code> 和 <code>Swap</code> 由嵌入的 <code>Interface</code> 自动提供，只改了 <code>Less</code>。</p>
+<p>多字段排序可以把切片和比较函数组合起来：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> customSort <span class="kw">struct</span> {
+	t    []*Track
+	less <span class="kw">func</span>(x, y *Track) <span class="typ">bool</span>
+}</code></pre></div>
+<p>标准库已经为 <code>[]int</code>、<code>[]string</code>、<code>[]float64</code> 提供了便捷函数：<code>sort.Ints</code>、<code>sort.Strings</code>、<code>sort.Float64s</code>，以及对应的 <code>*AreSorted</code>。</p>
+<h2 id="77-httpHandler-接口">7.7 http.Handler 接口 <a class="anchor" href="#77-httpHandler-接口" aria-label="锚点">#</a></h2>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Handler <span class="kw">interface</span> {
+	ServeHTTP(w ResponseWriter, r *Request)
+}
+
+<span class="kw">func</span> ListenAndServe(address <span class="typ">string</span>, h Handler) <span class="typ">error</span></code></pre></div>
+<p>任何有 <code>ServeHTTP</code> 方法的类型都能当服务器处理器：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> database <span class="kw">map</span>[<span class="typ">string</span>]dollars
+
+<span class="kw">func</span> (db database) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+	<span class="kw">switch</span> req.URL.Path {
+	<span class="kw">case</span> <span class="str">&quot;/list&quot;</span>:
+		<span class="kw">for</span> item, price := <span class="kw">range</span> db {
+			fmt.Fprintf(w, <span class="str">&quot;%s: %s\n&quot;</span>, item, price)
+		}
+	<span class="kw">case</span> <span class="str">&quot;/price&quot;</span>:
+		item := req.URL.Query().Get(<span class="str">&quot;item&quot;</span>)
+		price, ok := db[item]
+		<span class="kw">if</span> !ok {
+			http.Error(w, <span class="str">&quot;no such item&quot;</span>, http.StatusNotFound)
+			<span class="kw">return</span>
+		}
+		fmt.Fprintf(w, <span class="str">&quot;%s\n&quot;</span>, price)
+	<span class="kw">default</span>:
+		http.Error(w, <span class="str">&quot;no such page&quot;</span>, http.StatusNotFound)
+	}
+}</code></pre></div>
+<p><code>http.ResponseWriter</code> 本身也是接口：它是 <code>io.Writer</code> 加上设置响应头的能力。</p>
+<h3 id="HandlerFunc让函数满足接口">HandlerFunc：让函数满足接口 <a class="anchor" href="#HandlerFunc让函数满足接口" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> HandlerFunc <span class="kw">func</span>(w ResponseWriter, r *Request)
+
+<span class="kw">func</span> (f HandlerFunc) ServeHTTP(w ResponseWriter, r *Request) {
+	f(w, r)
+}</code></pre></div>
+<p>函数类型 <code>HandlerFunc</code> 实现了 <code>ServeHTTP</code>，所以普通函数经过转换就能当 Handler：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">mux.HandleFunc(<span class="str">&quot;/list&quot;</span>, db.list) <span class="cmt">// 内部用 HandlerFunc 适配</span></code></pre></div>
+<p><code>mux</code> 是 <code>ServeMux</code>，它把多个 Handler 聚合成一个 Handler。简单程序可以直接用全局的 <code>http.HandleFunc</code> 和 <code>ListenAndServe(..., nil)</code>。</p>
+<p>注意：服务器为每个请求启动 goroutine，handler 里访问共享状态必须加锁。</p>
+<h2 id="78-error-接口">7.8 error 接口 <a class="anchor" href="#78-error-接口" aria-label="锚点">#</a></h2>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> <span class="typ">error</span> <span class="kw">interface</span> {
+	Error() <span class="typ">string</span>
+}</code></pre></div>
+<p>最简单的实现来自 <code>errors.New</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> errors
+
+<span class="kw">func</span> New(text <span class="typ">string</span>) <span class="typ">error</span> { <span class="kw">return</span> &amp;errorString{text} }
+
+<span class="kw">type</span> errorString <span class="kw">struct</span>{ text <span class="typ">string</span> }
+
+<span class="kw">func</span> (e *errorString) Error() <span class="typ">string</span> { <span class="kw">return</span> e.text }</code></pre></div>
+<p>用结构体而不是字符串，是为了避免错误值被意外修改；用指针是为了让每次 <code>New</code> 都得到独立实例：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">errors.New(<span class="str">&quot;EOF&quot;</span>) == errors.New(<span class="str">&quot;EOF&quot;</span>) <span class="cmt">// false</span></code></pre></div>
+<p><code>fmt.Errorf</code> 是 <code>errors.New(Sprintf(...))</code> 的便捷封装。系统错误可以用数值类型实现，比如 <code>syscall.Errno</code>。</p>
+<h2 id="79-示例表达式求值">7.9 示例：表达式求值 <a class="anchor" href="#79-示例表达式求值" aria-label="锚点">#</a></h2>
+<p>接口让“表达式”成为一个可扩展的抽象：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Expr <span class="kw">interface</span> {
+	Eval(env Env) <span class="typ">float64</span>
+}
+
+<span class="kw">type</span> Env <span class="kw">map</span>[Var]<span class="typ">float64</span></code></pre></div>
+<p>五种具体表达式：</p>
+<ul><li><code>Var</code>：变量，从环境取值。</li><li><code>literal</code>：数字常量。</li><li><code>unary</code>：<code>+x</code>、<code>-x</code>。</li><li><code>binary</code>：<code>x+y</code> 等。</li><li><code>call</code>：<code>pow</code>、<code>sin</code>、<code>sqrt</code>。</li></ul>
+<p>每种类型实现自己的 <code>Eval</code>，递归计算子表达式：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (b binary) Eval(env Env) <span class="typ">float64</span> {
+	<span class="kw">switch</span> b.op {
+	<span class="kw">case</span> <span class="str">&#x27;+&#x27;</span>:
+		<span class="kw">return</span> b.x.Eval(env) + b.y.Eval(env)
+	<span class="kw">case</span> <span class="str">&#x27;*&#x27;</span>:
+		<span class="kw">return</span> b.x.Eval(env) * b.y.Eval(env)
+	<span class="cmt">// ...</span>
+	}
+	panic(fmt.Sprintf(<span class="str">&quot;unsupported binary operator: %q&quot;</span>, b.op))
+}</code></pre></div>
+<p>随后给接口增加 <code>Check(vars map[Var]bool) error</code>，在求值前做静态检查：操作符是否合法、函数名是否存在、参数个数是否正确，同时收集表达式用到的变量。这样 Web 版曲面绘图只需解析和检查一次，就能在 4 万个网格点上反复求值。</p>
+<p>这个例子的要点：<strong>接口把“表达式”抽象出来，具体语法树节点可以各自实现行为，而调用者只依赖 <code>Eval</code> / <code>Check</code>。</strong></p>
+<h2 id="710-类型断言">7.10 类型断言 <a class="anchor" href="#710-类型断言" aria-label="锚点">#</a></h2>
+<p>类型断言用于检查接口值的动态类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">f := w.(*os.File)      <span class="cmt">// 成功：取出具体值</span>
+c := w.(*bytes.Buffer) <span class="cmt">// 失败：panic</span></code></pre></div>
+<p>如果断言类型是接口，则得到的是<strong>转换了静态类型、但动态值不变</strong>的接口值：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">rw := w.(io.ReadWriter) <span class="cmt">// 暴露更多方法</span></code></pre></div>
+<p>更安全的写法带 <code>ok</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">if</span> f, ok := w.(*os.File); ok {
+	<span class="cmt">// 使用 f</span>
+}</code></pre></div>
+<p>对 nil 接口的任何断言都会失败。</p>
+<h2 id="711-基于类型断言识别错误类型">7.11 基于类型断言识别错误类型 <a class="anchor" href="#711-基于类型断言识别错误类型" aria-label="锚点">#</a></h2>
+<p>不要靠字符串匹配判断错误：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">strings.Contains(err.Error(), <span class="str">&quot;file does not exist&quot;</span>) <span class="cmt">// 不可靠</span></code></pre></div>
+<p>标准库用结构化错误类型，例如：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> PathError <span class="kw">struct</span> {
+	Op   <span class="typ">string</span>
+	Path <span class="typ">string</span>
+	Err  <span class="typ">error</span>
+}</code></pre></div>
+<p><code>os.IsNotExist</code>、<code>os.IsExist</code>、<code>os.IsPermission</code> 会先尝试类型断言，再检查内部错误：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> IsNotExist(err <span class="typ">error</span>) <span class="typ">bool</span> {
+	<span class="kw">if</span> pe, ok := err.(*PathError); ok {
+		err = pe.Err
+	}
+	<span class="kw">return</span> err == syscall.ENOENT || err == ErrNotExist
+}</code></pre></div>
+<p><strong>区分错误要在错误被包装成字符串之前做。</strong></p>
+<h2 id="712-通过类型断言查询接口">7.12 通过类型断言查询接口 <a class="anchor" href="#712-通过类型断言查询接口" aria-label="锚点">#</a></h2>
+<p>有时想探测接口值是否还有接口声明之外的能力。比如写字符串时避免 <code>[]byte(s)</code> 的内存分配：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> writeString(w io.Writer, s <span class="typ">string</span>) (<span class="typ">int</span>, <span class="typ">error</span>) {
+	<span class="kw">type</span> stringWriter <span class="kw">interface</span> {
+		WriteString(<span class="typ">string</span>) (<span class="typ">int</span>, <span class="typ">error</span>)
+	}
+	<span class="kw">if</span> sw, ok := w.(stringWriter); ok {
+		<span class="kw">return</span> sw.WriteString(s)
+	}
+	<span class="kw">return</span> w.Write([]<span class="typ">byte</span>(s))
+}</code></pre></div>
+<p>标准库已经提供 <code>io.WriteString</code>。同理，<code>fmt</code> 会检查参数是否满足 <code>error</code> 或 <code>fmt.Stringer</code>，以决定格式化方式。</p>
+<p>这种技巧的前提是：方法名隐含了行为约定。<code>WriteString(s)</code> 应该和 <code>Write([]byte(s))</code> 效果一致。</p>
+<h2 id="713-类型分支">7.13 类型分支 <a class="anchor" href="#713-类型分支" aria-label="锚点">#</a></h2>
+<p>接口的两种用法：</p>
+<ol><li><strong>多态抽象</strong>：隐藏具体类型，重点在方法（<code>io.Reader</code>、<code>sort.Interface</code>）。</li><li><strong>可辨识联合</strong>：暴露具体类型集合，重点在类型分支（如 <code>xml.Token</code>）。</li></ol>
+<p>类型断言的 if-else 链可以用 type switch 简化：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> sqlQuote(x <span class="kw">interface</span>{}) <span class="typ">string</span> {
+	<span class="kw">switch</span> x := x.(<span class="kw">type</span>) {
+	<span class="kw">case</span> nil:
+		<span class="kw">return</span> <span class="str">&quot;NULL&quot;</span>
+	<span class="kw">case</span> <span class="typ">int</span>, <span class="typ">uint</span>:
+		<span class="kw">return</span> fmt.Sprintf(<span class="str">&quot;%d&quot;</span>, x) <span class="cmt">// 这里 x 是 interface{}</span>
+	<span class="kw">case</span> <span class="typ">bool</span>:
+		<span class="kw">if</span> x {
+			<span class="kw">return</span> <span class="str">&quot;TRUE&quot;</span>
+		}
+		<span class="kw">return</span> <span class="str">&quot;FALSE&quot;</span>
+	<span class="kw">case</span> <span class="typ">string</span>:
+		<span class="kw">return</span> sqlQuoteString(x)
+	<span class="kw">default</span>:
+		panic(fmt.Sprintf(<span class="str">&quot;unexpected type %T: %v&quot;</span>, x, x))
+	}
+}</code></pre></div>
+<p>单一类型的 case 中，变量自动具有该 case 的类型；多类型 case 中仍是接口类型。</p>
+<h2 id="714-示例基于标记的-XML-解码">7.14 示例：基于标记的 XML 解码 <a class="anchor" href="#714-示例基于标记的-XML-解码" aria-label="锚点">#</a></h2>
+<p><code>encoding/xml</code> 的低层 API 把文档变成 token 流：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Token <span class="kw">interface</span>{} <span class="cmt">// StartElement / EndElement / CharData / Comment</span></code></pre></div>
+<p><code>Token</code> 没有方法，是典型的可辨识联合。用 type switch 处理：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">for</span> {
+	tok, err := dec.Token()
+	<span class="kw">if</span> err == io.EOF {
+		<span class="kw">break</span>
+	}
+	<span class="kw">switch</span> tok := tok.(<span class="kw">type</span>) {
+	<span class="kw">case</span> xml.StartElement:
+		stack = append(stack, tok.Name.Local)
+	<span class="kw">case</span> xml.EndElement:
+		stack = stack[:len(stack)-<span class="num">1</span>]
+	<span class="kw">case</span> xml.CharData:
+		<span class="kw">if</span> containsAll(stack, os.Args[<span class="num">1</span>:]) {
+			fmt.Printf(<span class="str">&quot;%s: %s\n&quot;</span>, strings.Join(stack, <span class="str">&quot; &quot;</span>), tok)
+		}
+	}
+}</code></pre></div>
+<p>用一个栈跟踪当前路径，遇到字符数据时判断路径是否匹配命令行参数。整个过程不需要构造完整文档树。</p>
+<h2 id="715-接口设计的建议">7.15 接口设计的建议 <a class="anchor" href="#715-接口设计的建议" aria-label="锚点">#</a></h2>
+<h3 id="不要为只有一个实现的类型定义接口">不要为只有一个实现的类型定义接口 <a class="anchor" href="#不要为只有一个实现的类型定义接口" aria-label="锚点">#</a></h3>
+<p>新手常先写一套接口，再写唯一实现。这是不必要的抽象，还带来运行时开销。用导出控制可见性就够了。</p>
+<p>例外：具体类型因为依赖原因不能和接口放在同一个包里，这时接口用于解耦两个包。</p>
+<h3 id="小接口优先">小接口优先 <a class="anchor" href="#小接口优先" aria-label="锚点">#</a></h3>
+<p>接口只有在两个或更多类型需要被同样处理时才真正有价值。好的标准是：<strong>只要求你真正需要的能力</strong>（ask only for what you need）。这就是为什么 <code>io.Writer</code>、<code>fmt.Stringer</code> 这种单方法接口如此普遍。</p>
+<h3 id="不是一切都要面向对象">不是一切都要面向对象 <a class="anchor" href="#不是一切都要面向对象" aria-label="锚点">#</a></h3>
+<p>Go 支持 OOP，但不强制 OOP。独立函数和未封装的数据类型同样有价值。前五章里 <code>fmt.Printf</code> 这类普通函数的调用频率远高于方法调用。</p>
+<h3 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="锚点">#</a></h3>
+<ol><li>接口是隐式满足的：方法对上就实现。</li><li>接口值 = 动态类型 + 动态值；含 nil 指针的接口不等于 nil 接口。</li><li>标准库接口（<code>io.Writer</code>、<code>sort.Interface</code>、<code>http.Handler</code>、<code>error</code>）是学习接口的范本。</li><li>类型断言和 type switch 用于探查具体类型，但要谨慎。</li><li>接口要小、要晚定义、要有多个实现；不要提前抽象。</li></ol></article>
+    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="ch06.html"><span>← 上一页</span><strong>第 6 章 方法</strong></a><a class="pager-next" href="ch08.html"><span>下一页 →</span><strong>第 8 章 Goroutines 和 Channels</strong></a></div></nav>
+    <footer class="footer">
+      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
+      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#71-接口是合约">7.1 接口是合约</a><a class="toc-l2" href="#72-接口类型">7.2 接口类型</a><a class="toc-l2" href="#73-实现接口的条件">7.3 实现接口的条件</a><a class="toc-l3" href="#方法集的一个关键细节">方法集的一个关键细节</a><a class="toc-l3" href="#空接口">空接口</a><a class="toc-l3" href="#编译期接口检查">编译期接口检查</a><a class="toc-l3" href="#什么时候定义接口">什么时候定义接口</a><a class="toc-l2" href="#74-flagValue-接口">7.4 flag.Value 接口</a><a class="toc-l2" href="#75-接口值">7.5 接口值</a><a class="toc-l3" href="#751-警告含-nil-指针的接口不是-nil-接口">7.5.1 警告：含 nil 指针的接口不是 nil 接口</a><a class="toc-l2" href="#76-sortInterface-接口">7.6 sort.Interface 接口</a><a class="toc-l2" href="#77-httpHandler-接口">7.7 http.Handler 接口</a><a class="toc-l3" href="#HandlerFunc让函数满足接口">HandlerFunc：让函数满足接口</a><a class="toc-l2" href="#78-error-接口">7.8 error 接口</a><a class="toc-l2" href="#79-示例表达式求值">7.9 示例：表达式求值</a><a class="toc-l2" href="#710-类型断言">7.10 类型断言</a><a class="toc-l2" href="#711-基于类型断言识别错误类型">7.11 基于类型断言识别错误类型</a><a class="toc-l2" href="#712-通过类型断言查询接口">7.12 通过类型断言查询接口</a><a class="toc-l2" href="#713-类型分支">7.13 类型分支</a><a class="toc-l2" href="#714-示例基于标记的-XML-解码">7.14 示例：基于标记的 XML 解码</a><a class="toc-l2" href="#715-接口设计的建议">7.15 接口设计的建议</a><a class="toc-l3" href="#不要为只有一个实现的类型定义接口">不要为只有一个实现的类型定义接口</a><a class="toc-l3" href="#小接口优先">小接口优先</a><a class="toc-l3" href="#不是一切都要面向对象">不是一切都要面向对象</a><a class="toc-l3" href="#本章收束">本章收束</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

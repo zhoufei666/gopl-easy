@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content=" 第 13 章 底层编程 Go 的设计包含很多安全策略，限制可能导致出错的用法：编译时类型检查、运行时越界/空指针检测、自动内存管理。它还刻意隐藏了很多底层细节——你不知道结构体的真实内存布局，不知道函数对应的机器码，指针也不展示变量的真实地址（因为 GC 可能移动变量）。这些特性让 Go 程序比 ">
+<title>第 13 章 底层编程 · Go 语言圣经 通俗版</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link active" href="ch13.html">第 13 章 底层编程</a><div class="side-subs"><a href="#131-unsafeSizeofAlignof-和-Offsetof">13.1 unsafe.Sizeof、Alignof 和 Offsetof</a><a href="#132-unsafePointer">13.2 unsafe.Pointer</a><a href="#133-示例深度相等判断">13.3 示例：深度相等判断</a><a href="#134-通过-cgo-调用-C-代码">13.4 通过 cgo 调用 C 代码</a><a href="#135-几点忠告">13.5 几点忠告</a></div><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
+  <main class="main">
+    <article class="article"><h1 id="第-13-章-底层编程">第 13 章 底层编程</h1>
+<blockquote><p>Go 的设计包含很多安全策略，限制可能导致出错的用法：编译时类型检查、运行时越界/空指针检测、自动内存管理。它还刻意隐藏了很多底层细节——你不知道结构体的真实内存布局，不知道函数对应的机器码，指针也不展示变量的真实地址（因为 GC 可能移动变量）。这些特性让 Go 程序比 C 更可预测、不易崩溃、高度可移植。本章展示如何突破这些限制，但请先记住：这是&quot;黑魔法&quot;，功能强大却容易误伤自己。</p></blockquote>
+<h2 id="131-unsafeSizeofAlignof-和-Offsetof">13.1 unsafe.Sizeof、Alignof 和 Offsetof <a class="anchor" href="#131-unsafeSizeofAlignof-和-Offsetof" aria-label="锚点">#</a></h2>
+<p><code>unsafe.Sizeof</code> 返回操作数在内存中的字节大小，参数可以是任意类型的表达式，但<strong>不会对表达式求值</strong>。它是 <code>uintptr</code> 类型的常量表达式，结果可用作数组长度或参与常量计算：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">&quot;unsafe&quot;</span>
+fmt.Println(unsafe.Sizeof(<span class="typ">float64</span>(<span class="num">0</span>))) <span class="cmt">// &quot;8&quot;</span></code></pre></div>
+<p><code>Sizeof</code> 返回的大小只包括数据结构的<strong>固定部分</strong>——比如字符串只算结构体里的指针和长度，不含指针指向的内容。考虑到可移植性，引用类型或包含引用类型的大小在 32 位平台是 4 字节，64 位平台是 8 字节。常见类型的大小：</p>
+<div class="table-wrap"><table><thead><tr><th>类型</th><th>大小</th></tr></thead><tbody><tr><td><code>bool</code></td><td>1 字节</td></tr><tr><td><code>intN</code>、<code>uintN</code>、<code>floatN</code>、<code>complexN</code></td><td>N/8 字节（如 float64 是 8 字节）</td></tr><tr><td><code>int</code>、<code>uint</code>、<code>uintptr</code></td><td>1 个机器字</td></tr><tr><td><code>*T</code></td><td>1 个机器字</td></tr><tr><td><code>string</code></td><td>2 个机器字（data、len）</td></tr><tr><td><code>[]T</code></td><td>3 个机器字（data、len、cap）</td></tr><tr><td><code>map</code></td><td>1 个机器字</td></tr><tr><td><code>func</code></td><td>1 个机器字</td></tr><tr><td><code>chan</code></td><td>1 个机器字</td></tr><tr><td><code>interface</code></td><td>2 个机器字（type、value）</td></tr></tbody></table></div>
+<p>计算机加载和保存数据时，内存地址<strong>合理对齐</strong>会更有效率：2 字节的 int16 地址应是偶数，4 字节的 rune 应是 4 的倍数，8 字节的 float64、uint64、64 位指针应是 8 字节对齐；再大的对齐倍数不需要，即使 complex128 也最多 8 字节对齐。</p>
+<p>由于对齐，聚合类型（结构体、数组）的大小至少是所有字段大小之和，可能因<strong>内存空洞</strong>而更大——空洞是编译器自动添加、未使用的空间，用来保证后面每个字段相对起始地址合理对齐（空洞里可能有随机数据，用 unsafe 直接操作内存时要小心）。</p>
+<p>Go 规范并不要求字段声明顺序和内存顺序一致，所以理论上编译器可以重排字段（写本书时还没有这么做）。下面三个结构体字段相同，但第一种比另外两种多耗 50% 内存：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">                               // 64-bit  32-bit
+struct{ bool; float64; int16 } // 3 words 4 words
+struct{ float64; int16; bool } // 2 words 3 words
+struct{ bool; int16; float64 } // 2 words 3 words</code></pre></div>
+<p>不必为每个结构体担心这个，但有效包装能让数据结构更紧凑，内存使用率和性能都可能受益。</p>
+<p><code>unsafe.Alignof</code> 返回参数类型需要对齐的倍数，也是常量表达式。通常布尔和数字类型对齐到自身大小（最多 8 字节），其他类型对齐到机器字大小。<code>unsafe.Offsetof</code> 的参数必须是字段 <code>x.f</code>，返回 f 相对 x 起始地址的偏移量（含可能的空洞）。</p>
+<p>看这个结构体：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x <span class="kw">struct</span> {
+	a <span class="typ">bool</span>
+	b <span class="typ">int16</span>
+	c []<span class="typ">int</span>
+}</code></pre></div>
+<p>32 位系统：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">Sizeof(x)   = 16  Alignof(x)   = 4
+Sizeof(x.a) = 1   Alignof(x.a) = 1 Offsetof(x.a) = 0
+Sizeof(x.b) = 2   Alignof(x.b) = 2 Offsetof(x.b) = 2
+Sizeof(x.c) = 12  Alignof(x.c) = 4 Offsetof(x.c) = 4</code></pre></div>
+<p>64 位系统：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">Sizeof(x)   = 32  Alignof(x)   = 8
+Sizeof(x.a) = 1   Alignof(x.a) = 1 Offsetof(x.a) = 0
+Sizeof(x.b) = 2   Alignof(x.b) = 2 Offsetof(x.b) = 2
+Sizeof(x.c) = 24  Alignof(x.c) = 8 Offsetof(x.c) = 8</code></pre></div>
+<p>虽然这几个函数在"不安全"的 unsafe 包里，但调用本身并不真的不安全——优化内存空间时，它们的返回结对理解原生内存布局很有帮助。</p>
+<h2 id="132-unsafePointer">13.2 unsafe.Pointer <a class="anchor" href="#132-unsafePointer" aria-label="锚点">#</a></h2>
+<p>大多数指针写成 <code>*T</code>，表示"指向 T 类型变量的指针"。<code>unsafe.Pointer</code> 是特别定义的指针类型（类似 C 的 <code>void*</code>），可以包含任意类型变量的地址。不能直接通过 <code>*p</code> 取值，因为不知道具体类型；但和普通指针一样可以比较、可以和 nil 比较。</p>
+<p><code>*T</code> 可以转成 <code>unsafe.Pointer</code>，<code>unsafe.Pointer</code> 也可以转回普通指针（<strong>不要求和原来的 <code>*T</code> 相同</strong>）。把 <code>*float64</code> 转成 <code>*uint64</code>，就能查看浮点数的位模式：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> math
+
+<span class="kw">func</span> Float64bits(f <span class="typ">float64</span>) <span class="typ">uint64</span> { <span class="kw">return</span> *(*<span class="typ">uint64</span>)(unsafe.Pointer(&amp;f)) }
+
+fmt.Printf(<span class="str">&quot;%#016x\n&quot;</span>, Float64bits(<span class="num">1.0</span>)) <span class="cmt">// &quot;0x3ff0000000000000&quot;</span></code></pre></div>
+<p>更重要的是，指针转换语法让我们能在<strong>不破坏类型系统的前提下</strong>向内存写入任意值。</p>
+<p><code>unsafe.Pointer</code> 也能转成 <code>uintptr</code> 保存为数值，做必要的指针运算（<code>uintptr</code> 是无符号整型，足以保存地址）。这种转换可逆，但把 <code>uintptr</code> 转回 <code>unsafe.Pointer</code> 可能破坏类型系统——并非所有数字都是有效地址。</p>
+<p>许多"unsafe.Pointer → 数字 → 转回 unsafe.Pointer"的操作是不安全的。比如下面把 x 的地址加上 b 字段的偏移量转成 <code>*int16</code> 指针，再更新 x.b：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x <span class="kw">struct</span> {
+	a <span class="typ">bool</span>
+	b <span class="typ">int16</span>
+	c []<span class="typ">int</span>
+}
+
+<span class="cmt">// 等价于 pb := &amp;x.b</span>
+pb := (*<span class="typ">int16</span>)(unsafe.Pointer(
+	<span class="typ">uintptr</span>(unsafe.Pointer(&amp;x)) + unsafe.Offsetof(x.b)))
+*pb = <span class="num">42</span>
+fmt.Println(x.b) <span class="cmt">// &quot;42&quot;</span></code></pre></div>
+<p>这个写法虽然繁琐，但在<strong>一个表达式内</strong>完成所有转换恰恰是对的。不要引入 <code>uintptr</code> 临时变量——下面是<strong>错误的</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// 注意：微妙的错误！</span>
+tmp := <span class="typ">uintptr</span>(unsafe.Pointer(&amp;x)) + unsafe.Offsetof(x.b)
+pb := (*<span class="typ">int16</span>)(unsafe.Pointer(tmp))
+*pb = <span class="num">42</span></code></pre></div>
+<p>错误原因很微妙：有的垃圾回收器会<strong>移动变量</strong>以降低内存碎片（叫移动 GC）。变量被移动时，所有保存旧地址的指针都必须更新为新地址。从 GC 视角看，<code>unsafe.Pointer</code> 是指向变量的指针，会被更新；但 <code>uintptr</code> 临时变量只是普通数字，不会被改。上面的错误代码引入非指针的 <code>tmp</code>，GC 无法识别它指向 x。当第二句执行时 x 可能已被移动，<code>tmp</code> 不再是 <code>&x.b</code> 的地址，第三句向失效地址赋值会彻底摧毁程序。</p>
+<p>类似的错误还有：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">pT := <span class="typ">uintptr</span>(unsafe.Pointer(new(T))) <span class="cmt">// 提示：错误！</span></code></pre></div>
+<p>这里没有指针引用 new 出来的变量，语句执行完 GC 就有权回收其内存，pT 成了无效地址。</p>
+<p>虽然目前的 Go 实现还没使用移动 GC，但这不是写错代码的借口——当前实现已有移动变量的场景。第 5.2 节提到 goroutine 栈会按需动态增长，增长时栈里所有变量可能搬到更大的新栈，所以不能保证变量地址在整个生命周期不变。</p>
+<p>写本书时还没有清晰原则规定哪些 unsafe.Pointer/uintptr 转换不安全（Issue7192 已关闭），强烈建议按最坏情况处理：<strong>把所有包含变量地址的 uintptr 变量都当作 bug，减少不必要的 unsafe.Pointer → uintptr 转换</strong>。第一个例子里的三个转换都在一个表达式内完成，是正确姿势。</p>
+<p>当调用库函数返回 <code>uintptr</code> 地址时（比如 reflect 包的函数——它和 unsafe 一样由编译器特殊实现），结果应立即转成 <code>unsafe.Pointer</code>，确保指针指向的是同一个变量：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> reflect
+
+<span class="kw">func</span> (Value) Pointer() <span class="typ">uintptr</span>
+<span class="kw">func</span> (Value) UnsafeAddr() <span class="typ">uintptr</span>
+<span class="kw">func</span> (Value) InterfaceData() [<span class="num">2</span>]<span class="typ">uintptr</span> <span class="cmt">// (index 1)</span></code></pre></div>
+<h2 id="133-示例深度相等判断">13.3 示例：深度相等判断 <a class="anchor" href="#133-示例深度相等判断" aria-label="锚点">#</a></h2>
+<p><code>reflect.DeepEqual</code> 对两个值做深度相等判断：基础类型用内建 <code>==</code>，复合类型递归比较每个基础元素。它能在任意类型上工作，甚至不支持 <code>==</code> 的类型，因此广泛用于测试：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> TestSplit(t *testing.T) {
+	got := strings.Split(<span class="str">&quot;a:b:c&quot;</span>, <span class="str">&quot;:&quot;</span>)
+	want := []<span class="typ">string</span>{<span class="str">&quot;a&quot;</span>, <span class="str">&quot;b&quot;</span>, <span class="str">&quot;c&quot;</span>}
+	<span class="kw">if</span> !reflect.DeepEqual(got, want) { <span class="cmt">/* ... */</span> }
+}</code></pre></div>
+<p>但 DeepEqual 有不足：它把 nil 的 map 和非 nil 但空的 map 视为<strong>不相等</strong>，nil 的 slice 和非 nil 空 slice 也不相等：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> a, b []<span class="typ">string</span> = nil, []<span class="typ">string</span>{}
+fmt.Println(reflect.DeepEqual(a, b)) <span class="cmt">// &quot;false&quot;</span>
+
+<span class="kw">var</span> c, d <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span> = nil, make(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>)
+fmt.Println(reflect.DeepEqual(c, d)) <span class="cmt">// &quot;false&quot;</span></code></pre></div>
+<p>我们来实现自己的 <code>Equal</code>，把 nil slice（map 类似）和非 nil 空 slice 视为相等。基础部分用 reflect 完成，和 12.3 节的 Display 类似，也定义内部函数 <code>equal</code> 递归。以下省略了相似分支，seen 参数稍后解释：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> equal(x, y reflect.Value, seen <span class="kw">map</span>[comparison]<span class="typ">bool</span>) <span class="typ">bool</span> {
+	<span class="kw">if</span> !x.IsValid() || !y.IsValid() {
+		<span class="kw">return</span> x.IsValid() == y.IsValid()
+	}
+	<span class="kw">if</span> x.Type() != y.Type() {
+		<span class="kw">return</span> false
+	}
+
+	<span class="cmt">// ...环检测稍后给出...</span>
+
+	<span class="kw">switch</span> x.Kind() {
+	<span class="kw">case</span> reflect.Bool:
+		<span class="kw">return</span> x.Bool() == y.Bool()
+	<span class="kw">case</span> reflect.String:
+		<span class="kw">return</span> x.String() == y.String()
+
+	<span class="cmt">// ...数字类型的分支省略...</span>
+
+	<span class="kw">case</span> reflect.Chan, reflect.UnsafePointer, reflect.Func:
+		<span class="kw">return</span> x.Pointer() == y.Pointer()
+	<span class="kw">case</span> reflect.Ptr, reflect.Interface:
+		<span class="kw">return</span> equal(x.Elem(), y.Elem(), seen)
+	<span class="kw">case</span> reflect.Array, reflect.Slice:
+		<span class="kw">if</span> x.Len() != y.Len() {
+			<span class="kw">return</span> false
+		}
+		<span class="kw">for</span> i := <span class="num">0</span>; i &lt; x.Len(); i++ {
+			<span class="kw">if</span> !equal(x.Index(i), y.Index(i), seen) {
+				<span class="kw">return</span> false
+			}
+		}
+		<span class="kw">return</span> true
+
+	<span class="cmt">// ...结构体和 map 的分支省略...</span>
+	}
+	panic(<span class="str">&quot;unreachable&quot;</span>)
+}</code></pre></div>
+<p>和前面的建议一致，不公开 reflect 相关接口，导出的函数在内部把变量转成 reflect.Value：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Equal reports whether x and y are deeply equal.</span>
+<span class="kw">func</span> Equal(x, y <span class="kw">interface</span>{}) <span class="typ">bool</span> {
+	seen := make(<span class="kw">map</span>[comparison]<span class="typ">bool</span>)
+	<span class="kw">return</span> equal(reflect.ValueOf(x), reflect.ValueOf(y), seen)
+}
+
+<span class="kw">type</span> comparison <span class="kw">struct</span> {
+	x, y unsafe.Pointer
+	t    reflect.Type
+}</code></pre></div>
+<p>为确保算法对<strong>带环数据</strong>也能退出，必须记录已经比较过的变量，避免二次比较。Equal 为每对比较对象记录地址（用 unsafe.Pointer 保存）和类型。记录类型是因为不同变量可能对应相同地址——比如 x 和 y 都是数组时，x 和 x[0] 地址相同、y 和 y[0] 相同，靠类型区分"x 与 y 的比较"和"x[0] 与 y[0] 的比较"是否做过：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// 环检测</span>
+<span class="kw">if</span> x.CanAddr() &amp;&amp; y.CanAddr() {
+	xptr := unsafe.Pointer(x.UnsafeAddr())
+	yptr := unsafe.Pointer(y.UnsafeAddr())
+	<span class="kw">if</span> xptr == yptr {
+		<span class="kw">return</span> true <span class="cmt">// 相同的引用</span>
+	}
+	c := comparison{xptr, yptr, x.Type()}
+	<span class="kw">if</span> seen[c] {
+		<span class="kw">return</span> true <span class="cmt">// 已经比较过</span>
+	}
+	seen[c] = true
+}</code></pre></div>
+<p>用法示例：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">fmt.Println(Equal([]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>}, []<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>}))        <span class="cmt">// &quot;true&quot;</span>
+fmt.Println(Equal([]<span class="typ">string</span>{<span class="str">&quot;foo&quot;</span>}, []<span class="typ">string</span>{<span class="str">&quot;bar&quot;</span>}))      <span class="cmt">// &quot;false&quot;</span>
+fmt.Println(Equal([]<span class="typ">string</span>(nil), []<span class="typ">string</span>{}))             <span class="cmt">// &quot;true&quot;</span>
+fmt.Println(Equal(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>(nil), <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>{})) <span class="cmt">// &quot;true&quot;</span></code></pre></div>
+<p>它甚至能处理第 12.3 节让 Display 死循环的带环数据：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// 环形链表 a -&gt; b -&gt; a 和 c -&gt; c</span>
+<span class="kw">type</span> link <span class="kw">struct</span> {
+	value <span class="typ">string</span>
+	tail  *link
+}
+a, b, c := &amp;link{value: <span class="str">&quot;a&quot;</span>}, &amp;link{value: <span class="str">&quot;b&quot;</span>}, &amp;link{value: <span class="str">&quot;c&quot;</span>}
+a.tail, b.tail, c.tail = b, a, c
+fmt.Println(Equal(a, a)) <span class="cmt">// &quot;true&quot;</span>
+fmt.Println(Equal(b, b)) <span class="cmt">// &quot;true&quot;</span>
+fmt.Println(Equal(c, c)) <span class="cmt">// &quot;true&quot;</span>
+fmt.Println(Equal(a, b)) <span class="cmt">// &quot;false&quot;</span>
+fmt.Println(Equal(a, c)) <span class="cmt">// &quot;false&quot;</span></code></pre></div>
+<blockquote><p>练习 13.1：定义一个深比较函数，比较十亿以内的数字时忽略类型差异。</p><p>练习 13.2：编写一个函数，报告其参数是否为循环数据结构。</p></blockquote>
+<h2 id="134-通过-cgo-调用-C-代码">13.4 通过 cgo 调用 C 代码 <a class="anchor" href="#134-通过-cgo-调用-C-代码" aria-label="锚点">#</a></h2>
+<p>Go 程序可能需要访问 C 写的硬件驱动、C++ 写的嵌入式数据库、Fortran 写的线性代数库。C 作为通用语言，很多库都提供 C 兼容 API。这一节用 Go 自带的 <strong>cgo</strong> 工具构建一个简易压缩程序——这类工具叫 foreign-function interface（FFI），cgo 不是唯一一种（SWIG 是另一个广泛使用的工具，但不在讨论范围）。</p>
+<p>标准库 <code>compress/...</code> 有很多流行压缩算法的实现（LZW、DEFLATE 等），API 大体类似：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> gzip <span class="cmt">// compress/gzip</span>
+<span class="kw">func</span> NewWriter(w io.Writer) io.WriteCloser
+<span class="kw">func</span> NewReader(r io.Reader) (io.ReadCloser, <span class="typ">error</span>)</code></pre></div>
+<p>bzip2 基于优雅的 Burrows-Wheeler 变换，比 gzip 慢但压缩比更高。标准库 <code>compress/bzip2</code> 只提供了解压，没有压缩——从头实现非常繁琐，而 bzip.org 已有现成的开源 libbzip2，文档齐全、性能好。</p>
+<p>小 C 库可以用纯 Go 重写；对性能没要求还可以用 <code>os/exec</code> 把 C 程序当子进程跑。<strong>只有需要复杂且高性能的底层 C 接口时，才是 cgo 的场景。</strong></p>
+<p>使用 libbzip2 要先构建 <code>bz_stream</code> 结构体保存输入输出缓存，再调用三个函数：<code>BZ2_bzCompressInit</code> 初始化、<code>BZ2_bzCompress</code> 压缩、<code>BZ2_bzCompressEnd</code> 释放。前两个可以直接调用，但 <code>BZ2_bzCompress</code> 我们要定义一个 C 包装函数来完成实际工作。下面是独立的 C 文件：</p>
+<div class="code-block"><div class="code-head"><span class="lang">C</span><button class="copy" type="button">复制</button></div><pre><code class="language-c"><span class="cmt">/* gopl.io/ch13/bzip/bzip2.c，适合 cgo 的 libbzip2 简易包装 */</span>
+#<span class="typ">include</span> &lt;bzlib.h&gt;
+
+<span class="typ">int</span> bz2compress(bz_stream *s, <span class="typ">int</span> action,
+                <span class="typ">char</span> *in, <span class="typ">unsigned</span> *inlen, <span class="typ">char</span> *out, <span class="typ">unsigned</span> *outlen) {
+	s-&gt;next_in = in;
+	s-&gt;avail_in = *inlen;
+	s-&gt;next_out = out;
+	s-&gt;avail_out = *outlen;
+	<span class="typ">int</span> r = BZ2_bzCompress(s, action);
+	*inlen -= s-&gt;avail_in;
+	*outlen -= s-&gt;avail_out;
+	s-&gt;next_in = s-&gt;next_out = NULL;
+	<span class="kw">return</span> r;
+}</code></pre></div>
+<p>转到 Go 部分，第一部分如下。<code>import "C"</code> 很特别——没有叫 C 的包，这行让 Go 编译器在编译前先运行 cgo 工具：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Package bzip provides a writer that uses bzip2 compression (bzip.org).</span>
+<span class="kw">package</span> bzip
+
+<span class="cmt">/*
+#cgo CFLAGS: -I/usr/include
+#cgo LDFLAGS: -L/usr/lib -lbz2
+#include &lt;bzlib.h&gt;
+#include &lt;stdlib.h&gt;
+bz_stream* bz2alloc() { return calloc(1, sizeof(bz_stream)); }
+int bz2compress(bz_stream *s, int action,
+                char *in, unsigned *inlen, char *out, unsigned *outlen);
+void bz2free(bz_stream* s) { free(s); }
+*/</span>
+<span class="kw">import</span> <span class="str">&quot;C&quot;</span>
+
+<span class="kw">import</span> (
+	<span class="str">&quot;io&quot;</span>
+	<span class="str">&quot;unsafe&quot;</span>
+)
+
+<span class="kw">type</span> writer <span class="kw">struct</span> {
+	w      io.Writer <span class="cmt">// 底层输出流</span>
+	stream *C.bz_stream
+	outbuf [<span class="num">64</span> * <span class="num">1024</span>]<span class="typ">byte</span>
+}
+
+<span class="cmt">// NewWriter returns a writer for bzip2-compressed streams.</span>
+<span class="kw">func</span> NewWriter(out io.Writer) io.WriteCloser {
+	<span class="kw">const</span> blockSize = <span class="num">9</span>
+	<span class="kw">const</span> verbosity = <span class="num">0</span>
+	<span class="kw">const</span> workFactor = <span class="num">30</span>
+	w := &amp;writer{w: out, stream: C.bz2alloc()}
+	C.BZ2_bzCompressInit(w.stream, blockSize, verbosity, workFactor)
+	<span class="kw">return</span> w
+}</code></pre></div>
+<p>预处理时 cgo 生成一个临时包，包含所有在 Go 中访问的 C 函数和类型（如 <code>C.bz_stream</code>、<code>C.BZ2_bzCompressInit</code>）。cgo 紧挨着 <code>import "C"</code> 前的注释是特殊语法，里面可以放必要的构建参数和 C 代码；<code>#cgo</code> 指令给 C 工具链指定参数——CFLAGS 和 LDFLAGS 分别传给 C 编译器和链接器，让它找到 bzlib.h 和 libbz2.a。这个例子假设 bzip2 装在 <code>/usr</code> 下，装在其他位置要改这些参数。</p>
+<p><code>NewWriter</code> 通过 <code>C.BZ2_bzCompressInit</code> 初始化 stream 的缓存；writer 里还有一个输出缓存 buffer。</p>
+<p><code>Write</code> 的实现——返回成功压缩的字节数，主体是循环调用 <code>bz2compress</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (w *writer) Write(data []<span class="typ">byte</span>) (<span class="typ">int</span>, <span class="typ">error</span>) {
+	<span class="kw">if</span> w.stream == nil {
+		panic(<span class="str">&quot;closed&quot;</span>)
+	}
+	<span class="kw">var</span> total <span class="typ">int</span> <span class="cmt">// 已写入的未压缩字节数</span>
+
+	<span class="kw">for</span> len(data) &gt; <span class="num">0</span> {
+		inlen, outlen := C.<span class="typ">uint</span>(len(data)), C.<span class="typ">uint</span>(cap(w.outbuf))
+		C.bz2compress(w.stream, C.BZ_RUN,
+			(*C.char)(unsafe.Pointer(&amp;data[<span class="num">0</span>])), &amp;inlen,
+			(*C.char)(unsafe.Pointer(&amp;w.outbuf)), &amp;outlen)
+		total += <span class="typ">int</span>(inlen)
+		data = data[inlen:]
+		<span class="kw">if</span> _, err := w.w.Write(w.outbuf[:outlen]); err != nil {
+			<span class="kw">return</span> total, err
+		}
+	}
+	<span class="kw">return</span> total, nil
+}</code></pre></div>
+<p>Go 程序能访问 C 的 <code>bz_stream</code>、<code>char</code>、<code>uint</code> 类型，访问 <code>bz2compress</code> 等函数，甚至访问 <code>BZ_RUN</code> 这样的宏，全部用 <code>C.x</code> 语法。注意 <code>C.uint</code> 和 Go 的 <code>uint</code> 是不同类型，即使大小相同。</p>
+<p>每次迭代传入数据地址和剩余长度、输出缓存地址和容量。两个长度<strong>传地址而非值</strong>，因为 <code>bz2compress</code> 会更新它们（已压缩多少、压出了多少）；每个压缩后的块写入底层 io.Writer。</p>
+<p><code>Close</code> 结构类似，用循环把剩余压缩数据刷到输出缓存：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Close flushes the compressed data and closes the stream.</span>
+<span class="cmt">// It does not close the underlying io.Writer.</span>
+<span class="kw">func</span> (w *writer) Close() <span class="typ">error</span> {
+	<span class="kw">if</span> w.stream == nil {
+		panic(<span class="str">&quot;closed&quot;</span>)
+	}
+	<span class="kw">defer</span> <span class="kw">func</span>() {
+		C.BZ2_bzCompressEnd(w.stream)
+		C.bz2free(w.stream)
+		w.stream = nil
+	}()
+	<span class="kw">for</span> {
+		inlen, outlen := C.<span class="typ">uint</span>(<span class="num">0</span>), C.<span class="typ">uint</span>(cap(w.outbuf))
+		r := C.bz2compress(w.stream, C.BZ_FINISH, nil, &amp;inlen,
+			(*C.char)(unsafe.Pointer(&amp;w.outbuf)), &amp;outlen)
+		<span class="kw">if</span> _, err := w.w.Write(w.outbuf[:outlen]); err != nil {
+			<span class="kw">return</span> err
+		}
+		<span class="kw">if</span> r == C.BZ_STREAM_END {
+			<span class="kw">return</span> nil
+		}
+	}
+}</code></pre></div>
+<p><code>Close</code> 用 defer 确保退出前调用 <code>BZ2_bzCompressEnd</code> 和 <code>bz2free</code> 释放 C 运行时资源。之后 <code>w.stream</code> 不再有效，设为 nil 保证安全，并在每个方法里加 nil 检测，防止关闭后继续误用。</p>
+<p>注意：上面的实现<strong>连并发调用 Close 和 Write 都不安全</strong>（练习 13.3 修复）。</p>
+<p>最后是命令行程序 <code>bzipper</code>，行为类似 Unix 的 bzip2 命令：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Bzipper reads input, bzip2-compresses it, and writes it out.</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">&quot;io&quot;</span>
+	<span class="str">&quot;log&quot;</span>
+	<span class="str">&quot;os&quot;</span>
+
+	<span class="str">&quot;gopl.io/ch13/bzip&quot;</span>
+)
+
+<span class="kw">func</span> main() {
+	w := bzip.NewWriter(os.Stdout)
+	<span class="kw">if</span> _, err := io.Copy(w, os.Stdin); err != nil {
+		log.Fatalf(<span class="str">&quot;bzipper: %v\n&quot;</span>, err)
+	}
+	<span class="kw">if</span> err := w.Close(); err != nil {
+		log.Fatalf(<span class="str">&quot;bzipper: close: %v\n&quot;</span>, err)
+	}
+}</code></pre></div>
+<p>用 bzipper 压缩系统词典 <code>/usr/share/dict/words</code>：从 938,848 字节压到 335,405 字节，约为原来的三分之一；再用系统的 bunzip2 解压，压缩前后 SHA256 哈希相同，说明压缩工具正确：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ wc -c &lt; /usr/share/dict/words
+938848
+$ ./bzipper &lt; /usr/share/dict/words | wc -c
+335405
+$ ./bzipper &lt; /usr/share/dict/words | bunzip2 | sha256sum
+126a4ef38493313edc50b86f90dfdaf7c59ec6c948451eac228f2f3a8ab1a6ed -</code></pre></div>
+<p>我们演示了把 C 库链接进 Go 程序；反过来把 Go 编译成静态库给 C 用、或编译成动态库在 C 里加载，也都可行。这里只展示了 cgo 的一小部分，更多细节（内存管理、指针、回调、信号、字符串、errno、终结器、goroutine 与系统线程的关系，尤其是传 Go 指针给 C 的规则）都值得讨论，进一步阅读从 https://golang.org/cmd/cgo 开始。</p>
+<blockquote><p>练习 13.3：用 <code>sync.Mutex</code> 保证 bzip2.writer 被多个 goroutine 并发调用时安全。</p><p>练习 13.4：用 <code>os/exec</code> 启动 <code>/bin/bzip2</code> 作为子进程，提供纯 Go 的 <code>bzip.NewWriter</code> 替代实现（但运行时依赖该命令，其他操作系统可能无法运行）。</p></blockquote>
+<h2 id="135-几点忠告">13.5 几点忠告 <a class="anchor" href="#135-几点忠告" aria-label="锚点">#</a></h2>
+<p>上一章结尾警告要谨慎使用 reflect，这些警告同样适用于 unsafe。</p>
+<p>高级语言让程序员不必关心真正运行的指令细节和内存布局等实现细节，正是这层绝缘的抽象，让我们能写出安全健壮、可移植的程序。unsafe 包让程序员透过这层抽象直接使用一些必要功能（也许为了更好性能），代价是牺牲可移植性和程序安全——因此使用 unsafe 是危险行为。何时、如何使用 unsafe 的建议和 Knuth 对过早优化的建议（第 11.5 节）类似：多数 Go 程序员可能永远不需要直接用它；当然也永远存在用它更简单的场景。如果确实认为 unsafe 是最理想的方式，就<strong>尽可能把它限制在较小范围</strong>，让其他代码可以忽略它的影响。</p>
+<p>现在，把最后两章抛到脑后吧——写些实实在在的应用才是真理。请远离 reflect 和 unsafe，除非你确实需要它们。</p>
+<p>最后，用 Go 快乐地编程。希望你和我们一样喜欢 Go 语言。</p></article>
+    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="ch12.html"><span>← 上一页</span><strong>第 12 章 反射</strong></a><a class="pager-next" href="appendix.html"><span>下一页 →</span><strong>附录</strong></a></div></nav>
+    <footer class="footer">
+      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
+      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#131-unsafeSizeofAlignof-和-Offsetof">13.1 unsafe.Sizeof、Alignof 和 Offsetof</a><a class="toc-l2" href="#132-unsafePointer">13.2 unsafe.Pointer</a><a class="toc-l2" href="#133-示例深度相等判断">13.3 示例：深度相等判断</a><a class="toc-l2" href="#134-通过-cgo-调用-C-代码">13.4 通过 cgo 调用 C 代码</a><a class="toc-l2" href="#135-几点忠告">13.5 几点忠告</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

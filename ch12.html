@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content=" 第 12 章 反射 Go 提供了一种机制，能在运行时更新变量、检查它们的值、调用它们的方法，而不需要在编译时就 知道 这些变量的具体类型——这就是 反射 。它还能把类型本身当作一等的值来处理。这一章看反射能带来哪些表达力，以及 fmt 格式化、encoding/json 编解码、text/temp">
+<title>第 12 章 反射 · Go 语言圣经 通俗版</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link active" href="ch12.html">第 12 章 反射</a><div class="side-subs"><a href="#121-为何需要反射">12.1 为何需要反射？</a><a href="#122-reflectType-和-reflectValue">12.2 reflect.Type 和 reflect.Value</a><a href="#123-Display一个递归的值打印器">12.3 Display，一个递归的值打印器</a><a href="#124-示例编码为-S-表达式">12.4 示例：编码为 S 表达式</a><a href="#125-通过-reflectValue-修改值">12.5 通过 reflect.Value 修改值</a><a href="#126-示例解码-S-表达式">12.6 示例：解码 S 表达式</a><a href="#127-获取结构体字段标签">12.7 获取结构体字段标签</a><a href="#128-显示一个类型的方法集">12.8 显示一个类型的方法集</a><a href="#129-几点忠告">12.9 几点忠告</a></div><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
+  <main class="main">
+    <article class="article"><h1 id="第-12-章-反射">第 12 章 反射</h1>
+<blockquote><p>Go 提供了一种机制，能在运行时更新变量、检查它们的值、调用它们的方法，而不需要在编译时就<strong>知道</strong>这些变量的具体类型——这就是<strong>反射</strong>。它还能把类型本身当作一等的值来处理。这一章看反射能带来哪些表达力，以及 fmt 格式化、encoding/json 编解码、text/template 等 API 是如何使用它的。注意：反射是复杂的内省技术，不该随意使用——上述包内部虽然用了反射，但它们的 API 都没有暴露反射接口。</p></blockquote>
+<h2 id="121-为何需要反射">12.1 为何需要反射？ <a class="anchor" href="#121-为何需要反射" aria-label="锚点">#</a></h2>
+<p>有时我们要写一个函数，处理一类不满足普通公共接口的类型的值——可能它们没有确定的表示方式，或者在设计函数时这些类型还不存在。</p>
+<p>熟悉的例子是 <code>fmt.Fprintf</code>，它能格式化并打印任意类型的值，包括用户自定义类型。我们也来试一个类似的函数，简化起见只接收一个参数，返回类似 <code>fmt.Sprint</code> 的字符串。先用类型 switch 检查输入是否实现了 <code>String</code> 方法，再逐个检查基础类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Sprint(x <span class="kw">interface</span>{}) <span class="typ">string</span> {
+	<span class="kw">type</span> stringer <span class="kw">interface</span> {
+		String() <span class="typ">string</span>
+	}
+	<span class="kw">switch</span> x := x.(<span class="kw">type</span>) {
+	<span class="kw">case</span> stringer:
+		<span class="kw">return</span> x.String()
+	<span class="kw">case</span> <span class="typ">string</span>:
+		<span class="kw">return</span> x
+	<span class="kw">case</span> <span class="typ">int</span>:
+		<span class="kw">return</span> strconv.Itoa(x)
+	<span class="cmt">// ...int16、uint32 等类似分支...</span>
+	<span class="kw">case</span> <span class="typ">bool</span>:
+		<span class="kw">if</span> x {
+			<span class="kw">return</span> <span class="str">&quot;true&quot;</span>
+		}
+		<span class="kw">return</span> <span class="str">&quot;false&quot;</span>
+	<span class="kw">default</span>:
+		<span class="cmt">// array, chan, func, map, pointer, slice, struct</span>
+		<span class="kw">return</span> <span class="str">&quot;???&quot;</span>
+	}
+}</code></pre></div>
+<p>但 <code>[]float64</code>、<code>map[string][]string</code> 怎么办？加更多分支？这类组合类型基本是无穷的。还有 <code>url.Values</code> 这样的具名类型——即使类型分支识别出它的底层是 <code>map[string][]string</code>，也不匹配 <code>url.Values</code>，因为它们是不同类型，而 switch 不可能包含每个类似 <code>url.Values</code> 的类型（那会导致对这些库的依赖）。</p>
+<p><strong>无法检查未知类型的表示方式，我们被卡住了。这就是需要反射的原因。</strong></p>
+<h2 id="122-reflectType-和-reflectValue">12.2 reflect.Type 和 reflect.Value <a class="anchor" href="#122-reflectType-和-reflectValue" aria-label="锚点">#</a></h2>
+<p>反射由 <code>reflect</code> 包提供，其中有两个重要类型 <code>Type</code> 和 <code>Value</code>。</p>
+<p>一个 <strong>Type</strong> 表示一个 Go 类型。它是接口，有很多方法区分类型、检查组成部分（如结构体的成员、函数的参数）。唯一能反映 <code>reflect.Type</code> 实现的是接口的类型描述信息（第 7.5 节）——正是这个实体标识了接口值的动态类型。</p>
+<p><code>reflect.TypeOf</code> 接受任意 <code>interface{}</code>，以 <code>reflect.Type</code> 形式返回其动态类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">t := reflect.TypeOf(<span class="num">3</span>)  <span class="cmt">// a reflect.Type</span>
+fmt.Println(t.String()) <span class="cmt">// &quot;int&quot;</span>
+fmt.Println(t)          <span class="cmt">// &quot;int&quot;</span></code></pre></div>
+<p><code>TypeOf(3)</code> 把值 3 传给 interface{} 参数，发生隐式接口转换（第 7.5 节）：创建一个接口值，包含动态类型（int）和动态值（3）。</p>
+<p>因为返回的是动态类型，<code>TypeOf</code> 总返回<strong>具体类型</strong>。下面的代码打印 <code>*os.File</code> 而不是 <code>io.Writer</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> w io.Writer = os.Stdout
+fmt.Println(reflect.TypeOf(w)) <span class="cmt">// &quot;*os.File&quot;</span></code></pre></div>
+<p><code>reflect.Type</code> 满足 <code>fmt.Stringer</code>。打印接口的动态类型对调试很有用，所以 <code>fmt.Printf</code> 提供了缩写 <code>%T</code>，内部就用 <code>reflect.TypeOf</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">fmt.Printf(<span class="str">&quot;%T\n&quot;</span>, <span class="num">3</span>) <span class="cmt">// &quot;int&quot;</span></code></pre></div>
+<p>另一个重要类型是 <strong>Value</strong>，它可以装载任意类型的值。<code>reflect.ValueOf</code> 接受任意 <code>interface{}</code>，返回装载其动态值的 <code>reflect.Value</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">v := reflect.ValueOf(<span class="num">3</span>) <span class="cmt">// a reflect.Value</span>
+fmt.Println(v)          <span class="cmt">// &quot;3&quot;</span>
+fmt.Printf(<span class="str">&quot;%v\n&quot;</span>, v)   <span class="cmt">// &quot;3&quot;</span>
+fmt.Println(v.String()) <span class="cmt">// 注意：&quot;&lt;int Value&gt;&quot;</span></code></pre></div>
+<p><code>reflect.Value</code> 也满足 <code>fmt.Stringer</code>，但除非它持有字符串，否则 <code>String</code> 方法只返回其类型（<code><int Value></code>）；而 <code>%v</code> 会对 <code>reflect.Value</code> 特殊处理，打印出实际值。调用 <code>Type</code> 方法返回对应的 <code>reflect.Type</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">t := v.Type()
+fmt.Println(t.String()) <span class="cmt">// &quot;int&quot;</span></code></pre></div>
+<p><code>reflect.ValueOf</code> 的逆操作是 <code>Value.Interface</code>，它返回一个 <code>interface{}</code>，装载着与 Value 相同的具体值：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">v := reflect.ValueOf(<span class="num">3</span>)
+x := v.Interface()    <span class="cmt">// an interface{}</span>
+i := x.(<span class="typ">int</span>)          <span class="cmt">// an int</span>
+fmt.Printf(<span class="str">&quot;%d\n&quot;</span>, i) <span class="cmt">// &quot;3&quot;</span></code></pre></div>
+<p><code>reflect.Value</code> 和 <code>interface{}</code> 都能装载任意值。区别是：<strong>空接口隐藏了值的内部表示和所有方法</strong>，只有知道具体动态类型才能用类型断言访问（如上）；而 <code>Value</code> 有很多方法检查其内容，无论具体类型是什么。</p>
+<h3 id="用-Kind-重写格式化函数">用 Kind 重写格式化函数 <a class="anchor" href="#用-Kind-重写格式化函数" aria-label="锚点">#</a></h3>
+<p>我们用 <code>reflect.Value</code> 的 <code>Kind</code> 方法替代类型 switch。类型虽无穷，但 <strong>kind（底层类别）是有限的</strong>：Bool、String 和各种数字类型；Array、Struct 聚合类型；Chan、Func、Ptr、Slice、Map 引用类型；Interface；还有表示空值的 Invalid（空 Value 的 kind 就是 Invalid）。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> format
+
+<span class="kw">import</span> (
+	<span class="str">&quot;reflect&quot;</span>
+	<span class="str">&quot;strconv&quot;</span>
+)
+
+<span class="cmt">// Any formats any value as a string.</span>
+<span class="kw">func</span> Any(value <span class="kw">interface</span>{}) <span class="typ">string</span> {
+	<span class="kw">return</span> formatAtom(reflect.ValueOf(value))
+}
+
+<span class="cmt">// formatAtom formats a value without inspecting its internal structure.</span>
+<span class="kw">func</span> formatAtom(v reflect.Value) <span class="typ">string</span> {
+	<span class="kw">switch</span> v.Kind() {
+	<span class="kw">case</span> reflect.Invalid:
+		<span class="kw">return</span> <span class="str">&quot;invalid&quot;</span>
+	<span class="kw">case</span> reflect.Int, reflect.Int8, reflect.Int16,
+		reflect.Int32, reflect.Int64:
+		<span class="kw">return</span> strconv.FormatInt(v.Int(), <span class="num">10</span>)
+	<span class="kw">case</span> reflect.Uint, reflect.Uint8, reflect.Uint16,
+		reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		<span class="kw">return</span> strconv.FormatUint(v.Uint(), <span class="num">10</span>)
+	<span class="cmt">// ...浮点数和复数分支省略...</span>
+	<span class="kw">case</span> reflect.Bool:
+		<span class="kw">return</span> strconv.FormatBool(v.Bool())
+	<span class="kw">case</span> reflect.String:
+		<span class="kw">return</span> strconv.Quote(v.String())
+	<span class="kw">case</span> reflect.Chan, reflect.Func, reflect.Ptr, reflect.Slice, reflect.Map:
+		<span class="kw">return</span> v.Type().String() + <span class="str">&quot; 0x&quot;</span> +
+			strconv.FormatUint(<span class="typ">uint64</span>(v.Pointer()), <span class="num">16</span>)
+	<span class="kw">default</span>: <span class="cmt">// reflect.Array, reflect.Struct, reflect.Interface</span>
+		<span class="kw">return</span> v.Type().String() + <span class="str">&quot; value&quot;</span>
+	}
+}</code></pre></div>
+<p>这个函数把每个值视作不可分割、没有内部结构的物品，所以叫 <code>formatAtom</code>。聚合类型和接口只打印类型，引用类型打印类型和十六进制地址。虽然还不理想，但已是重大进步——而且 <strong>Kind 只关心底层表示，<code>format.Any</code> 也支持具名类型</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x <span class="typ">int64</span> = <span class="num">1</span>
+<span class="kw">var</span> d time.Duration = <span class="num">1</span> * time.Nanosecond
+fmt.Println(format.Any(x))                  <span class="cmt">// &quot;1&quot;</span>
+fmt.Println(format.Any(d))                  <span class="cmt">// &quot;1&quot;</span>
+fmt.Println(format.Any([]<span class="typ">int64</span>{x}))         <span class="cmt">// &quot;[]int64 0x8202b87b0&quot;</span>
+fmt.Println(format.Any([]time.Duration{d})) <span class="cmt">// &quot;[]time.Duration 0x8202b87e0&quot;</span></code></pre></div>
+<h2 id="123-Display一个递归的值打印器">12.3 Display，一个递归的值打印器 <a class="anchor" href="#123-Display一个递归的值打印器" aria-label="锚点">#</a></h2>
+<p>接下来改善聚合数据类型的显示。我们不完全克隆 <code>fmt.Sprint</code>，而是构建一个用于调试的 <code>Display</code> 函数：给定任意复杂类型 x，打印完整结构，并标记每个元素的发现路径。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">e, _ := eval.Parse(<span class="str">&quot;sqrt(A / pi)&quot;</span>)
+Display(<span class="str">&quot;e&quot;</span>, e)</code></pre></div>
+<p>输出如下（传入的是第 7.9 节表达式求值返回的语法树）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">Display e (eval.call):
+e.fn = &quot;sqrt&quot;
+e.args[0].type = eval.binary
+e.args[0].value.op = 47
+e.args[0].value.x.type = eval.Var
+e.args[0].value.x.value = &quot;A&quot;
+e.args[0].value.y.type = eval.Var
+e.args[0].value.y.value = &quot;pi&quot;</code></pre></div>
+<p><strong>应尽量避免在包的 API 中暴露涉及反射的接口</strong>。所以定义未导出的 <code>display</code> 做递归工作，导出的 <code>Display</code> 只是简单包装，接受 <code>interface{}</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Display(name <span class="typ">string</span>, x <span class="kw">interface</span>{}) {
+	fmt.Printf(<span class="str">&quot;Display %s (%T):\n&quot;</span>, name, x)
+	display(name, reflect.ValueOf(x))
+}</code></pre></div>
+<p><code>display</code> 用 <code>formatAtom</code> 打印基础类型、函数、chan 等元素值，用 <code>reflect.Value</code> 的方法递归显示复杂类型的每个成员。递归下降时，path 字符串从起始值（这里是 "e"）逐步增长，表示如何到达当前值（如 "e.args[0].value"）。因为我们不再模拟 fmt.Sprint，直接用 fmt 包简化实现：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> display(path <span class="typ">string</span>, v reflect.Value) {
+	<span class="kw">switch</span> v.Kind() {
+	<span class="kw">case</span> reflect.Invalid:
+		fmt.Printf(<span class="str">&quot;%s = invalid\n&quot;</span>, path)
+	<span class="kw">case</span> reflect.Slice, reflect.Array:
+		<span class="kw">for</span> i := <span class="num">0</span>; i &lt; v.Len(); i++ {
+			display(fmt.Sprintf(<span class="str">&quot;%s[%d]&quot;</span>, path, i), v.Index(i))
+		}
+	<span class="kw">case</span> reflect.Struct:
+		<span class="kw">for</span> i := <span class="num">0</span>; i &lt; v.NumField(); i++ {
+			fieldPath := fmt.Sprintf(<span class="str">&quot;%s.%s&quot;</span>, path, v.Type().Field(i).Name)
+			display(fieldPath, v.Field(i))
+		}
+	<span class="kw">case</span> reflect.Map:
+		<span class="kw">for</span> _, key := <span class="kw">range</span> v.MapKeys() {
+			display(fmt.Sprintf(<span class="str">&quot;%s[%s]&quot;</span>, path,
+				formatAtom(key)), v.MapIndex(key))
+		}
+	<span class="kw">case</span> reflect.Ptr:
+		<span class="kw">if</span> v.IsNil() {
+			fmt.Printf(<span class="str">&quot;%s = nil\n&quot;</span>, path)
+		} <span class="kw">else</span> {
+			display(fmt.Sprintf(<span class="str">&quot;(*%s)&quot;</span>, path), v.Elem())
+		}
+	<span class="kw">case</span> reflect.Interface:
+		<span class="kw">if</span> v.IsNil() {
+			fmt.Printf(<span class="str">&quot;%s = nil\n&quot;</span>, path)
+		} <span class="kw">else</span> {
+			fmt.Printf(<span class="str">&quot;%s.type = %s\n&quot;</span>, path, v.Elem().Type())
+			display(path+<span class="str">&quot;.value&quot;</span>, v.Elem())
+		}
+	<span class="kw">default</span>: <span class="cmt">// basic types, channels, funcs</span>
+		fmt.Printf(<span class="str">&quot;%s = %s\n&quot;</span>, path, formatAtom(v))
+	}
+}</code></pre></div>
+<p>逐类型说明：</p>
+<ul><li><strong>Slice 和数组</strong>：逻辑一样。<code>Len</code> 返回元素个数，<code>Index(i)</code> 返回第 i 个元素（也是 reflect.Value）；索引越界会 panic，和内建 <code>len(a)</code>、<code>a[i]</code> 类似。对每个元素递归，path 附加 <code>[i]</code>。注意 <code>reflect.Value</code> 方法虽多，但<strong>只有少数能对任意值安全调用</strong>——<code>Index</code> 只能对 Slice、数组或字符串调用，对其他类型会 panic。</li><li><strong>结构体</strong>：<code>NumField</code> 返回成员数，<code>Field(i)</code> 返回第 i 个成员（reflect.Value），成员列表包括通过匿名字段提升上来的成员。为在 path 添加 <code>.f</code>，要从 <code>reflect.Type</code> 取第 i 个成员的名字。</li><li><strong>Map</strong>：<code>MapKeys</code> 返回由 key 组成的 reflect.Value slice（遍历顺序随机），<code>MapIndex(key)</code> 返回对应 value，path 附加 <code>[key]</code>。（这里有个未完成的工作：map 的 key 类型不限于 <code>formatAtom</code> 能完美处理的类型，数组、结构体、接口也能作 key——完善它的显示是练习 12.1。）</li><li><strong>指针</strong>：<code>Elem</code> 返回指针指向的变量（reflect.Value）。即使指针是 nil，这个操作也安全（会得到 Invalid 类型），但用 <code>IsNil</code> 显式测试能打印更合适的信息。path 前加 <code>*</code> 并用括号避免歧义。</li><li><strong>接口</strong>：同样用 <code>IsNil</code> 测试，非 nil 时用 <code>v.Elem()</code> 取动态值并打印类型和值。</li></ul>
+<p>用第 4.5 节演变来的 <code>Movie</code> 类型看效果：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Movie <span class="kw">struct</span> {
+	Title, Subtitle <span class="typ">string</span>
+	Year            <span class="typ">int</span>
+	Color           <span class="typ">bool</span>
+	Actor           <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">string</span>
+	Oscars          []<span class="typ">string</span>
+	Sequel          *<span class="typ">string</span>
+}</code></pre></div>
+<p>声明一个变量（电影《奇爱博士》）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">strangelove := Movie{
+	Title:    <span class="str">&quot;Dr. Strangelove&quot;</span>,
+	Subtitle: <span class="str">&quot;How I Learned to Stop Worrying and Love the Bomb&quot;</span>,
+	Year:     <span class="num">1964</span>,
+	Color:    false,
+	Actor: <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">string</span>{
+		<span class="str">&quot;Dr. Strangelove&quot;</span>:            <span class="str">&quot;Peter Sellers&quot;</span>,
+		<span class="str">&quot;Grp. Capt. Lionel Mandrake&quot;</span>: <span class="str">&quot;Peter Sellers&quot;</span>,
+		<span class="str">&quot;Pres. Merkin Muffley&quot;</span>:       <span class="str">&quot;Peter Sellers&quot;</span>,
+		<span class="str">&quot;Gen. Buck Turgidson&quot;</span>:        <span class="str">&quot;George C. Scott&quot;</span>,
+		<span class="str">&quot;Brig. Gen. Jack D. Ripper&quot;</span>:  <span class="str">&quot;Sterling Hayden&quot;</span>,
+		<span class="str">`Maj. T.J. &quot;King&quot; Kong`</span>:      <span class="str">&quot;Slim Pickens&quot;</span>,
+	},
+	Oscars: []<span class="typ">string</span>{
+		<span class="str">&quot;Best Actor (Nomin.)&quot;</span>,
+		<span class="str">&quot;Best Adapted Screenplay (Nomin.)&quot;</span>,
+		<span class="str">&quot;Best Director (Nomin.)&quot;</span>,
+		<span class="str">&quot;Best Picture (Nomin.)&quot;</span>,
+	},
+}</code></pre></div>
+<p><code>Display("strangelove", strangelove)</code> 的输出：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">Display strangelove (display.Movie):
+strangelove.Title = &quot;Dr. Strangelove&quot;
+strangelove.Subtitle = &quot;How I Learned to Stop Worrying and Love the Bomb&quot;
+strangelove.Year = 1964
+strangelove.Color = false
+strangelove.Actor[&quot;Gen. Buck Turgidson&quot;] = &quot;George C. Scott&quot;
+strangelove.Actor[&quot;Brig. Gen. Jack D. Ripper&quot;] = &quot;Sterling Hayden&quot;
+strangelove.Actor[&quot;Maj. T.J. \&quot;King\&quot; Kong&quot;] = &quot;Slim Pickens&quot;
+strangelove.Actor[&quot;Dr. Strangelove&quot;] = &quot;Peter Sellers&quot;
+strangelove.Actor[&quot;Grp. Capt. Lionel Mandrake&quot;] = &quot;Peter Sellers&quot;
+strangelove.Actor[&quot;Pres. Merkin Muffley&quot;] = &quot;Peter Sellers&quot;
+strangelove.Oscars[0] = &quot;Best Actor (Nomin.)&quot;
+strangelove.Oscars[1] = &quot;Best Adapted Screenplay (Nomin.)&quot;
+strangelove.Oscars[2] = &quot;Best Director (Nomin.)&quot;
+strangelove.Oscars[3] = &quot;Best Picture (Nomin.)&quot;
+strangelove.Sequel = nil</code></pre></div>
+<p>还能显示标准库类型的内部结构，比如 <code>*os.File</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">Display(&quot;os.Stderr&quot;, os.Stderr)
+// Display os.Stderr (*os.File):
+// (*(*os.Stderr).file).fd = 2
+// (*(*os.Stderr).file).name = &quot;/dev/stderr&quot;
+// (*(*os.Stderr).file).nepipe = 0</code></pre></div>
+<p>可见<strong>反射能访问结构体中未导出的成员</strong>。但要当心：输出在不同操作系统、不同标准库版本上可能不同（这也是把这些成员设为私有的原因之一！）。甚至能用 Display 显示 <code>reflect.Value</code> 的内部构造（<code>Display("rV", reflect.ValueOf(os.Stderr))</code>），结果同样因环境而异。</p>
+<p>观察下面两个例子的区别：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> i <span class="kw">interface</span>{} = <span class="num">3</span>
+
+Display(<span class="str">&quot;i&quot;</span>, i)   <span class="cmt">// Display i (int):      i = 3</span>
+Display(<span class="str">&quot;&amp;i&quot;</span>, &amp;i) <span class="cmt">// Display &amp;i (*interface {}):</span>
+                  <span class="cmt">// (*&amp;i).type = int</span>
+                  <span class="cmt">// (*&amp;i).value = 3</span></code></pre></div>
+<p>第一个例子 <code>reflect.ValueOf(i)</code> 返回 Int 类型的值——如 12.2 节所说，<code>ValueOf</code> 总返回具体类型的 Value，因为它是从接口值提取的内容。第二个例子 <code>reflect.ValueOf(&i)</code> 返回指向 i 的指针（Ptr 类型）；Ptr 分支里调用 <code>Elem</code> 得到表示变量 i 本身的 Value（Interface 类型）；这种间接获得的 Value 可能代表任意类型，包括接口，于是 display 递归打印出它的动态类型和值。</p>
+<p><strong>当前实现遇到对象图中的回环会死循环</strong>，比如首尾相连的链表：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Cycle <span class="kw">struct</span>{ Value <span class="typ">int</span>; Tail *Cycle }
+<span class="kw">var</span> c Cycle
+c = Cycle{<span class="num">42</span>, &amp;c}
+Display(<span class="str">&quot;c&quot;</span>, c)</code></pre></div>
+<p>会永远深度递归打印下去。让 Display 支持带环结构需要额外记录访问路径，有成本；通用解法要用 unsafe 特性，见 13.3 节。所幸 <code>fmt.Sprint</code> 很少因带环数据卡住——它遇到指针只打印数字值；打印含自身的 slice 或 map 时可能卡住，但很罕见，不值得为处理回环付出开销。</p>
+<blockquote><p>练习 12.1：扩展 Display，使它能显示以结构体或数组作为 map key 类型的值。</p><p>练习 12.2：增强 display 的稳健性，记录递归步数，超过一定限制就放弃。</p></blockquote>
+<h2 id="124-示例编码为-S-表达式">12.4 示例：编码为 S 表达式 <a class="anchor" href="#124-示例编码为-S-表达式" aria-label="锚点">#</a></h2>
+<p>Display 是调试工具，不能把任意 Go 对象编码成通用消息用于进程间通信。标准库支持 JSON、XML、ASN.1 等格式，还有广泛使用的 <strong>S 表达式</strong>（Lisp 语法），但 Go 标准库不支持它——因为没有公认的标准规范。</p>
+<p>这一节定义一个包，把任意 Go 对象编码为 S 表达式，支持这些结构：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">42          integer
+&quot;hello&quot;     string（带 Go 风格引号）
+foo         symbol（未加引号的名字）
+(1 2 3)     list（括号内 0 个或多个元素）</code></pre></div>
+<p>布尔值习惯用 <code>t</code> 表示 true、空列表或 <code>nil</code> 符号表示 false，但为简单起见暂时忽略布尔，也忽略 chan、函数（反射无法知道其确切状态）、浮点、复数和 interface（支持它们是练习 12.3）。</p>
+<p>编码规则：整数和字符串按显而易见的方式；空值编码为 <code>nil</code> 符号；数组和 slice 编码为列表；结构体编码为成员对象列表，每个成员是一个二元素子列表（成员名 + 成员值）；Map 编码为键值对列表（传统 S 表达式用 <code>(key . value)</code> 点状列表，为简单起见忽略）。</p>
+<p>编码由递归函数 <code>encode</code> 完成，结构上和 Display 类似：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> encode(buf *bytes.Buffer, v reflect.Value) <span class="typ">error</span> {
+	<span class="kw">switch</span> v.Kind() {
+	<span class="kw">case</span> reflect.Invalid:
+		buf.WriteString(<span class="str">&quot;nil&quot;</span>)
+
+	<span class="kw">case</span> reflect.Int, reflect.Int8, reflect.Int16,
+		reflect.Int32, reflect.Int64:
+		fmt.Fprintf(buf, <span class="str">&quot;%d&quot;</span>, v.Int())
+
+	<span class="kw">case</span> reflect.Uint, reflect.Uint8, reflect.Uint16,
+		reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		fmt.Fprintf(buf, <span class="str">&quot;%d&quot;</span>, v.Uint())
+
+	<span class="kw">case</span> reflect.String:
+		fmt.Fprintf(buf, <span class="str">&quot;%q&quot;</span>, v.String())
+
+	<span class="kw">case</span> reflect.Ptr:
+		<span class="kw">return</span> encode(buf, v.Elem())
+
+	<span class="kw">case</span> reflect.Array, reflect.Slice: <span class="cmt">// (value ...)</span>
+		buf.WriteByte(<span class="str">&#x27;(&#x27;</span>)
+		<span class="kw">for</span> i := <span class="num">0</span>; i &lt; v.Len(); i++ {
+			<span class="kw">if</span> i &gt; <span class="num">0</span> {
+				buf.WriteByte(<span class="str">&#x27; &#x27;</span>)
+			}
+			<span class="kw">if</span> err := encode(buf, v.Index(i)); err != nil {
+				<span class="kw">return</span> err
+			}
+		}
+		buf.WriteByte(<span class="str">&#x27;)&#x27;</span>)
+
+	<span class="kw">case</span> reflect.Struct: <span class="cmt">// ((name value) ...)</span>
+		buf.WriteByte(<span class="str">&#x27;(&#x27;</span>)
+		<span class="kw">for</span> i := <span class="num">0</span>; i &lt; v.NumField(); i++ {
+			<span class="kw">if</span> i &gt; <span class="num">0</span> {
+				buf.WriteByte(<span class="str">&#x27; &#x27;</span>)
+			}
+			fmt.Fprintf(buf, <span class="str">&quot;(%s &quot;</span>, v.Type().Field(i).Name)
+			<span class="kw">if</span> err := encode(buf, v.Field(i)); err != nil {
+				<span class="kw">return</span> err
+			}
+			buf.WriteByte(<span class="str">&#x27;)&#x27;</span>)
+		}
+		buf.WriteByte(<span class="str">&#x27;)&#x27;</span>)
+
+	<span class="kw">case</span> reflect.Map: <span class="cmt">// ((key value) ...)</span>
+		buf.WriteByte(<span class="str">&#x27;(&#x27;</span>)
+		<span class="kw">for</span> i, key := <span class="kw">range</span> v.MapKeys() {
+			<span class="kw">if</span> i &gt; <span class="num">0</span> {
+				buf.WriteByte(<span class="str">&#x27; &#x27;</span>)
+			}
+			buf.WriteByte(<span class="str">&#x27;(&#x27;</span>)
+			<span class="kw">if</span> err := encode(buf, key); err != nil {
+				<span class="kw">return</span> err
+			}
+			buf.WriteByte(<span class="str">&#x27; &#x27;</span>)
+			<span class="kw">if</span> err := encode(buf, v.MapIndex(key)); err != nil {
+				<span class="kw">return</span> err
+			}
+			buf.WriteByte(<span class="str">&#x27;)&#x27;</span>)
+		}
+		buf.WriteByte(<span class="str">&#x27;)&#x27;</span>)
+
+	<span class="kw">default</span>: <span class="cmt">// float, complex, bool, chan, func, interface</span>
+		<span class="kw">return</span> fmt.Errorf(<span class="str">&quot;unsupported type: %s&quot;</span>, v.Type())
+	}
+	<span class="kw">return</span> nil
+}</code></pre></div>
+<p><code>Marshal</code> 是对 <code>encode</code> 的包装，保持和 <code>encoding/...</code> 下其他包 API 相似：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Marshal encodes a Go value in S-expression form.</span>
+<span class="kw">func</span> Marshal(v <span class="kw">interface</span>{}) ([]<span class="typ">byte</span>, <span class="typ">error</span>) {
+	<span class="kw">var</span> buf bytes.Buffer
+	<span class="kw">if</span> err := encode(&amp;buf, reflect.ValueOf(v)); err != nil {
+		<span class="kw">return</span> nil, err
+	}
+	<span class="kw">return</span> buf.Bytes(), nil
+}</code></pre></div>
+<p>对 12.3 节的 <code>strangelove</code> 编码后是一行很长的输出（为减小体积），可读性差；手动格式化后是这样：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">((Title &quot;Dr. Strangelove&quot;)
+ (Subtitle &quot;How I Learned to Stop Worrying and Love the Bomb&quot;)
+ (Year 1964)
+ (Actor ((&quot;Grp. Capt. Lionel Mandrake&quot; &quot;Peter Sellers&quot;)
+         (&quot;Pres. Merkin Muffley&quot; &quot;Peter Sellers&quot;)
+         (&quot;Gen. Buck Turgidson&quot; &quot;George C. Scott&quot;)
+         (&quot;Brig. Gen. Jack D. Ripper&quot; &quot;Sterling Hayden&quot;)
+         (&quot;Maj. T.J. \&quot;King\&quot; Kong&quot; &quot;Slim Pickens&quot;)
+         (&quot;Dr. Strangelove&quot; &quot;Peter Sellers&quot;)))
+ (Oscars (&quot;Best Actor (Nomin.)&quot;
+          &quot;Best Adapted Screenplay (Nomin.)&quot;
+          &quot;Best Director (Nomin.)&quot;
+          &quot;Best Picture (Nomin.)&quot;))
+ (Sequel nil))</code></pre></div>
+<p>写个美化格式化函数是有挑战性的练习（<code>http://gopl.io</code> 提供了简单版本）。和 <code>fmt.Print</code>、<code>json.Marshal</code>、<code>Display</code> 类似，<code>sexpr.Marshal</code> 遇到带环数据也会死循环。</p>
+<blockquote><p>练习 12.3：实现 encode 缺少的分支：布尔编码为 <code>t</code> 和 <code>nil</code>，浮点用 Go 格式，复数 <code>1+2i</code> 编码为 <code>#C(1.0 2.0)</code>，接口编码为类型名和值对如 <code>(&quot;[]int&quot; (1 2 3))</code>（但注意 <code>reflect.Type.String</code> 对不同类型可能返回相同结果，有歧义）。</p><p>练习 12.4：修改 encode，以上面的格式化形式输出。</p><p>练习 12.5：修改 encode，用 JSON 代替 S 表达式，然后用标准库 <code>json.Unmarshal</code> 验证。</p><p>练习 12.6：作为优化，修改 encode 忽略零值对象。</p><p>练习 12.7：创建一个流式 API 用于 S 表达式解码，类似 <code>json.Decoder</code>（第 4.5 节）。</p></blockquote>
+<h2 id="125-通过-reflectValue-修改值">12.5 通过 reflect.Value 修改值 <a class="anchor" href="#125-通过-reflectValue-修改值" aria-label="锚点">#</a></h2>
+<p>到目前为止反射只是另一种读取变量的方式，这一节重点讲<strong>如何通过反射修改变量</strong>。</p>
+<p>回想 Go 中 <code>x</code>、<code>x.f[1]</code>、<code>*p</code> 形式的表达式是变量，而 <code>x + 1</code>、<code>f(2)</code> 不是。变量是一段可寻址的内存空间，存着一个值，可通过地址更新。<code>reflect.Value</code> 也有类似区别——有些可寻址，有些不可：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">x := <span class="num">2</span>                   <span class="cmt">// value   type    variable?</span>
+a := reflect.ValueOf(<span class="num">2</span>)  <span class="cmt">// 2       int     no</span>
+b := reflect.ValueOf(x)  <span class="cmt">// 2       int     no</span>
+c := reflect.ValueOf(&amp;x) <span class="cmt">// &amp;x      *int    no</span>
+d := c.Elem()            <span class="cmt">// 2       int     yes (x)</span></code></pre></div>
+<p><code>a</code> 不可寻址——它只是整数 2 的拷贝；<code>b</code> 同样；<code>c</code> 只是指针 <code>&x</code> 的拷贝，也不可寻址。实际上<strong>所有通过 <code>reflect.ValueOf(x)</code> 返回的 Value 都不可寻址</strong>。但 <code>d</code> 是解引用 <code>c</code> 得到的，指向另一个变量，因此可寻址。通过 <code>reflect.ValueOf(&x).Elem()</code> 可以获取任意变量 x 对应的可寻址 Value。</p>
+<p>用 <code>CanAddr</code> 判断是否可寻址：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">fmt.Println(a.CanAddr()) <span class="cmt">// &quot;false&quot;</span>
+fmt.Println(b.CanAddr()) <span class="cmt">// &quot;false&quot;</span>
+fmt.Println(c.CanAddr()) <span class="cmt">// &quot;false&quot;</span>
+fmt.Println(d.CanAddr()) <span class="cmt">// &quot;true&quot;</span></code></pre></div>
+<p><strong>凡是通过指针间接获得的 reflect.Value 都可寻址</strong>，即使起始的 Value 不可。反射中所有关于寻址的规则都类似：slice 索引 <code>e[i]</code> 隐式含指针，所以可寻址，即使 e 本身不支持；<code>reflect.ValueOf(e).Index(i)</code> 同样可寻址。</p>
+<p>从可寻址的 Value 访问变量有三步：调用 <code>Addr()</code> 得到保存指向变量指针的 Value → 调用 <code>Interface()</code> 得到含该指针的 <code>interface{}</code> → 若知道类型就用类型断言转成普通指针，进而更新变量：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">x := <span class="num">2</span>
+d := reflect.ValueOf(&amp;x).Elem()   <span class="cmt">// d 指向变量 x</span>
+px := d.Addr().Interface().(*<span class="typ">int</span>) <span class="cmt">// px := &amp;x</span>
+*px = <span class="num">3</span>                           <span class="cmt">// x = 3</span>
+fmt.Println(x)                    <span class="cmt">// &quot;3&quot;</span></code></pre></div>
+<p>也可以不用指针，直接调用可寻址 Value 的 <code>Set</code> 方法：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">d.Set(reflect.ValueOf(<span class="num">4</span>))
+fmt.Println(x) <span class="cmt">// &quot;4&quot;</span></code></pre></div>
+<p><code>Set</code> 在运行时执行和编译时类似的<strong>可赋值性检查</strong>。上面变量和值都是 int；如果变量是 int64 会 panic：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">d.Set(reflect.ValueOf(<span class="typ">int64</span>(<span class="num">5</span>))) <span class="cmt">// panic: int64 is not assignable to int</span></code></pre></div>
+<p>对不可寻址的 Value 调用 <code>Set</code> 也会 panic：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">x := <span class="num">2</span>
+b := reflect.ValueOf(x)
+b.Set(reflect.ValueOf(<span class="num">3</span>)) <span class="cmt">// panic: Set using unaddressable value</span></code></pre></div>
+<p>还有针对基本类型的 <code>SetInt</code>、<code>SetUint</code>、<code>SetString</code>、<code>SetFloat</code> 等：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">d := reflect.ValueOf(&amp;x).Elem()
+d.SetInt(<span class="num">3</span>)
+fmt.Println(x) <span class="cmt">// &quot;3&quot;</span></code></pre></div>
+<p>这些 Set 方法<strong>尽可能完成任务</strong>：以 <code>SetInt</code> 为例，只要变量是某种有符号整数就行（包括具名类型、只要底层是有符号整数），值太大还会自动截断。但要谨慎——对引用 <code>interface{}</code> 的 Value 调用 <code>SetInt</code> 会 panic（即使 interface{} 里装着整数）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">x := <span class="num">1</span>
+rx := reflect.ValueOf(&amp;x).Elem()
+rx.SetInt(<span class="num">2</span>)                     <span class="cmt">// OK, x = 2</span>
+rx.Set(reflect.ValueOf(<span class="num">3</span>))       <span class="cmt">// OK, x = 3</span>
+rx.SetString(<span class="str">&quot;hello&quot;</span>)            <span class="cmt">// panic: string is not assignable to int</span>
+rx.Set(reflect.ValueOf(<span class="str">&quot;hello&quot;</span>)) <span class="cmt">// panic: string is not assignable to int</span>
+
+<span class="kw">var</span> y <span class="kw">interface</span>{}
+ry := reflect.ValueOf(&amp;y).Elem()
+ry.SetInt(<span class="num">2</span>)                     <span class="cmt">// panic: SetInt called on interface Value</span>
+ry.Set(reflect.ValueOf(<span class="num">3</span>))       <span class="cmt">// OK, y = int(3)</span>
+ry.SetString(<span class="str">&quot;hello&quot;</span>)            <span class="cmt">// panic: SetString called on interface Value</span>
+ry.Set(reflect.ValueOf(<span class="str">&quot;hello&quot;</span>)) <span class="cmt">// OK, y = &quot;hello&quot;</span></code></pre></div>
+<p>前面用 Display 显示 <code>os.Stdout</code> 时看到反射能越过导出规则读取未导出成员（如 os.File 的 <code>fd</code>），但<strong>不能修改</strong>它们：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">stdout := reflect.ValueOf(os.Stdout).Elem() <span class="cmt">// os.File 变量</span>
+fd := stdout.FieldByName(<span class="str">&quot;fd&quot;</span>)
+fmt.Println(fd.Int()) <span class="cmt">// &quot;1&quot;</span>
+fd.SetInt(<span class="num">2</span>)          <span class="cmt">// panic: unexported field</span></code></pre></div>
+<p>可寻址的 Value 会记录结构体成员是否未导出，若是则拒绝修改。所以 <code>CanAddr</code> 不能正确反映变量是否可修改，另一个方法 <code>CanSet</code> 才是检查"既可寻址又可修改"：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">fmt.Println(fd.CanAddr(), fd.CanSet()) <span class="cmt">// &quot;true false&quot;</span></code></pre></div>
+<h2 id="126-示例解码-S-表达式">12.6 示例：解码 S 表达式 <a class="anchor" href="#126-示例解码-S-表达式" aria-label="锚点">#</a></h2>
+<p>标准库 <code>encoding/...</code> 每个包的 <code>Marshal</code> 都有对应的 <code>Unmarshal</code> 用于解码。例如把 JSON 字节解码为 Movie：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">data := []<span class="typ">byte</span>{<span class="cmt">/* ... */</span>}
+<span class="kw">var</span> movie Movie
+err := json.Unmarshal(data, &amp;movie)</code></pre></div>
+<p><code>Unmarshal</code> 用反射修改 movie 的每个成员，根据输入创建对应的 map、结构体和 slice。</p>
+<p>现在为 S 表达式实现一个简易的 <code>Unmarshal</code>，作为 <code>sexpr.Marshal</code> 的逆操作。先声明：健壮通用的实现需要更多代码，这里刻意精简，只支持有限子集、错误处理粗暴，目的是演示反射用法，而非构造实用的解码器。</p>
+<p><strong>词法分析器</strong>用标准库 <code>text/scanner</code> 把输入字节流解析为注释、标识符、字符串字面值、数字字面值等标记。scanner 的 <code>Scan</code> 提前扫描并返回下一个记号的 rune。多数记号（如 <code>(</code>）对应单个 rune，但 scanner 也用小负数表示标识符、字符串等多字符记号。<code>Scan</code> 返回记号类型，<code>TokenText</code> 返回记号文本。因为解析器可能多次使用当前记号，而 Scan 一直向前，所以包装一个 <code>lexer</code> 跟踪最近的记号：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> lexer <span class="kw">struct</span> {
+	scan  scanner.Scanner
+	token <span class="typ">rune</span> <span class="cmt">// the current token</span>
+}
+
+<span class="kw">func</span> (lex *lexer) next()        { lex.token = lex.scan.Scan() }
+<span class="kw">func</span> (lex *lexer) text() <span class="typ">string</span> { <span class="kw">return</span> lex.scan.TokenText() }
+
+<span class="kw">func</span> (lex *lexer) consume(want <span class="typ">rune</span>) {
+	<span class="kw">if</span> lex.token != want { <span class="cmt">// 注意：这不是良好错误处理的范例</span>
+		panic(fmt.Sprintf(<span class="str">&quot;got %q, want %q&quot;</span>, lex.text(), want))
+	}
+	lex.next()
+}</code></pre></div>
+<p><strong>语法解析器</strong>主要两个功能。<code>read</code> 读取当前标记，根据它更新可寻址的 reflect.Value 对应的变量 v：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> read(lex *lexer, v reflect.Value) {
+	<span class="kw">switch</span> lex.token {
+	<span class="kw">case</span> scanner.Ident:
+		<span class="cmt">// 唯一有效的标识符是 &quot;nil&quot; 和结构体成员名</span>
+		<span class="kw">if</span> lex.text() == <span class="str">&quot;nil&quot;</span> {
+			v.Set(reflect.Zero(v.Type()))
+			lex.next()
+			<span class="kw">return</span>
+		}
+	<span class="kw">case</span> scanner.String:
+		s, _ := strconv.Unquote(lex.text()) <span class="cmt">// 注意：忽略错误</span>
+		v.SetString(s)
+		lex.next()
+		<span class="kw">return</span>
+	<span class="kw">case</span> scanner.Int:
+		i, _ := strconv.Atoi(lex.text()) <span class="cmt">// 注意：忽略错误</span>
+		v.SetInt(<span class="typ">int64</span>(i))
+		lex.next()
+		<span class="kw">return</span>
+	<span class="kw">case</span> <span class="str">&#x27;(&#x27;</span>:
+		lex.next()
+		readList(lex, v)
+		lex.next() <span class="cmt">// consume &#x27;)&#x27;</span>
+		<span class="kw">return</span>
+	}
+	panic(fmt.Sprintf(<span class="str">&quot;unexpected token %q&quot;</span>, lex.text()))
+}</code></pre></div>
+<p>这里标识符用来区分结构体成员名和 nil 指针。<code>read</code> 只处理 <code>nil</code>——遇到它用 <code>reflect.Zero</code> 把 v 设为零值；其他标识符当错误，成员名由后面的 <code>readList</code> 处理。<code>(</code> 对应列表开始。</p>
+<p><code>readList</code> 把一个列表解码到聚合类型（map、结构体、slice、数组），具体类型由待填充变量决定，循环解析每个元素直到遇到匹配的 <code>)</code>（由 <code>endList</code> 检测）。数组最简单：用 <code>Index</code> 取每个元素的地址，递归 <code>read</code>。slice 类似，但为每个元素创建新变量，再 <code>append</code> 到末尾。结构体和 map 都要解码 <code>(key value)</code> 子列表：结构体用 <code>FieldByName</code> 找到成员再递归；map 的 key 可以是任意类型，创建新变量递归填充，最后 <code>SetMapIndex</code>。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> readList(lex *lexer, v reflect.Value) {
+	<span class="kw">switch</span> v.Kind() {
+	<span class="kw">case</span> reflect.Array: <span class="cmt">// (item ...)</span>
+		<span class="kw">for</span> i := <span class="num">0</span>; !endList(lex); i++ {
+			read(lex, v.Index(i))
+		}
+
+	<span class="kw">case</span> reflect.Slice: <span class="cmt">// (item ...)</span>
+		<span class="kw">for</span> !endList(lex) {
+			item := reflect.New(v.Type().Elem()).Elem()
+			read(lex, item)
+			v.Set(reflect.Append(v, item))
+		}
+
+	<span class="kw">case</span> reflect.Struct: <span class="cmt">// ((name value) ...)</span>
+		<span class="kw">for</span> !endList(lex) {
+			lex.consume(<span class="str">&#x27;(&#x27;</span>)
+			<span class="kw">if</span> lex.token != scanner.Ident {
+				panic(fmt.Sprintf(<span class="str">&quot;got token %q, want field name&quot;</span>, lex.text()))
+			}
+			name := lex.text()
+			lex.next()
+			read(lex, v.FieldByName(name))
+			lex.consume(<span class="str">&#x27;)&#x27;</span>)
+		}
+
+	<span class="kw">case</span> reflect.Map: <span class="cmt">// ((key value) ...)</span>
+		v.Set(reflect.MakeMap(v.Type()))
+		<span class="kw">for</span> !endList(lex) {
+			lex.consume(<span class="str">&#x27;(&#x27;</span>)
+			key := reflect.New(v.Type().Key()).Elem()
+			read(lex, key)
+			value := reflect.New(v.Type().Elem()).Elem()
+			read(lex, value)
+			v.SetMapIndex(key, value)
+			lex.consume(<span class="str">&#x27;)&#x27;</span>)
+		}
+
+	<span class="kw">default</span>:
+		panic(fmt.Sprintf(<span class="str">&quot;cannot decode list into %v&quot;</span>, v.Type()))
+	}
+}
+
+<span class="kw">func</span> endList(lex *lexer) <span class="typ">bool</span> {
+	<span class="kw">switch</span> lex.token {
+	<span class="kw">case</span> scanner.EOF:
+		panic(<span class="str">&quot;end of file&quot;</span>)
+	<span class="kw">case</span> <span class="str">&#x27;)&#x27;</span>:
+		<span class="kw">return</span> true
+	}
+	<span class="kw">return</span> false
+}</code></pre></div>
+<p>最后把解析器包装成导出的 <code>Unmarshal</code>，隐藏初始化和清理细节。内部解析器用 panic 抛错，<code>Unmarshal</code> 用 <code>defer</code> + <code>recover</code>（第 5.10 节）捕获 panic，转成错误信息返回：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Unmarshal parses S-expression data and populates the variable</span>
+<span class="cmt">// whose address is in the non-nil pointer out.</span>
+<span class="kw">func</span> Unmarshal(data []<span class="typ">byte</span>, out <span class="kw">interface</span>{}) (err <span class="typ">error</span>) {
+	lex := &amp;lexer{scan: scanner.Scanner{Mode: scanner.GoTokens}}
+	lex.scan.Init(bytes.NewReader(data))
+	lex.next() <span class="cmt">// get the first token</span>
+	<span class="kw">defer</span> <span class="kw">func</span>() {
+		<span class="cmt">// 注意：这不是理想错误处理的范例</span>
+		<span class="kw">if</span> x := recover(); x != nil {
+			err = fmt.Errorf(<span class="str">&quot;error at %s: %v&quot;</span>, lex.scan.Position, x)
+		}
+	}()
+	read(lex, reflect.ValueOf(out).Elem())
+	<span class="kw">return</span> nil
+}</code></pre></div>
+<p>生产实现不该对所有输入问题都用 panic，还应报告行号、位置等信息。但这个例子展示了 <code>encoding/json</code> 等包底层的实现思路，以及如何用反射填充数据结构。</p>
+<blockquote><p>练习 12.8：<code>sexpr.Unmarshal</code> 和 <code>json.Unmarshal</code> 一样要求输入完整字节 slice。定义一个类似 <code>json.Decoder</code> 的 <code>sexpr.Decoder</code>，支持从 <code>io.Reader</code> 流解码，并让 <code>Unmarshal</code> 用它实现。</p><p>练习 12.9：编写基于标记的解码 API，参考 <code>xml.Decoder</code>（第 7.14 节）风格，需要 Symbol、String、Int、StartList、EndList 五种标记。</p><p>练习 12.10：扩展 <code>sexpr.Unmarshal</code>，支持布尔、浮点和 interface 类型的解码，方案见练习 12.3（提示：解码接口需要把 name 映射到每种支持类型的 <code>reflect.Type</code>）。</p></blockquote>
+<h2 id="127-获取结构体字段标签">12.7 获取结构体字段标签 <a class="anchor" href="#127-获取结构体字段标签" aria-label="锚点">#</a></h2>
+<p>第 4.5 节用结构体成员标签设置 JSON 名字，这里看如何通过反射获取标签。</p>
+<p>对 web 服务，多数 HTTP 处理函数第一件事就是把请求参数展开到本地变量。我们定义工具函数 <code>params.Unpack</code>，用结构体成员标签让解析请求参数更方便。</p>
+<p>先看用法。下面的 <code>search</code> 是 HTTP 处理函数，定义一个匿名结构体，每个成员表示一个请求参数，成员标签指明参数名（为缩短 URL 通常是神秘的缩略词）。<code>Unpack</code> 把请求参数填到相应成员，于是能按合适类型访问：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">&quot;gopl.io/ch12/params&quot;</span>
+
+<span class="cmt">// search implements the /search URL endpoint.</span>
+<span class="kw">func</span> search(resp http.ResponseWriter, req *http.Request) {
+	<span class="kw">var</span> data <span class="kw">struct</span> {
+		Labels     []<span class="typ">string</span> <span class="str">`http:&quot;l&quot;`</span>
+		MaxResults <span class="typ">int</span>      <span class="str">`http:&quot;max&quot;`</span>
+		Exact      <span class="typ">bool</span>     <span class="str">`http:&quot;x&quot;`</span>
+	}
+	data.MaxResults = <span class="num">10</span> <span class="cmt">// set default</span>
+	<span class="kw">if</span> err := params.Unpack(req, &amp;data); err != nil {
+		http.Error(resp, err.Error(), http.StatusBadRequest) <span class="cmt">// 400</span>
+		<span class="kw">return</span>
+	}
+
+	<span class="cmt">// ...rest of handler...</span>
+	fmt.Fprintf(resp, <span class="str">&quot;Search: %+v\n&quot;</span>, data)
+}</code></pre></div>
+<p><code>Unpack</code> 主要做三件事。第一，调用 <code>req.ParseForm()</code> 解析 HTTP 请求，之后 <code>req.Form</code> 包含所有参数（不论 GET 还是 POST）。第二，构建"有效参数名 → 成员变量"的映射：如果有成员标签，有效名可能和实际成员名不同。<code>reflect.Type</code> 的 <code>Field</code> 方法返回 <code>reflect.StructField</code>，含成员名字、类型和可选标签；标签是 <code>reflect.StructTag</code> 字符串，提供 <code>Get</code> 方法按 key 提取子串（这里是 <code>http:"..."</code>）。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Unpack populates the fields of the struct pointed to by ptr</span>
+<span class="cmt">// from the HTTP request parameters in req.</span>
+<span class="kw">func</span> Unpack(req *http.Request, ptr <span class="kw">interface</span>{}) <span class="typ">error</span> {
+	<span class="kw">if</span> err := req.ParseForm(); err != nil {
+		<span class="kw">return</span> err
+	}
+
+	<span class="cmt">// Build map of fields keyed by effective name.</span>
+	fields := make(<span class="kw">map</span>[<span class="typ">string</span>]reflect.Value)
+	v := reflect.ValueOf(ptr).Elem() <span class="cmt">// the struct variable</span>
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; v.NumField(); i++ {
+		fieldInfo := v.Type().Field(i) <span class="cmt">// a reflect.StructField</span>
+		tag := fieldInfo.Tag           <span class="cmt">// a reflect.StructTag</span>
+		name := tag.Get(<span class="str">&quot;http&quot;</span>)
+		<span class="kw">if</span> name == <span class="str">&quot;&quot;</span> {
+			name = strings.ToLower(fieldInfo.Name)
+		}
+		fields[name] = v.Field(i)
+	}
+
+	<span class="cmt">// Update struct field for each parameter in the request.</span>
+	<span class="kw">for</span> name, values := <span class="kw">range</span> req.Form {
+		f := fields[name]
+		<span class="kw">if</span> !f.IsValid() {
+			<span class="kw">continue</span> <span class="cmt">// ignore unrecognized HTTP parameters</span>
+		}
+		<span class="kw">for</span> _, value := <span class="kw">range</span> values {
+			<span class="kw">if</span> f.Kind() == reflect.Slice {
+				elem := reflect.New(f.Type().Elem()).Elem()
+				<span class="kw">if</span> err := populate(elem, value); err != nil {
+					<span class="kw">return</span> fmt.Errorf(<span class="str">&quot;%s: %v&quot;</span>, name, err)
+				}
+				f.Set(reflect.Append(f, elem))
+			} <span class="kw">else</span> {
+				<span class="kw">if</span> err := populate(f, value); err != nil {
+					<span class="kw">return</span> fmt.Errorf(<span class="str">&quot;%s: %v&quot;</span>, name, err)
+				}
+			}
+		}
+	}
+	<span class="kw">return</span> nil
+}</code></pre></div>
+<p>第三，遍历请求的 name/value 参数对更新相应成员。同一名字的参数可能出现多次：若对应成员是 slice，就把所有值加进去；否则覆盖，只有最后一次起作用。</p>
+<p><code>populate</code> 小心地用字符串参数值填充单个成员 v（或 slice 中的单个元素），目前只支持字符串、有符号整数和布尔型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> populate(v reflect.Value, value <span class="typ">string</span>) <span class="typ">error</span> {
+	<span class="kw">switch</span> v.Kind() {
+	<span class="kw">case</span> reflect.String:
+		v.SetString(value)
+
+	<span class="kw">case</span> reflect.Int:
+		i, err := strconv.ParseInt(value, <span class="num">10</span>, <span class="num">64</span>)
+		<span class="kw">if</span> err != nil {
+			<span class="kw">return</span> err
+		}
+		v.SetInt(i)
+
+	<span class="kw">case</span> reflect.Bool:
+		b, err := strconv.ParseBool(value)
+		<span class="kw">if</span> err != nil {
+			<span class="kw">return</span> err
+		}
+		v.SetBool(b)
+
+	<span class="kw">default</span>:
+		<span class="kw">return</span> fmt.Errorf(<span class="str">&quot;unsupported kind %s&quot;</span>, v.Type())
+	}
+	<span class="kw">return</span> nil
+}</code></pre></div>
+<p>把处理程序加到 web 服务器后的会话：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ ./fetch &#x27;http://localhost:12345/search&#x27;
+Search: {Labels:[] MaxResults:10 Exact:false}
+$ ./fetch &#x27;http://localhost:12345/search?l=golang&amp;l=programming&#x27;
+Search: {Labels:[golang programming] MaxResults:10 Exact:false}
+$ ./fetch &#x27;http://localhost:12345/search?l=golang&amp;l=programming&amp;max=100&#x27;
+Search: {Labels:[golang programming] MaxResults:100 Exact:false}
+$ ./fetch &#x27;http://localhost:12345/search?x=true&amp;l=golang&amp;l=programming&#x27;
+Search: {Labels:[golang programming] MaxResults:10 Exact:true}
+$ ./fetch &#x27;http://localhost:12345/search?q=hello&amp;x=123&#x27;
+x: strconv.ParseBool: parsing &quot;123&quot;: invalid syntax
+$ ./fetch &#x27;http://localhost:12345/search?q=hello&amp;max=lots&#x27;
+max: strconv.ParseInt: parsing &quot;lots&quot;: invalid syntax</code></pre></div>
+<blockquote><p>练习 12.11：编写相应的 <code>Pack</code> 函数，给定结构体值，返回合并了所有成员和值的 URL。</p><p>练习 12.12：扩展成员标签以表示请求参数的有效值规则（如字符串必须是有效 email 或信用卡号、整数必须是有效邮编），修改 <code>Unpack</code> 检查这些规则。</p><p>练习 12.13：修改 S 表达式的编码器（12.4）和解码器（12.6），像 <code>encoding/json</code>（第 4.5 节）那样使用 <code>sexpr:&quot;...&quot;</code> 标签。</p></blockquote>
+<h2 id="128-显示一个类型的方法集">12.8 显示一个类型的方法集 <a class="anchor" href="#128-显示一个类型的方法集" aria-label="锚点">#</a></h2>
+<p>最后一个例子用 <code>reflect.Type</code> 打印任意值的类型并枚举它的方法：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Print prints the method set of the value x.</span>
+<span class="kw">func</span> Print(x <span class="kw">interface</span>{}) {
+	v := reflect.ValueOf(x)
+	t := v.Type()
+	fmt.Printf(<span class="str">&quot;type %s\n&quot;</span>, t)
+
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; v.NumMethod(); i++ {
+		methType := v.Method(i).Type()
+		fmt.Printf(<span class="str">&quot;func (%s) %s%s\n&quot;</span>, t, t.Method(i).Name,
+			strings.TrimPrefix(methType.String(), <span class="str">&quot;func&quot;</span>))
+	}
+}</code></pre></div>
+<p><code>reflect.Type</code> 和 <code>reflect.Value</code> 都提供 <code>Method</code> 方法。<code>t.Method(i)</code> 返回一个 <code>reflect.Method</code> 实例，描述方法的名字和类型；<code>v.Method(i)</code> 返回一个 <code>reflect.Value</code> 表示方法（第 6.4 节）——即方法绑定到它的接收者。用 <code>reflect.Value.Call</code>（这里没演示）能调用 Func 类型的 Value，但本例只用到它的类型。</p>
+<p><code>time.Duration</code> 和 <code>*strings.Replacer</code> 的方法：</p>
+<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">methods.Print(time.Hour)
+// type time.Duration
+// func (time.Duration) Hours() float64
+// func (time.Duration) Minutes() float64
+// func (time.Duration) Nanoseconds() int64
+// func (time.Duration) Seconds() float64
+// func (time.Duration) String() string
+
+methods.Print(new(strings.Replacer))
+// type *strings.Replacer
+// func (*strings.Replacer) Replace(string) string
+// func (*strings.Replacer) WriteString(io.Writer, string) (int, error)</code></pre></div>
+<h2 id="129-几点忠告">12.9 几点忠告 <a class="anchor" href="#129-几点忠告" aria-label="锚点">#</a></h2>
+<p>反射提供的 API 远多于我们讲到的，前面的例子只给出了一个方向。反射强大且富有表达力，但应小心使用，原因有三：</p>
+<ol><li><strong>基于反射的代码比较脆弱</strong>。凡是编译器会报类型错误的问题，反射里都有对应的误用，只是编译错误在构建时立即报告，而反射要到真正运行时才抛 panic——可能是写完代码很久之后，程序也已运行了很久。比如 12.6 节 <code>readList</code> 里，为从输入读字符串填充 int 变量而调用 <code>SetString</code> 就会 panic。多数反射程序都有类似风险，必须非常小心地检查每个 Value 的类型、是否可寻址、是否可修改。最好的办法是<strong>把反射使用都控制在包内部</strong>，避免在 API 中暴露 <code>reflect.Value</code> 以限制非法输入；做不到就在每个风险操作前做额外类型检查。以标准库为例，<code>fmt.Printf</code> 收到非法操作数不 panic，而是打印错误信息（如 <code>%!d(string=hello)</code>）——程序仍有 bug，但更容易诊断。反射还降低安全性，影响自动化重构和分析工具的准确性（它们无法识别运行时才能确定的类型）。</li></ol>
+<ol><li><strong>反射操作不能做静态类型检查</strong>，即使对应类型提供了文档；大量反射代码通常难以理解，而且要小心翼翼地为导出的类型和接受 <code>interface{}</code>/<code>reflect.Value</code> 参数的函数维护文档。</li></ol>
+<ol><li><strong>基于反射的代码通常比正常代码慢一到两个数量级</strong>。对典型项目，多数函数的性能和整体性能关系不大，所以当反射能让程序更清晰时可以考虑。测试特别适合用反射（每个测试的数据集很小）；但<strong>性能关键路径上最好避免反射</strong>。</li></ol></article>
+    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="ch11.html"><span>← 上一页</span><strong>第 11 章 测试</strong></a><a class="pager-next" href="ch13.html"><span>下一页 →</span><strong>第 13 章 底层编程</strong></a></div></nav>
+    <footer class="footer">
+      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
+      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+    </footer>
+  </main>
+  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#121-为何需要反射">12.1 为何需要反射？</a><a class="toc-l2" href="#122-reflectType-和-reflectValue">12.2 reflect.Type 和 reflect.Value</a><a class="toc-l3" href="#用-Kind-重写格式化函数">用 Kind 重写格式化函数</a><a class="toc-l2" href="#123-Display一个递归的值打印器">12.3 Display，一个递归的值打印器</a><a class="toc-l2" href="#124-示例编码为-S-表达式">12.4 示例：编码为 S 表达式</a><a class="toc-l2" href="#125-通过-reflectValue-修改值">12.5 通过 reflect.Value 修改值</a><a class="toc-l2" href="#126-示例解码-S-表达式">12.6 示例：解码 S 表达式</a><a class="toc-l2" href="#127-获取结构体字段标签">12.7 获取结构体字段标签</a><a class="toc-l2" href="#128-显示一个类型的方法集">12.8 显示一个类型的方法集</a><a class="toc-l2" href="#129-几点忠告">12.9 几点忠告</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
