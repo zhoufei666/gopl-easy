@@ -350,6 +350,7 @@ class Renderer:
         n = len(lines)
         first = LI_RE.match(lines[i])
         base = len(first.group(1))
+        content_indent = base + len(first.group(2)) + 1
         ordered = first.group(2)[0].isdigit()
         items = []
         j = i
@@ -371,7 +372,7 @@ class Renderer:
                 j += 1
                 continue
             if ind > base and items:
-                strip = min(len(line) - len(line.lstrip()), base + 2)
+                strip = min(ind, content_indent)
                 items[-1].append(line[strip:])
                 j += 1
                 continue

@@ -443,30 +443,28 @@ fmt.Println(x)          <span class="cmt">// {[4398046511618 0 65536]}：IntSet 
 <h3 id="封装的好处">封装的好处 <a class="anchor" href="#封装的好处" aria-label="锚点">#</a></h3>
 <ol>
 <li><strong>调用方只需理解少量操作</strong>。看不到内部字段，就不需要担心它的可能取值，只记住 <code>Add</code>、<code>Has</code> 的语义即可。</li>
-<li><strong>隐藏实现细节</strong>。包作者可以在不破坏 API 的前提下改实现。比如 <code>bytes.Buffer</code> 里预先放了一块 <code>[64]byte</code> 的初始空间减少小字符串的内存分配，这是小写字段，外部只看得到性能，看不到这个细节：<p> ```go
- type Buffer struct {
-     buf     []byte
-     initial [64]byte
-     /<em> ... </em>/
- }</p>
-<p> // Grow 在需要时扩容，保证还能再写入 n 个字节。
- func (b *Buffer) Grow(n int) {
-     if b.buf == nil {
-         b.buf = b.initial[:0] // 初始使用预分配空间
-     }
-     if len(b.buf)+n &gt; cap(b.buf) {
-         buf := make([]byte, b.Len(), 2*cap(b.buf)+n)
-         copy(buf, b.buf)
-         b.buf = buf
-     }
- }
- ```</p></li>
-<li><strong>保护内部不变量</strong>（最重要）。只有包内的函数能改内部字段，作者就能保证它们永远处在合法状态。下面的 <code>Counter</code> 只允许增加、归零、读取，不允许直接设置成任意值：<p> ```go
- type Counter struct{ n int }</p>
-<p> func (c *Counter) N() int     { return c.n }
- func (c *Counter) Increment() { c.n++ }
- func (c *Counter) Reset()     { c.n = 0 }
- ```</p></li>
+<li><strong>隐藏实现细节</strong>。包作者可以在不破坏 API 的前提下改实现。比如 <code>bytes.Buffer</code> 里预先放了一块 <code>[64]byte</code> 的初始空间减少小字符串的内存分配，这是小写字段，外部只看得到性能，看不到这个细节：<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Buffer <span class="kw">struct</span> {
+    buf     []<span class="typ">byte</span>
+    initial [<span class="num">64</span>]<span class="typ">byte</span>
+    <span class="cmt">/* ... */</span>
+}
+
+<span class="cmt">// Grow 在需要时扩容，保证还能再写入 n 个字节。</span>
+<span class="kw">func</span> (b *Buffer) Grow(n <span class="typ">int</span>) {
+    <span class="kw">if</span> b.buf == <span class="lit">nil</span> {
+        b.buf = b.initial[:<span class="num">0</span>] <span class="cmt">// 初始使用预分配空间</span>
+    }
+    <span class="kw">if</span> <span class="bi">len</span>(b.buf)+n &gt; <span class="bi">cap</span>(b.buf) {
+        buf := <span class="bi">make</span>([]<span class="typ">byte</span>, b.Len(), <span class="num">2</span>*<span class="bi">cap</span>(b.buf)+n)
+        <span class="bi">copy</span>(buf, b.buf)
+        b.buf = buf
+    }
+}</code></pre></div></li>
+<li><strong>保护内部不变量</strong>（最重要）。只有包内的函数能改内部字段，作者就能保证它们永远处在合法状态。下面的 <code>Counter</code> 只允许增加、归零、读取，不允许直接设置成任意值：<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Counter <span class="kw">struct</span>{ n <span class="typ">int</span> }
+
+<span class="kw">func</span> (c *Counter) N() <span class="typ">int</span>     { <span class="kw">return</span> c.n }
+<span class="kw">func</span> (c *Counter) Increment() { c.n++ }
+<span class="kw">func</span> (c *Counter) Reset()     { c.n = <span class="num">0</span> }</code></pre></div></li>
 </ol>
 <p>只用来读取或修改内部字段的方法叫 getter/setter。命名上的惯例是 <strong>getter 省略 <code>Get</code> 前缀</strong>：<code>log.Logger</code> 有 <code>Flags()</code>、<code>SetFlags()</code>、<code>Prefix()</code>、<code>SetPrefix()</code>，而不是 <code>GetFlags()</code>、<code>SetFlags()</code>。</p>
 <p>Go 并不禁止导出字段。但字段一旦导出，就没办法在保持 API 兼容的前提下收回，所以一开始就要想好：这个字段是不是不变量的一部分？以后会不会变？调用方会不会拿它乱改？</p>

@@ -733,10 +733,8 @@ methods.Print(<span class="bi">new</span>(strings.Replacer))
 <h2 id="12-9-几点忠告">12.9 几点忠告 <a class="anchor" href="#12-9-几点忠告" aria-label="锚点">#</a></h2>
 <p>反射很强大，但要少用，原因有三：</p>
 <ol>
-<li><strong>基于反射的代码很脆弱</strong>。编译期能检查出的类型错误，在反射里都变成运行时 panic——可能写完几个月才炸。调用 <code>SetString</code> 去填 <code>int</code> 字段、对不可寻址的 Value 调 <code>Set</code>，都会 panic。最好的防护是把反射的使用<strong>限制在包的内部</strong>，不要对外暴露 <code>reflect.Value</code>；每个有风险的操作前先检查 Kind、可寻址性、可设置性。标准库的 <code>fmt.Printf</code> 遇到类型不匹配时不 panic，而是打印：<p> ``<code>go
- fmt.Printf("%d %s\n", "hello", 42) // %!d(string=hello) %!s(int=42)
- </code>``</p>
-<p> 程序有 bug，但诊断信息一眼可见。反射还会降低安全性，让自动重构和静态分析工具失效（它们看不出运行时类型）。</p></li>
+<li><strong>基于反射的代码很脆弱</strong>。编译期能检查出的类型错误，在反射里都变成运行时 panic——可能写完几个月才炸。调用 <code>SetString</code> 去填 <code>int</code> 字段、对不可寻址的 Value 调 <code>Set</code>，都会 panic。最好的防护是把反射的使用<strong>限制在包的内部</strong>，不要对外暴露 <code>reflect.Value</code>；每个有风险的操作前先检查 Kind、可寻址性、可设置性。标准库的 <code>fmt.Printf</code> 遇到类型不匹配时不 panic，而是打印：<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">fmt.Printf(<span class="str">"%d %s\n"</span>, <span class="str">"hello"</span>, <span class="num">42</span>) <span class="cmt">// %!d(string=hello) %!s(int=42)</span></code></pre></div>
+<p>程序有 bug，但诊断信息一眼可见。反射还会降低安全性，让自动重构和静态分析工具失效（它们看不出运行时类型）。</p></li>
 </ol>
 <ol start="2">
 <li><strong>代码难读、没有静态检查</strong>。大量反射的代码需要为每个接受 <code>interface{}</code> 或 <code>reflect.Value</code> 的函数仔细写文档，维护成本高。</li>
