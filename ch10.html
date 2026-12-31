@@ -3,371 +3,439 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content=" 第 10 章 包和工具 现在随便一个小程序都可能包含上万个函数，但我们通常只需关心其中很小一部分——绝大多数代码是别人写好、通过包或模块复用的。这一章讲怎么用已有的包、怎么创建自己的包，以及 Go 工具箱里的各种小工具。下一章再讲测试。 10.1 包简介 # 任何包系统的目的都是简化大型程序的设计">
-<title>第 10 章 包和工具 · Go 语言圣经 通俗版</title>
+<meta name="description" content="第 10 章 包和工具：包与导入路径、包声明与导入声明、匿名导入与驱动注册、包命名约定、go 工具箱（模块、下载、构建、交叉编译、文档、internal 包、go list）。">
+<title>第 10 章 包和工具 · Go 语言圣经 · 通俗版</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
-  <div class="search-box">
-    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+  <div class="search-box" role="search">
+    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
     <div id="searchResults" class="search-results"></div>
   </div>
-  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
+<div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
 <div class="layout">
-  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link" href="ch02.html">第 2 章 程序结构</a><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link active" href="ch10.html">第 10 章 包和工具</a><div class="side-subs"><a href="#101-包简介">10.1 包简介</a><a href="#102-导入路径">10.2 导入路径</a><a href="#103-包声明">10.3 包声明</a><a href="#104-导入声明">10.4 导入声明</a><a href="#105-包的匿名导入">10.5 包的匿名导入</a><a href="#106-包和命名">10.6 包和命名</a><a href="#107-工具">10.7 工具</a></div><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
-  <main class="main">
-    <article class="article"><h1 id="第-10-章-包和工具">第 10 章 包和工具</h1>
-<blockquote><p>现在随便一个小程序都可能包含上万个函数，但我们通常只需关心其中很小一部分——绝大多数代码是别人写好、通过包或模块复用的。这一章讲怎么用已有的包、怎么创建自己的包，以及 Go 工具箱里的各种小工具。下一章再讲测试。</p></blockquote>
-<h2 id="101-包简介">10.1 包简介 <a class="anchor" href="#101-包简介" aria-label="锚点">#</a></h2>
-<p>任何包系统的目的都是简化大型程序的设计和维护：把一组相关的特性放进一个独立的单元，让它易于理解和更新，同时与程序其他部分保持相对独立。这种模块化让包能被不同项目共享和重用，甚至在全球范围统一分发和复用。</p>
-<p>每个包通常定义一个独立的名字空间，用于访问它内部的标识符。每个名字空间关联到特定的包，于是我们可以给类型、函数取简短明了的名字，而不必担心和其他部分冲突。</p>
-<p>包还通过控制名字的可见性（是否导出）实现封装：</p>
-<ul><li>隐藏包的 API 实现细节，让维护者能在不影响使用者的前提下调整内部实现。</li><li>限制包内变量的可见性，强制用户通过特定函数访问和更新，从而保证内部变量的一致性，以及并发时的互斥约束。</li></ul>
-<p>修改一个源文件后，必须重新编译它所在的包和所有依赖它的包。即使从头构建，Go 的编译速度也明显快于其他编译语言，主要得益于三个语言特性：</p>
-<ol><li><strong>显式声明导入</strong>——每个文件开头都必须列出导入的包，编译器不用通读整个文件来判断依赖。</li><li><strong>禁止环状依赖</strong>——依赖关系形成有向无环图，每个包可以独立编译，而且很可能并发编译。</li><li><strong>目标文件记录依赖信息</strong>——编译后的目标文件不只记录包自身的导出信息，还记录了依赖关系，所以编译时只需读取每个直接导入包的目标文件，不必遍历所有依赖（很多是重复的间接依赖）。</li></ol>
-<h2 id="102-导入路径">10.2 导入路径 <a class="anchor" href="#102-导入路径" aria-label="锚点">#</a></h2>
-<p>每个包由一个全局唯一的字符串标识，这就是<strong>导入路径</strong>，出现在 <code>import</code> 语句里：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> (
-	<span class="str">&quot;fmt&quot;</span>
-	<span class="str">&quot;math/rand&quot;</span>
-	<span class="str">&quot;encoding/json&quot;</span>
+<aside id="sidebar" class="sidebar" aria-label="站点目录">
+<div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
+<div class="side-group">开始</div><div class="side-list">
+<a class="side-link" href="front.html">前言与译者序</a>
+</div>
+<div class="side-group">正文</div><div class="side-list">
+<a class="side-link" href="ch01.html">第 1 章 入门</a>
+<a class="side-link" href="ch02.html">第 2 章 程序结构</a>
+<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html">第 5 章 函数</a>
+<a class="side-link" href="ch06.html">第 6 章 方法</a>
+<a class="side-link" href="ch07.html">第 7 章 接口</a>
+<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
+<a class="side-link active" href="ch10.html">第 10 章 包和工具</a>
+<div class="side-subs">
+<a href="#10-1-包简介">10.1 包简介</a>
+<a href="#10-2-导入路径">10.2 导入路径</a>
+<a href="#10-3-包声明">10.3 包声明</a>
+<a href="#10-4-导入声明">10.4 导入声明</a>
+<a href="#10-5-包的匿名导入">10.5 包的匿名导入</a>
+<a href="#10-6-包和命名">10.6 包和命名</a>
+<a href="#10-7-工具">10.7 工具</a>
+<a href="#本章收束">本章收束</a>
+</div>
+<a class="side-link" href="ch11.html">第 11 章 测试</a>
+<a class="side-link" href="ch12.html">第 12 章 反射</a>
+<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+</div>
+<div class="side-group">附录</div><div class="side-list">
+<a class="side-link" href="appendix.html">附录</a>
+</div>
+<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+</aside>
+  <main class="main" id="content">
+    <article class="article">
+<h1 id="第-10-章-包和工具">第 10 章 包和工具</h1>
+<blockquote><p>一个稍微像样的程序就会用上成百上千个别人写好的函数。Go 通过<strong>包</strong>来组织、分享和复用代码，通过 <code>go</code> 命令这一套工具箱来下载、构建、测试和查看文档。这一章先讲包的规则（怎么声明、怎么导入、怎么命名、怎么用匿名导入触发注册），再讲工具箱的用法。原书出版时 Go 还在 GOPATH 时代，现在已经是 <strong>Go 模块（modules）</strong>时代，涉及构建流程的地方我们会同时说明今天的做法。</p></blockquote>
+<h2 id="10-1-包简介">10.1 包简介 <a class="anchor" href="#10-1-包简介" aria-label="锚点">#</a></h2>
+<p>包系统的目的是让大型程序好设计、好维护：把相关的功能放进一个独立单元，便于理解和更新，同时保持和其他单元的相对独立；同一个包还可以在不同项目、甚至全世界范围内共享重用。</p>
+<p>每个包有三大作用：</p>
+<ul>
+<li><strong>命名空间</strong>：包内的每个标识符都属于这个包，可以选择简短清晰的名字，不必和别的包冲突（<code>fmt.Println</code> 和 <code>log.Println</code> 各归各的）。</li>
+<li><strong>封装</strong>：首字母大小写控制导出与否，隐藏实现细节，让维护者可以放心调整内部实现。</li>
+<li><strong>一致性约束</strong>：把变量藏起来，强制外部通过特定函数访问和修改，从而维护不变量和并发约束（第 6、9 章）。</li>
+</ul>
+<p>Go 的编译速度很快，得益于三个语言特性：</p>
+<ol>
+<li><strong>导入必须在文件开头显式声明</strong>，编译器不用读完整份源文件才知道依赖了谁；</li>
+<li><strong>禁止包的循环依赖</strong>，依赖关系是有向无环图，每个包可以独立编译，还能并发编译；</li>
+<li>编译后的目标文件里不仅记录了导出信息，还记录了依赖关系，编译一个包只需读取直接导入包的目标文件，不用遍历所有间接依赖。</li>
+</ol>
+<h2 id="10-2-导入路径">10.2 导入路径 <a class="anchor" href="#10-2-导入路径" aria-label="锚点">#</a></h2>
+<p>每个包由一个<strong>全局唯一的字符串</strong>标识，叫<strong>导入路径</strong>，就是 <code>import</code> 语句里写的字符串：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"math/rand"</span>
+	<span class="str">"encoding/json"</span>
 
-	<span class="str">&quot;golang.org/x/net/html&quot;</span>
+	<span class="str">"golang.org/x/net/html"</span>
 
-	<span class="str">&quot;github.com/go-sql-driver/mysql&quot;</span>
+	<span class="str">"github.com/go-sql-driver/mysql"</span>
 )</code></pre></div>
-<p>Go 语言规范并没有规定导入路径字符串的具体含义，它的含义由构建工具解释。如果你想分享或发布包，导入路径最好是<strong>全球唯一的</strong>：所有非标准库包的导入路径建议以所在组织的互联网域名为前缀，这样既避免冲突，也便于检索。上面就导入了 Go 团队维护的 HTML 解析器和一个流行的第三方 MySQL 驱动。</p>
-<h2 id="103-包声明">10.3 包声明 <a class="anchor" href="#103-包声明" aria-label="锚点">#</a></h2>
-<p>每个 Go 源文件的开头必须有包声明语句，它决定了这个包被其他包导入时默认的标识符（也就是包名）。</p>
-<p><code>math/rand</code> 包的每个源文件开头都写着 <code>package rand</code>，所以导入后可以用 <code>rand.Int</code>、<code>rand.Float64</code> 访问成员：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> main
+<p>Go 语言规范并不规定这个字符串的含义，由构建工具解释。Go 自带工具链把导入路径映射到模块、目录或远程仓库。</p>
+<p>如果打算分享或发布包，导入路径最好<strong>全球唯一</strong>：非标准库包的导入路径约定以所在组织的互联网域名开头，既避免冲突，也方便检索。例如 <code>golang.org/x/net/html</code> 是 Go 团队维护的 HTML 解析器，<code>github.com/go-sql-driver/mysql</code> 是第三方 MySQL 驱动。</p>
+<h2 id="10-3-包声明">10.3 包声明 <a class="anchor" href="#10-3-包声明" aria-label="锚点">#</a></h2>
+<p>每个源文件开头必须有 <code>package 包名</code>，它决定别的包导入后用什么默认名字来访问这个包的成员：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> main
 
 <span class="kw">import</span> (
-	<span class="str">&quot;fmt&quot;</span>
-	<span class="str">&quot;math/rand&quot;</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"math/rand"</span>
 )
 
 <span class="kw">func</span> main() {
 	fmt.Println(rand.Int())
 }</code></pre></div>
-<p>通常默认包名就是导入路径的最后一段。因此即使导入路径不同，两个包也可能同名——<code>math/rand</code> 和 <code>crypto/rand</code> 的包名都是 <code>rand</code>（稍后讲怎么同时导入它们）。关于"用最后一段作包名"这个约定有三种例外：</p>
-<ol><li><strong>main 包</strong>：对应可执行程序，此时导入路径无关紧要。<code>package main</code> 告诉 <code>go build</code> 这个包编译后要链接成可执行程序。</li><li><strong>测试外部包</strong>：目录里可以有以 <code>_test.go</code> 结尾、且声明为 <code>xxx_test</code> 包的文件。这样的目录包含两种包——普通包和测试的外部扩展包，后者由 <code>go test</code> 独立编译，一般用来避免测试代码中的循环导入依赖（第 11.2.4 节）。</li><li><strong>带版本号后缀的导入路径</strong>：如 <code>gopkg.in/yaml.v2</code>，包名不含版本后缀，是 <code>yaml</code>。</li></ol>
-<h2 id="104-导入声明">10.4 导入声明 <a class="anchor" href="#104-导入声明" aria-label="锚点">#</a></h2>
-<p>在包声明之后、其他声明之前，可以写零到多个导入声明。每个导入声明可以单独指定一个路径，也可以用圆括号一次导入多个——下面两种形式等价，但第二种更常见：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">&quot;fmt&quot;</span>
-<span class="kw">import</span> <span class="str">&quot;os&quot;</span>
+<p>默认包名通常等于导入路径的最后一段，所以不同路径的两个包可能同名——<code>math/rand</code> 和 <code>crypto/rand</code> 的包名都是 <code>rand</code>，下面会看到怎么同时导入它们。</p>
+<p>三种例外：</p>
+<ol>
+<li><strong><code>main</code> 包</strong>：对应可执行程序，它的导入路径无所谓。<code>package main</code> 告诉 <code>go build</code> 这个包要链接成可执行文件。</li>
+<li><strong>测试外部包</strong>：目录里可以有 <code>_test.go</code> 文件，声明的包名是 <code>原包名_test</code>。<code>go test</code> 会把它当作一个独立的包编译（11.2.4 节）。</li>
+<li><strong>带版本号后缀的导入路径</strong>：如 <code>gopkg.in/yaml.v2</code>，包名是 <code>yaml</code>，不带版本后缀。Go 模块的 <code>/v2</code> 后缀（主版本号 ≥ 2）同理，包名仍是原名。</li>
+</ol>
+<h2 id="10-4-导入声明">10.4 导入声明 <a class="anchor" href="#10-4-导入声明" aria-label="锚点">#</a></h2>
+<p>导入声明写在包声明之后、其他声明之前。单个写或括号分组写都行，效果相同：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">"fmt"</span>
+<span class="kw">import</span> <span class="str">"os"</span>
 
+<span class="cmt">// 等价于</span>
 <span class="kw">import</span> (
-	<span class="str">&quot;fmt&quot;</span>
-	<span class="str">&quot;os&quot;</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"os"</span>
 )</code></pre></div>
-<p>导入包之间可以用空行分组，通常把来自不同组织的包分别分组；组内一般按字符串顺序排列（<code>gofmt</code> 和 <code>goimports</code> 会自动给各组排序）：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> (
-	<span class="str">&quot;fmt&quot;</span>
-	<span class="str">&quot;html/template&quot;</span>
-	<span class="str">&quot;os&quot;</span>
+<p>惯例是用括号分组，组与组之间空一行区分来源（标准库一组，第三方一组），组内按字符串排序——<code>gofmt</code> 和 <code>goimports</code> 会自动排序：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"html/template"</span>
+	<span class="str">"os"</span>
 
-	<span class="str">&quot;golang.org/x/net/html&quot;</span>
-	<span class="str">&quot;golang.org/x/net/ipv4&quot;</span>
+	<span class="str">"golang.org/x/net/html"</span>
+	<span class="str">"golang.org/x/net/ipv4"</span>
 )</code></pre></div>
-<p>如果同时导入两个同名的包（如 <code>math/rand</code> 和 <code>crypto/rand</code>），必须至少为其中一个指定新名字以避免冲突，这叫<strong>导入包重命名</strong>：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> (
-	<span class="str">&quot;crypto/rand&quot;</span>
-	mrand <span class="str">&quot;math/rand&quot;</span> <span class="cmt">// 用别名 mrand 避免冲突</span>
+<h3 id="重命名导入">重命名导入 <a class="anchor" href="#重命名导入" aria-label="锚点">#</a></h3>
+<p>同时导入两个同名包时，必须给其中一个起个新名字：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> (
+	<span class="str">"crypto/rand"</span>
+	mrand <span class="str">"math/rand"</span> <span class="cmt">// 避免和 crypto/rand 冲突</span>
 )</code></pre></div>
-<p>重命名只影响当前源文件，其他源文件仍可用默认名或改成完全不同的名字。它不只是解决冲突：包名笨重时（尤其自动生成的代码里）用短名更方便；也能避免和本地变量冲突——比如文件里已有变量 <code>path</code>，就把标准包 <code>path</code> 重命名为 <code>pathpkg</code>。选短名时最好保持统一，避免混乱。</p>
-<p>每个导入声明都明确指定了当前包和被导入包之间的依赖关系。如果出现循环导入，Go 构建工具会报错。</p>
-<h2 id="105-包的匿名导入">10.5 包的匿名导入 <a class="anchor" href="#105-包的匿名导入" aria-label="锚点">#</a></h2>
-<p>导入一个包却不使用它会编译报错。但有时我们只是想要导入带来的<strong>副作用</strong>——计算包级变量的初始化表达式、执行包的 <code>init</code> 函数（第 2.6.2 节）。这时用下划线 <code>_</code> 重命名导入包来抑制"unused import"错误，这就是<strong>包的匿名导入</strong>：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> _ <span class="str">&quot;image/png&quot;</span> <span class="cmt">// 注册 PNG 解码器</span></code></pre></div>
-<p><code>_</code> 是空白标识符，不能被访问。这常用来实现一种编译时机制：在 main 程序入口选择性地导入附加包。</p>
-<h3 id="例子图像格式转换">例子：图像格式转换 <a class="anchor" href="#例子图像格式转换" aria-label="锚点">#</a></h3>
-<p>标准库的 <code>image</code> 包提供 <code>Decode</code> 函数，从 <code>io.Reader</code> 读数据并解码，它调用<strong>已注册</strong>的图像解码器。下面这个工具读取一种格式、编码成另一种：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// jpeg 命令从标准输入读 PNG 图像，输出为 JPEG。</span>
+<p>重命名只影响当前源文件，其他文件仍可用默认名或别的名字。重命名不只是为了消冲突：包名太长（尤其是自动生成的代码）可以起短名；也可以用重命名避免和局部变量冲突，比如函数里已经有个变量叫 <code>path</code>，就把 <code>path</code> 包导入成 <code>pathpkg</code>。短名最好在项目里保持统一，别一个文件一个叫法。</p>
+<p><strong>循环导入</strong>（A 导入 B，B 又导入 A）会被构建工具直接报错。</p>
+<h2 id="10-5-包的匿名导入">10.5 包的匿名导入 <a class="anchor" href="#10-5-包的匿名导入" aria-label="锚点">#</a></h2>
+<p>有时导入一个包只是想利用它的<strong>副作用</strong>：执行它的包级变量初始化和 <code>init</code> 函数。但导入了又不用会编译错误，用下划线重命名来绕过：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> _ <span class="str">"image/png"</span> <span class="cmt">// 注册 PNG 解码器</span></code></pre></div>
+<p>这叫<strong>包的匿名导入</strong>。典型用法是“编译期插件”：<code>image</code> 包有 <code>Decode</code> 函数，读取图像数据并解码，但它自己不知道 PNG、JPEG、GIF 的格式细节——具体格式的解码器要由对应的包“注册”进来。下面是一个把 PNG 转成 JPEG 的小工具：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// jpeg 命令从标准输入读取 PNG 图像，把 JPEG 写到标准输出。</span>
 <span class="kw">package</span> main
 
 <span class="kw">import</span> (
-	<span class="str">&quot;fmt&quot;</span>
-	<span class="str">&quot;image&quot;</span>
-	<span class="str">&quot;image/jpeg&quot;</span>
-	_ <span class="str">&quot;image/png&quot;</span> <span class="cmt">// 注册 PNG 解码器</span>
-	<span class="str">&quot;io&quot;</span>
-	<span class="str">&quot;os&quot;</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"image"</span>
+	<span class="str">"image/jpeg"</span>
+	_ <span class="str">"image/png"</span> <span class="cmt">// 注册 PNG 解码器</span>
+	<span class="str">"io"</span>
+	<span class="str">"os"</span>
 )
 
 <span class="kw">func</span> main() {
-	<span class="kw">if</span> err := toJPEG(os.Stdin, os.Stdout); err != nil {
-		fmt.Fprintf(os.Stderr, <span class="str">&quot;jpeg: %v\n&quot;</span>, err)
+	<span class="kw">if</span> err := toJPEG(os.Stdin, os.Stdout); err != <span class="lit">nil</span> {
+		fmt.Fprintf(os.Stderr, <span class="str">"jpeg: %v\n"</span>, err)
 		os.Exit(<span class="num">1</span>)
 	}
 }
 
 <span class="kw">func</span> toJPEG(in io.Reader, out io.Writer) <span class="typ">error</span> {
 	img, kind, err := image.Decode(in)
-	<span class="kw">if</span> err != nil {
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
 		<span class="kw">return</span> err
 	}
-	fmt.Fprintln(os.Stderr, <span class="str">&quot;Input format =&quot;</span>, kind)
+	fmt.Fprintln(os.Stderr, <span class="str">"Input format ="</span>, kind)
 	<span class="kw">return</span> jpeg.Encode(out, img, &amp;jpeg.Options{Quality: <span class="num">95</span>})
 }</code></pre></div>
-<p>把 mandelbrot 程序的输出喂给它：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ ./mandelbrot | ./jpeg &gt;mandelbrot.jpg
-Input format = png</code></pre></div>
-<p>注意那行匿名导入。去掉它，程序照样能编译运行，但无法识别 PNG：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ ./mandelbrot | ./jpeg &gt;mandelbrot.jpg
-jpeg: image: unknown format</code></pre></div>
-<h3 id="背后的注册机制">背后的注册机制 <a class="anchor" href="#背后的注册机制" aria-label="锚点">#</a></h3>
-<p>为了让程序体积小巧，很多解码器默认不包含，除非明确导入。<code>image.Decode</code> 解码时会依次查询支持的格式列表，每个表项指定四件事：格式名、描述这种图像数据开头的模式字符串（用于识别）、<code>Decode</code> 函数、<code>DecodeConfig</code> 函数。每个表项通过 <code>image.RegisterFormat</code> 注册，通常在格式包的 <code>init</code> 里调用：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> png <span class="cmt">// image/png</span>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">./mandelbrot | ./jpeg &gt; mandelbrot.jpg</code></pre></div>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">Input format = png</code></pre></div>
+<p>去掉 <code>_ "image/png"</code> 这一行，程序照样能编译运行，但会报错 <code>image: unknown format</code>。</p>
+<p>工作机制在 <code>image/png</code> 的 <code>init</code> 函数里：它调用 <code>image.RegisterFormat</code> 把自己的格式名、文件头魔数、<code>Decode</code> 和 <code>DecodeConfig</code> 注册到全局表里：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> png <span class="cmt">// image/png</span>
 
 <span class="kw">func</span> Decode(r io.Reader) (image.Image, <span class="typ">error</span>)
 <span class="kw">func</span> DecodeConfig(r io.Reader) (image.Config, <span class="typ">error</span>)
 
 <span class="kw">func</span> init() {
-	<span class="kw">const</span> pngHeader = <span class="str">&quot;\x89PNG\r\n\x1a\n&quot;</span>
-	image.RegisterFormat(<span class="str">&quot;png&quot;</span>, pngHeader, Decode, DecodeConfig)
+	<span class="kw">const</span> pngHeader = <span class="str">"\x89PNG\r\n\x1a\n"</span>
+	image.RegisterFormat(<span class="str">"png"</span>, pngHeader, Decode, DecodeConfig)
 }</code></pre></div>
-<p>效果就是：主程序只要匿名导入特定图像驱动包，就能用 <code>image.Decode</code> 解码对应格式。<code>database/sql</code> 也用同样的技术让用户按需选择驱动：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> (
-	<span class="str">&quot;database/sql&quot;</span>
-	_ <span class="str">&quot;github.com/lib/pq&quot;</span>              <span class="cmt">// 启用 Postgres 支持</span>
-	_ <span class="str">&quot;github.com/go-sql-driver/mysql&quot;</span> <span class="cmt">// 启用 MySQL 支持</span>
+<p><code>image.Decode</code> 依次询问注册表：谁认得数据开头，就调用谁的 <code>Decode</code>。只有匿名导入了 <code>image/png</code>，它的 <code>init</code> 才会执行，PNG 才被认识——程序按需带上解码器，不必把所有格式都编进去。</p>
+<p><code>database/sql</code> 用同样的套路按需加载数据库驱动：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> (
+	<span class="str">"database/sql"</span>
+	_ <span class="str">"github.com/lib/pq"</span>              <span class="cmt">// 支持 Postgres</span>
+	_ <span class="str">"github.com/go-sql-driver/mysql"</span> <span class="cmt">// 支持 MySQL</span>
 )
 
-db, err = sql.Open(<span class="str">&quot;postgres&quot;</span>, dbname) <span class="cmt">// OK</span>
-db, err = sql.Open(<span class="str">&quot;mysql&quot;</span>, dbname)    <span class="cmt">// OK</span>
-db, err = sql.Open(<span class="str">&quot;sqlite3&quot;</span>, dbname)  <span class="cmt">// 错误：unknown driver &quot;sqlite3&quot;</span></code></pre></div>
-<blockquote><p>练习 10.1：扩展 jpeg 程序，支持任意图像格式之间的相互转换，用 <code>image.Decode</code> 检测输入格式，再用 flag 参数选择输出格式。</p><p>练习 10.2：设计一个通用的压缩文件读取框架，读取 ZIP（<code>archive/zip</code>）和 POSIX tar（<code>archive/tar</code>）。用类似的注册技术扩展支持不同格式，按需匿名导入相应驱动包。</p></blockquote>
-<h2 id="106-包和命名">10.6 包和命名 <a class="anchor" href="#106-包和命名" aria-label="锚点">#</a></h2>
-<p>创建包时一般用短小的包名，但不能短到难以理解。标准库里最常用的包有 <code>bufio</code>、<code>bytes</code>、<code>flag</code>、<code>fmt</code>、<code>http</code>、<code>io</code>、<code>json</code>、<code>os</code>、<code>sort</code>、<code>sync</code>、<code>time</code> 等。</p>
-<p>命名要<strong>有描述性且无歧义</strong>：像 <code>imageutil</code>、<code>ioutil</code> 已经足够简洁，就别叫 <code>util</code> 了。尽量避免用常被拿去当局部变量的名字作包名，否则用户不得不重命名导入（比如前面提到的 <code>path</code>）。</p>
-<p>包名一般用<strong>单数</strong>。<code>bytes</code>、<code>errors</code>、<code>strings</code> 用复数是为了避免和预定义类型冲突，<code>go/types</code> 是为了避开 <code>type</code> 关键字。</p>
-<p>还要避免包名产生其他含义。第 2.5 节的温度转换包最早叫 <code>temp</code>，这是个糟糕的选择——<code>temp</code> 几乎就是"临时变量"的同义词；后来叫 <code>temperature</code>，又没表达包的真实用途；最后改成类似标准库 <code>strconv</code> 的 <code>tempconv</code>，这才好多了。</p>
-<p>再看包成员的命名。因为成员是通过 <code>fmt.Println</code> 这种"包名.成员名"的形式引进来的，两者已经包含了完整信息，所以成员名不用重复包名。设计时要考虑包名和成员名如何配合：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">bytes.Equal    flag.Int    http.Get    json.Marshal</code></pre></div>
-<p>几种常见模式：</p>
-<ul><li><strong>提供某类操作的包</strong>，如 <code>strings</code>，包名不出现在任何成员名里——用户会写 <code>strings.Index</code>、<code>strings.Replacer</code>：</li></ul>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">  <span class="kw">package</span> strings
+db, err = sql.Open(<span class="str">"postgres"</span>, dbname) <span class="cmt">// OK</span>
+db, err = sql.Open(<span class="str">"mysql"</span>, dbname)    <span class="cmt">// OK</span>
+db, err = sql.Open(<span class="str">"sqlite3"</span>, dbname)  <span class="cmt">// 返回错误：unknown driver "sqlite3"</span></code></pre></div>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>扩展 <code>jpeg</code> 程序：用 <code>image.Decode</code> 识别输入格式，再用 <code>flag</code> 选择输出格式，让它支持任意格式互转。</li>
+<li>设计一个压缩包读取框架：用注册机制支持 ZIP（<code>archive/zip</code>）和 tar（<code>archive/tar</code>），主程序按需匿名导入。</li>
+</ol></div></div>
+<h2 id="10-6-包和命名">10.6 包和命名 <a class="anchor" href="#10-6-包和命名" aria-label="锚点">#</a></h2>
+<p>好的包名有什么标准？</p>
+<ul>
+<li><strong>短小但能看懂</strong>。标准库最常用的包名只有一两个音节：<code>bufio</code>、<code>bytes</code>、<code>flag</code>、<code>fmt</code>、<code>http</code>、<code>io</code>、<code>json</code>、<code>os</code>、<code>sort</code>、<code>sync</code>、<code>time</code>。</li>
+<li><strong>描述性、无歧义</strong>。<code>imageutil</code>、<code>ioutilis</code> 可以，<code>util</code> 不行——谁也不知道 util 里是什么。</li>
+<li><strong>避免和常用局部变量重名</strong>。比如 <code>path</code>，用户经常要写 <code>var path string</code>，只好给包改名。</li>
+<li><strong>一般用单数</strong>。标准库里的 <code>bytes</code>、<code>errors</code>、<code>strings</code> 用复数是为了避开预定义类型 <code>byte</code>、<code>error</code>、<code>string</code>；<code>go/types</code> 避开 <code>type</code> 关键字。</li>
+<li><strong>别赋予误导性的含义</strong>。原书的温度换算包一开始叫 <code>temp</code>，但 <code>temp</code> 几乎是“临时变量”的同义词；后来叫 <code>temperature</code>，又没说明用途；最后定为 <code>tempconv</code>（类比 <code>strconv</code>）才清楚。</li>
+</ul>
+<p>包成员的命名要<strong>和包名一起读</strong>。用户写的是 <code>fmt.Println</code>、<code>bytes.Equal</code>、<code>flag.Int</code>、<code>http.Get</code>、<code>json.Marshal</code>，包名已经提供了上下文，成员名就不必重复：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> strings
 
-  <span class="kw">func</span> Index(needle, haystack <span class="typ">string</span>) <span class="typ">int</span>
+<span class="kw">func</span> Index(needle, haystack <span class="typ">string</span>) <span class="typ">int</span>
 
-  <span class="kw">type</span> Replacer <span class="kw">struct</span>{ <span class="cmt">/* ... */</span> }
-  <span class="kw">func</span> NewReplacer(oldnew ...<span class="typ">string</span>) *Replacer
+<span class="kw">type</span> Replacer <span class="kw">struct</span>{ <span class="cmt">/* ... */</span> }
+<span class="kw">func</span> NewReplacer(oldnew ...<span class="typ">string</span>) *Replacer
 
-  <span class="kw">type</span> Reader <span class="kw">struct</span>{ <span class="cmt">/* ... */</span> }
-  <span class="kw">func</span> NewReader(s <span class="typ">string</span>) *Reader</code></pre></div>
-<ul><li><strong>只描述单一数据类型的包</strong>，如 <code>html/template</code>、<code>math/rand</code>，只暴露一个主要数据结构和相关方法，再加一个 <code>New</code> 函数创建实例：</li></ul>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">  <span class="kw">package</span> rand <span class="cmt">// &quot;math/rand&quot;</span>
+<span class="kw">type</span> Reader <span class="kw">struct</span>{ <span class="cmt">/* ... */</span> }
+<span class="kw">func</span> NewReader(s <span class="typ">string</span>) *Reader</code></pre></div>
+<p><code>strings</code> 包里没有任何成员叫 <code>StringIndex</code>，因为写出来是 <code>strings.Index</code> 已经很清楚。</p>
+<p>只围绕一个主要数据类型的包，通常还提供一个 <code>New</code> 构造函数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> rand <span class="cmt">// math/rand</span>
 
-  <span class="kw">type</span> Rand <span class="kw">struct</span>{ <span class="cmt">/* ... */</span> }
-  <span class="kw">func</span> New(source Source) *Rand</code></pre></div>
-<p>这会产生 <code>template.Template</code>、<code>rand.Rand</code> 这类重复的名字，也是这类包名往往特别短的原因之一。</p>
-<ul><li><strong>另一个极端</strong>是 <code>net/http</code>，包含非常多的名字但类型种类不多，因为它们要完成复杂的复合任务。尽管有近 20 种类型和更多函数，最重要的成员名字依然简单明了：<code>Get</code>、<code>Post</code>、<code>Handle</code>、<code>Error</code>、<code>Client</code>、<code>Server</code> 等。</li></ul>
-<h2 id="107-工具">10.7 工具 <a class="anchor" href="#107-工具" aria-label="锚点">#</a></h2>
-<p>剩下的部分讨论 Go 工具箱的具体功能：怎么下载、格式化、构建、测试和安装 Go 程序。</p>
-<p>Go 工具箱像一把<strong>瑞士军刀</strong>，既是包管理器（类似 apt、rpm：查询包、计算依赖、从远程仓库下载），又是构建系统（计算文件依赖、调用编译器/汇编器/链接器，但故意设计得没有 make 那么复杂），还是单元测试和基准测试的驱动程序（下一章讲）。</p>
-<p>运行 <code>go</code> 或 <code>go help</code> 查看内置帮助，最常用的命令有：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">build            compile packages and dependencies
-clean            remove object files
-doc              show documentation for package or symbol
-env              print Go environment information
-fmt              run gofmt on package sources
-get              download and install packages and dependencies
-install          compile and install packages and dependencies
-list             list packages
-run              compile and run Go program
-test             test packages
-version          print Go version
-vet              run go tool vet on packages</code></pre></div>
-<p>为了达到<strong>零配置</strong>的目标，工具箱在很多地方依赖约定：根据文件名能找到对应的包（每个目录只包含一个包），包的导入路径和工作区目录结构对应；给定导入路径能找到实体文件目录，还能找到代码仓库的远程 URL。</p>
-<h3 id="1071-工作区结构">10.7.1 工作区结构 <a class="anchor" href="#1071-工作区结构" aria-label="锚点">#</a></h3>
-<p>多数用户只需配置一个 <code>GOPATH</code> 环境变量指定工作目录，切换工作区时更新它即可（写本书时我们设为 <code>$HOME/gobook</code>）：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ export GOPATH=$HOME/gobook
-$ go get gopl.io/...</code></pre></div>
-<p>下载完本书全部示例后，工作区目录结构大致是：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">GOPATH/
-    src/
-        gopl.io/
-            .git/
-            ch1/
-                helloworld/
-                    main.go
-                dup/
-                    main.go
-        golang.org/x/net/
-            .git/
-            html/
-                parse.go
-                node.go
-    bin/
-        helloworld
-        dup
-    pkg/
-        darwin_amd64/
-        ...</code></pre></div>
-<p><code>GOPATH</code> 工作区有三个子目录：</p>
-<ul><li><strong><code>src</code></strong>：存源代码，每个包保存在与导入路径对应的相对路径下（如 <code>gopl.io/ch1/helloworld</code>）。一个 <code>src</code> 里可以有多个独立的版本控制仓库（如 <code>gopl.io</code> 和 <code>golang.org</code> 各对应一个 Git 仓库）。</li><li><strong><code>pkg</code></strong>：存编译后的包目标文件。</li><li><strong><code>bin</code></strong>：存编译后的可执行程序（如 <code>helloworld</code>）。</li></ul>
-<p>另一个环境变量 <code>GOROOT</code> 指定 Go 的安装目录及自带标准库的位置，结构和 <code>GOPATH</code> 类似——<code>fmt</code> 的源码在 <code>$GOROOT/src/fmt</code>。用户一般不用设置它，安装工具会设好。</p>
-<p><code>go env</code> 查看所有相关环境变量（包括未设置时的默认值）：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go env
-GOPATH=&quot;/home/gopher/gobook&quot;
-GOROOT=&quot;/usr/local/go&quot;
-GOARCH=&quot;amd64&quot;
-GOOS=&quot;darwin&quot;
-...</code></pre></div>
-<p><code>GOOS</code> 指定目标操作系统（android、linux、darwin、windows 等），<code>GOARCH</code> 指定处理器类型（amd64、386、arm 等）。虽然只有 <code>GOPATH</code> 必须设置，但其他变量偶尔也会用到。</p>
-<h3 id="1072-下载包">10.7.2 下载包 <a class="anchor" href="#1072-下载包" aria-label="锚点">#</a></h3>
-<p><code>go get</code> 能根据导入路径找到本地工作区的包，甚至从互联网查找和更新包。它可以用 <code>...</code> 下载整个子目录里的每个包，还会自动计算并下载所有依赖——这也是前面例子里 <code>golang.org/x/net/html</code> 自动出现在本地的原因。</p>
-<p>看两个例子：先获取 <code>golint</code>（检查代码风格），再用它检查第 2.6.2 节的 popcount 包，它友好地报告了忘记写包文档：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go get github.com/golang/lint/golint
-$ $GOPATH/bin/golint gopl.io/ch2/popcount
-src/gopl.io/ch2/popcount/main.go:1:1:
-  package comment should be of the form &quot;Package popcount ...&quot;</code></pre></div>
-<p><code>go get</code> 支持 GitHub、Bitbucket、Launchpad 等主流托管网站，其他网站可能要指定版本控制系统的路径和协议（<code>go help importpath</code> 查看详情）。</p>
-<p>它下载的是<strong>真实的本地仓库</strong>，不只是复制源文件，所以你仍能用版本工具比较变更、切换版本：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ cd $GOPATH/src/golang.org/x/net
-$ git remote -v
-origin  https://go.googlesource.com/net (fetch)</code></pre></div>
-<p>注意导入路径的域名和真实 Git 地址不同——这是 Go 的一个特性：包可以用自定义导入路径，真实代码由更通用的服务托管。因为 <code>https://golang.org/x/net/html</code> 页面包含了这样的元数据：</p>
-<div class="code-block"><div class="code-head"><span class="lang">HTML</span><button class="copy" type="button">复制</button></div><pre><code class="language-html">&lt;meta name=<span class="str">&quot;go-import&quot;</span>
-      content=<span class="str">&quot;golang.org/x/net git https://go.googlesource.com/net&quot;</span>&gt;</code></pre></div>
-<p>加 <code>-u</code> 标志会让 <code>go get</code> 确保所有包及依赖都是最新版本并重新编译安装；不加的话，包已在本地就不会自动更新。<code>go get -u</code> 适合首次下载，但<strong>不适合发布程序</strong>——本地程序往往需要精确管理依赖版本。通常的解法是用 <code>vendor</code> 目录保存依赖的固定版本，谨慎、可控地更新（<code>go help gopath</code> 看详情）。</p>
-<blockquote><p>练习 10.3：从 <code>http://gopl.io/ch1/helloworld?go-get=1</code> 获取内容，看看本书代码真实托管在哪（<code>go get</code> 请求 HTML 时带 <code>go-get</code> 参数以区别于普通浏览器请求）。</p></blockquote>
-<h3 id="1073-构建包">10.7.3 构建包 <a class="anchor" href="#1073-构建包" aria-label="锚点">#</a></h3>
-<p><code>go build</code> 编译参数指定的每个包：如果包是库，忽略输出（可用来检测包能否正确编译）；如果是 <code>main</code> 包，就调用链接器在当前目录生成可执行程序，以导入路径最后一段命名。</p>
-<p>因为每个目录只包含一个包，所以每个可执行程序（命令）都要放在独立目录里，有时放在名为 <code>cmd</code> 的子目录下——比如提供 Go 文档服务的 <code>golang.org/x/tools/cmd/godoc</code>。</p>
-<p>包可以用导入路径指定，也可以用必须以 <code>.</code> 或 <code>..</code> 开头的相对路径指定；不给参数就默认当前目录。下面几种写法构建的是同一个包：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ cd $GOPATH/src/gopl.io/ch1/helloworld &amp;&amp; go build
+<span class="kw">type</span> Rand <span class="kw">struct</span>{ <span class="cmt">/* ... */</span> }
+<span class="kw">func</span> New(source Source) *Rand</code></pre></div>
+<p>这也解释了为什么这类包名特别短：用户会写 <code>template.Template</code>、<code>rand.Rand</code>，包名长了就变成 <code>template.Template</code> → <code>mytemplate.MyTemplate</code> 这种重复。</p>
+<p>另一头是 <code>net/http</code> 这种包：类型多、函数多，承担复杂任务，但最重要的成员名字依然简单——<code>Get</code>、<code>Post</code>、<code>Handle</code>、<code>Error</code>、<code>Client</code>、<code>Server</code>。</p>
+<h2 id="10-7-工具">10.7 工具 <a class="anchor" href="#10-7-工具" aria-label="锚点">#</a></h2>
+<p>Go 的工具箱集成了包管理、构建系统、测试与文档等一系列功能，统一通过 <code>go</code> 命令的子命令调用：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">build      编译包和依赖
+clean      移除目标文件
+doc        查看包或符号的文档
+env        打印 Go 环境信息
+fmt        对包源码运行 gofmt
+get        管理当前模块的依赖（现代 Go）
+install    编译并安装包或工具
+list       列出包
+mod        模块维护（现代 Go）
+run        编译并运行 Go 程序
+test       测试包
+version    打印 Go 版本
+vet        对包运行静态检查
+work       工作区操作（现代 Go）</code></pre></div>
+<p>查看帮助用 <code>go help [command]</code>。</p>
+<h3 id="10-7-1-工作区与模块">10.7.1 工作区与模块 <a class="anchor" href="#10-7-1-工作区与模块" aria-label="锚点">#</a></h3>
+<p>原书（Go 1.11 之前）讲的是 <strong>GOPATH 工作区</strong>：设置环境变量 <code>GOPATH</code> 指向一个目录，下面有 <code>src/</code>（源码）、<code>pkg/</code>（编译缓存）、<code>bin/</code>（可执行文件），导入路径对应 <code>src/</code> 下的相对路径。今天新建项目几乎都用 <strong>Go 模块</strong>，但读旧代码、旧文章时还会遇到 GOPATH，所以两套概念都要认识。</p>
+<p><strong>现代 Go 模块</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">mkdir hello &amp;&amp; cd hello
+go mod init example.com/hello</code></pre></div>
+<p>项目根目录出现 <code>go.mod</code>：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">module example.com/hello
 
-$ cd anywhere &amp;&amp; go build gopl.io/ch1/helloworld
+go 1.22</code></pre></div>
+<ul>
+<li><strong>模块路径</strong>（<code>module</code> 后面那行）就是本模块内包的导入路径前缀，比如模块里的 <code>util</code> 目录包导入路径是 <code>example.com/hello/util</code>。</li>
+<li>依赖写在 <code>go.mod</code> 的 <code>require</code> 里，精确版本与校验和写在 <code>go.sum</code> 里。</li>
+<li>下载的模块缓存在 <code>GOMODCACHE</code>（默认 <code>$GOPATH/pkg/mod</code>）里，<strong>不再需要把源码放进 <code>GOPATH/src</code></strong>，任何目录都能建项目。</li>
+<li><code>go env</code> 查看所有环境变量的有效值：</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">go env GOPATH GOMODCACHE GOPROXY GOOS GOARCH</code></pre></div>
+<p><code>GOOS</code> 和 <code>GOARCH</code> 是目标操作系统和处理器架构（<code>linux</code>/<code>windows</code>/<code>darwin</code>、<code>amd64</code>/<code>arm64</code>/<code>386</code> 等）。<code>GOROOT</code> 是 Go 的安装目录，一般不用手动设置。</p>
+<p>原书的 GOPATH 目录结构仍然有助于理解历史：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">GOPATH/
+  src/   源码，导入路径 = src 下的相对路径
+    gopl.io/ch1/helloworld/main.go
+    golang.org/x/net/html/...
+  bin/   编译出的可执行文件
+  pkg/   编译后的包目标文件与模块缓存</code></pre></div>
+<h3 id="10-7-2-下载包">10.7.2 下载包 <a class="anchor" href="#10-7-2-下载包" aria-label="锚点">#</a></h3>
+<p><strong>模块模式下</strong>，添加依赖最常用的命令是：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">go get github.com/go-sql-driver/mysql@latest   <span class="cmt"># 添加最新版本</span>
+go get github.com/go-sql-driver/mysql@v1.8.1   <span class="cmt"># 指定版本</span>
+go get github.com/foo/bar@none                  <span class="cmt"># 移除依赖</span>
+go mod tidy                                     <span class="cmt"># 整理依赖：补上缺的，删掉不用的</span></code></pre></div>
+<p><code>go get</code> 会解析版本、下载到模块缓存、更新 <code>go.mod</code> 和 <code>go.sum</code>；<code>go mod tidy</code> 根据代码里的 <code>import</code> 自动补齐直接和间接依赖并清理未使用的。很多项目（尤其<strong>安装命令行工具</strong>时）用：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">go install golang.org/x/tools/gopls@latest</code></pre></div>
+<p><code>go install pkg@version</code> 在模块感知模式下不需要改当前项目的 <code>go.mod</code>，直接下载、编译，把可执行文件装进 <code>$GOBIN</code> 或 <code>$GOPATH/bin</code>（记得把它加进 <code>PATH</code>）。</p>
+<p>原书的 <code>go get</code> 是“下载并安装到 GOPATH”的旧语义，现在 <code>go get</code> 只负责改依赖；如果照着老教程敲 <code>go get</code> 想装工具却提示不要这样做，就是这个原因。</p>
+<p>模块版本与代理：</p>
+<ul>
+<li>模块路径带主版本号后缀表示 v2 及以上：<code>example.com/lib/v2</code>；v0、v1 不带后缀。</li>
+<li><code>GOPROXY</code> 指定模块代理（默认 <code>https://proxy.golang.org,direct</code>，国内常配置 <code>https://goproxy.cn,direct</code>），下载更快更稳。</li>
+</ul>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>在模块里 <code>go get</code> 一个库（例如 <code>golang.org/x/net/html</code>），用 <code>go list -m all</code> 查看依赖树，再删掉对它的 import，跑 <code>go mod tidy</code> 看 <code>go.mod</code> 的变化。</p></div></div>
+<h3 id="10-7-3-构建包">10.7.3 构建包 <a class="anchor" href="#10-7-3-构建包" aria-label="锚点">#</a></h3>
+<p><code>go build</code> 编译命令行参数指定的包：</p>
+<ul>
+<li>如果是库包，只检查能否编译通过，不产生输出文件；</li>
+<li>如果是 <code>main</code> 包，在当前目录生成可执行程序，名字默认取导入路径的最后一段（或模块名最后一段）。</li>
+</ul>
+<p>每个目录只能有一个包，所以每个可执行程序要放在自己的目录里。通常放在 <code>cmd/</code> 子目录下，例如 <code>golang.org/x/tools/cmd/godoc</code>。</p>
+<p>包可以用导入路径指定，也可以用相对路径（必须以 <code>.</code> 或 <code>..</code> 开头）；不带参数就是当前目录的包：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">cd $GOPATH/src/gopl.io/ch1/helloworld
+go build                                   <span class="cmt"># 当前目录</span>
 
-$ cd $GOPATH &amp;&amp; go build ./src/gopl.io/ch1/helloworld</code></pre></div>
-<p>但不能这样（相对路径必须以 <code>.</code> 或 <code>..</code> 开头）：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ cd $GOPATH &amp;&amp; go build src/gopl.io/ch1/helloworld
-Error: cannot find package &quot;src/gopl.io/ch1/helloworld&quot;.</code></pre></div>
-<p>也可以直接给源文件列表，一般只用于小程序或临时实验。如果是 main 包，以第一个源文件的基础文件名作可执行程序名：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go build quoteargs.go
-$ ./quoteargs one &quot;two three&quot; four\ five
-[&quot;one&quot; &quot;two three&quot; &quot;four five&quot;]</code></pre></div>
-<p>对这种一次性程序，<code>go run</code> 把构建和运行合成一步：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go run quoteargs.go one &quot;two three&quot; four\ five
-[&quot;one&quot; &quot;two three&quot; &quot;four five&quot;]</code></pre></div>
-<p>（第一个参数列表里，第一个不以 <code>.go</code> 结尾的会作为程序参数。）</p>
-<p>默认情况下 <code>go build</code> 构建指定的包及其依赖，然后丢弃除最终可执行文件外的所有中间结果。项目增长到几十个包、上万行代码后，依赖分析和编译的消耗会变得可观。<code>go install</code> 与 <code>go build</code> 类似，但会<strong>保存</strong>每个包的编译成果到 <code>$GOPATH/pkg</code>，可执行程序存到 <code>$GOPATH/bin</code>（很多用户把后者加进 PATH）。两者都不会重新编译未变化的包。<code>go build -i</code> 会顺便安装目标依赖的包，方便后续编译。</p>
-<p>因为编译结果对应不同平台和架构，<code>go install</code> 会把结果装到 <code>GOOS</code> 和 <code>GOARCH</code> 对应的目录——比如 Mac 上 <code>golang.org/x/net/html</code> 会装到 <code>$GOPATH/pkg/darwin_amd64/golang.org/x/net/html.a</code>。</p>
-<p><strong>交叉构建</strong>也很简单：设置好目标平台的 <code>GOOS</code> 和 <code>GOARCH</code> 再构建：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+cd anywhere
+go build gopl.io/ch1/helloworld            <span class="cmt"># 用导入路径</span>
+
+cd $GOPATH
+go build ./src/gopl.io/ch1/helloworld      <span class="cmt"># 相对路径，必须带 ./</span>
+go build src/gopl.io/ch1/helloworld        <span class="cmt"># 错误：不能被当成导入路径</span></code></pre></div>
+<p>也可以直接给若干 <code>.go</code> 源文件，适合小实验：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"os"</span>
+)
+
+<span class="kw">func</span> main() {
+	fmt.Printf(<span class="str">"%q\n"</span>, os.Args[<span class="num">1</span>:])
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go build quoteargs.go
+$ ./quoteargs one "two three" four\ five
+["one" "two three" "four five"]</code></pre></div>
+<p>一次性的小实验用 <code>go run</code> 更直接（编译并运行，不留下文件，第一个不是 <code>.go</code> 结尾的参数作为程序参数）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go run quoteargs.go one "two three" four\ five
+["one" "two three" "four five"]</code></pre></div>
+<p><code>go install</code> 和 <code>go build</code> 类似，但会把编译结果<strong>保存</strong>下来：包的目标文件放进模块缓存/<code>$GOPATH/pkg</code>，可执行文件放进 <code>$GOBIN</code>/<code>$GOPATH/bin</code>。两者都会利用构建缓存，没有变化的包不会重新编译。</p>
+<h3 id="交叉编译与构建约束">交叉编译与构建约束 <a class="anchor" href="#交叉编译与构建约束" aria-label="锚点">#</a></h3>
+<p>设置 <code>GOOS</code>、<code>GOARCH</code> 就能为其他平台构建：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// cross 打印编译时的操作系统和 CPU 架构。</span>
+<span class="kw">func</span> main() {
 	fmt.Println(runtime.GOOS, runtime.GOARCH)
 }</code></pre></div>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go build gopl.io/ch10/cross &amp;&amp; ./cross
-darwin amd64
-$ GOARCH=386 go build gopl.io/ch10/cross &amp;&amp; ./cross
-darwin 386</code></pre></div>
-<p>有些包需要针对不同平台/处理器提供不同版本的源文件，处理底层可移植性或做特定优化。如果文件名含操作系统或处理器名字（如 <code>net_linux.go</code>、<code>asm_amd64.s</code>），构建工具只会在对应平台编译它。还可以用<strong>构建注释</strong>做更细的控制：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// +build linux darwin</span></code></pre></div>
-<p>放在包声明和包注释之前，告诉 <code>go build</code> 只在目标系统是 Linux 或 macOS 时编译该文件；而 <code>// +build ignore</code> 表示永远不编译。细节见 <code>go doc go/build</code> 的构建约束部分。</p>
-<h3 id="1074-包文档">10.7.4 包文档 <a class="anchor" href="#1074-包文档" aria-label="锚点">#</a></h3>
-<p>Go 的编码风格鼓励为每个包写好文档：每个导出成员和包声明前都应有说明其目的和用法的注释。</p>
-<p>文档注释一般是完整句子，第一行通常是摘要，以被注释者的名字开头，参数等标识符不需要额外标记。例如 <code>fmt.Fprintf</code>：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="cmt">// Fprintf formats according to a format specifier and writes to w.</span>
-<span class="cmt">// It returns the number of bytes written and any write error encountered.</span>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go build cross.go
+$ ./cross
+linux amd64
+$ GOOS=windows GOARCH=amd64 go build cross.go
+$ GOOS=darwin GOARCH=arm64 go build cross.go</code></pre></div>
+<p>有些代码只适用于特定平台，有两种机制：</p>
+<ol>
+<li><strong>文件名后缀</strong>：<code>net_linux.go</code>、<code>asm_amd64.s</code> 只在对应平台编译（<code>_windows.go</code>、<code>_darwin.go</code>、<code>_arm64.go</code> 等）。</li>
+<li><strong>构建约束注释</strong>：写在文件最上方（包声明之前），现代 Go 的语法是 <code>//go:build</code>：</li>
+</ol>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">//go:build linux || darwin</span></code></pre></div>
+<p>表示只在 Linux 或 macOS 上编译。<code>//go:build ignore</code> 表示不参与常规构建（常用于生成代码的脚本）。旧语法 <code>// +build linux darwin</code> 是空格表示“与”、逗号表示“或”，现在 <code>gofmt</code> 会自动帮忙转成新语法。更多内容看 <code>go help buildconstraint</code> 或 <code>go doc go/build</code>。</p>
+<h3 id="10-7-4-包文档">10.7.4 包文档 <a class="anchor" href="#10-7-4-包文档" aria-label="锚点">#</a></h3>
+<p>Go 鼓励给每个导出的包、函数、类型、常量写文档注释：</p>
+<ul>
+<li>注释是完整句子，第一句是摘要，<strong>以被注释的名字开头</strong>：</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Fprintf 根据格式说明符格式化并写入 w。</span>
+<span class="cmt">// 它返回写入的字节数和遇到的任何写入错误。</span>
 <span class="kw">func</span> Fprintf(w io.Writer, format <span class="typ">string</span>, a ...<span class="kw">interface</span>{}) (<span class="typ">int</span>, <span class="typ">error</span>)</code></pre></div>
-<p>紧跟包声明的注释就是整个包的文档，可以出现在任意源文件里；内容较长时通常放到单独的文件（常叫 <code>doc.go</code>），fmt 的包注释有 300 行之多。好文档不必面面俱到——简洁但不可忽略，而且要像代码一样维护。显而易见的功能可以不注释。</p>
-<p>两个工具能帮上忙。第一个是 <strong><code>go doc</code></strong>，打印指定实体的声明和文档注释，实体可以是包：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go doc time
-package time // import &quot;time&quot;
+<ul>
+<li>包注释紧接在 <code>package</code> 声明之前，介绍整个包，内容长就单独放到 <code>doc.go</code> 文件里。</li>
+<li>文档要简洁，也要像代码一样维护；所见即所得的功能不必写废话。</li>
+</ul>
+<p>查看文档用 <code>go doc</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go doc time
+package time // import "time"
 
 Package time provides functionality for measuring and displaying time.
-
-const Nanosecond Duration = 1 ...
-func After(d Duration) &lt;-chan Time
-func Sleep(d Duration)
-func Since(t Time) Duration
-func Now() Time
-type Duration int64
-...</code></pre></div>
-<p>也可以是某个成员或方法：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go doc time.Since
+...
+$ go doc time.Since
 func Since(t Time) Duration
 
     Since returns the time elapsed since t.
     It is shorthand for time.Now().Sub(t).
 
-$ go doc time.Duration.Seconds
-func (d Duration) Seconds() float64
-
-    Seconds returns the duration as a floating-point number of seconds.</code></pre></div>
-<p>它不要求输入完整的导入路径或正确的大小写，比如 <code>go doc json.decode</code> 会打印 <code>encoding/json</code> 包 <code>(*json.Decoder).Decode</code> 的文档。</p>
-<p>第二个工具叫 <strong><code>godoc</code></strong>，提供可交叉引用的 HTML 页面，信息更丰富；在线服务 <code>https://godoc.org</code> 收录了成千上万的开源包。也能在工作区里跑本地服务：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ godoc -http :8000</code></pre></div>
-<p>然后访问 <code>http://localhost:8000/pkg</code>。<code>-analysis=type</code> 和 <code>-analysis=pointer</code> 标志可以打开静态分析结果。</p>
-<h3 id="1075-内部包">10.7.5 内部包 <a class="anchor" href="#1075-内部包" aria-label="锚点">#</a></h3>
-<p>在 Go 程序中，包是最重要的封装机制：未导出的标识符只在同一个包内可访问，导出的则对全世界可见。</p>
-<p>有时我们需要一个"中间状态"——标识符只对少数信任的包可见，而不是对所有调用者。比如想把一个大包拆成多个小包，但不想完全暴露内部结构；或者想在子包间共享通用代码；或者试验一个还不稳定的新接口，暂时只给受限用户用。</p>
-<p>为此，Go 构建工具对导入路径中包含 <code>internal</code> 路径段的包做了特殊处理，这种包叫 <strong>internal 包</strong>：<strong>一个 internal 包只能被与 internal 目录有同一个父目录的包导入</strong>。例如 <code>net/http/internal/chunked</code> 只能被 <code>net/http/httputil</code> 或 <code>net/http</code> 导入，不能被 <code>net/url</code> 导入；但 <code>net/url</code> 可以导入 <code>net/http/httputil</code>。</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">net/http
+$ go doc json.decode       <span class="cmt"># 不用写完整路径，也不区分大小写</span>
+func (dec *Decoder) Decode(v interface{}) error
+...</code></pre></div>
+<p>在线文档在 <a href="https://pkg.go.dev/" target="_blank" rel="noopener">pkg.go.dev</a>（原书的 godoc.org 已重定向到这里）。本地也可以起一个文档服务器浏览整个工作区：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">go install golang.org/x/tools/cmd/godoc@latest
+godoc -http=:8000
+<span class="cmt"># 浏览器打开 http://localhost:8000/pkg</span></code></pre></div>
+<h3 id="10-7-5-内部包">10.7.5 内部包 <a class="anchor" href="#10-7-5-内部包" aria-label="锚点">#</a></h3>
+<p>包本身是封装单位：大写导出对全世界可见，小写只在包内可见。但有时需要一个<strong>中间级别</strong>——某组包之间共享，但不希望外部用户依赖它（比如准备把一个大包拆成子包，又不想暴露内部结构；或者接口还没稳定，只给受限用户）。</p>
+<p>Go 用<strong>路径里含 <code>internal</code> 的包</strong>实现这个需求：<strong>一个 <code>internal</code> 包只能被它的父目录下的包导入</strong>。</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">net/http
 net/http/internal/chunked
 net/http/httputil
 net/url</code></pre></div>
-<h3 id="1076-查询包">10.7.6 查询包 <a class="anchor" href="#1076-查询包" aria-label="锚点">#</a></h3>
-<p><code>go list</code> 查询可用包的信息。最简单的形式测试包是否在工作区并打印导入路径：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go list github.com/go-sql-driver/mysql
+<p><code>net/http/internal/chunked</code> 可以被 <code>net/http</code> 和 <code>net/http/httputil</code> 导入，因为它们的路径里都有一个父目录 <code>net/http</code>；但 <code>net/url</code> 不能导入它。（<code>net/url</code> 可以导入 <code>net/http/httputil</code>，这不违规。）</p>
+<h3 id="10-7-6-查询包">10.7.6 查询包 <a class="anchor" href="#10-7-6-查询包" aria-label="锚点">#</a></h3>
+<p><code>go list</code> 查询包的信息。最简单的形式打印导入路径：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go list github.com/go-sql-driver/mysql
 github.com/go-sql-driver/mysql</code></pre></div>
-<p>参数可以用 <code>...</code> 匹配任意导入路径。列出工作区所有包：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go list ...
-archive/tar
-archive/zip
-bufio
-bytes
-...many more...</code></pre></div>
-<p>某个子目录下的所有包：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go list gopl.io/ch3/...
-gopl.io/ch3/basename1
-gopl.io/ch3/basename2
-gopl.io/ch3/comma
-...</code></pre></div>
-<p>和某个主题相关的所有包：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go list ...xml...
-encoding/xml
-gopl.io/ch7/xmlselect</code></pre></div>
-<p><code>go list</code> 还能获取每个包的完整元信息，<code>-json</code> 用 JSON 格式输出：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go list -json hash
+<p><code>...</code> 通配符匹配任意路径：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go list std | wc -l        <span class="cmt"># 标准库包数量</span>
+$ go list gopl.io/ch3/...    <span class="cmt"># 某目录下所有包</span>
+$ go list ...xml...          <span class="cmt"># 名字里含 xml 的所有包</span></code></pre></div>
+<p><code>-json</code> 输出每个包的完整元信息（目录、导入路径、包名、文档、GoFiles、Imports、Deps 等），很适合给脚本或程序分析：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go list -json hash
 {
-    &quot;Dir&quot;: &quot;/home/gopher/go/src/hash&quot;,
-    &quot;ImportPath&quot;: &quot;hash&quot;,
-    &quot;Name&quot;: &quot;hash&quot;,
-    &quot;Doc&quot;: &quot;Package hash provides interfaces for hash functions.&quot;,
-    &quot;Target&quot;: &quot;/home/gopher/go/pkg/darwin_amd64/hash.a&quot;,
-    &quot;Goroot&quot;: true,
-    &quot;Standard&quot;: true,
-    &quot;GoFiles&quot;: [&quot;hash.go&quot;],
-    &quot;Imports&quot;: [&quot;io&quot;],
-    &quot;Deps&quot;: [&quot;errors&quot;, &quot;io&quot;, &quot;runtime&quot;, &quot;sync&quot;, &quot;sync/atomic&quot;, &quot;unsafe&quot;]
+	"Dir": "/home/gopher/go/src/hash",
+	"ImportPath": "hash",
+	"Name": "hash",
+	"Doc": "Package hash provides interfaces for hash functions.",
+	...
+	"Imports": ["io"],
+	"Deps": ["errors", "io", "runtime", "sync", "sync/atomic", "unsafe"]
 }</code></pre></div>
-<p><code>-f</code> 允许用 <code>text/template</code>（第 4.6 节）的模板语言定义输出格式。下面的命令打印 strconv 依赖的包，用 <code>join</code> 函数连成一行、空格分隔：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go list -f &#x27;{{join .Deps &quot; &quot;}}&#x27; strconv
-errors math runtime unicode/utf8 unsafe</code></pre></div>
-<p>（Windows 命令行下引号会被转义，可改用 <code>go list -f "{{join .Deps \" \"}}" strconv</code>。）</p>
-<p>打印 compress 子目录下所有包的导入包列表：</p>
-<div class="code-block"><div class="code-head"><span class="lang">文本</span><button class="copy" type="button">复制</button></div><pre><code class="language-text">$ go list -f &#x27;{{.ImportPath}} -&gt; {{join .Imports &quot; &quot;}}&#x27; compress/...
+<p><code>-f</code> 用 <code>text/template</code> 模板自定义输出：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go list -f '{{join .Deps " "}}' strconv
+errors math runtime unicode/utf8 unsafe
+
+$ go list -f '{{.ImportPath}} -&gt; {{join .Imports " "}}' compress/...
 compress/bzip2 -&gt; bufio io sort
+compress/flate -&gt; bufio fmt io math sort strconv
 compress/gzip -&gt; bufio compress/flate errors fmt hash hash/crc32 io time
-compress/zlib -&gt; bufio compress/flate errors fmt hash hash/adler32 io</code></pre></div>
-<p><code>go list</code> 对一次性交互查询或自动化构建/测试脚本都很有用，第 11.2.4 节还会用到。更多细节见 <code>go help list</code>。</p>
-<p>这一章讲完了 Go 工具中除测试命令外的所有重要子命令。下一章看怎么用 <code>go test</code> 运行 Go 程序里的测试代码。</p>
-<blockquote><p>练习 10.4：创建一个工具，根据命令行参数，报告工作区中依赖指定包的其他包集合。提示：需要运行两次 <code>go list</code>——一次针对初始包，一次针对所有包；可以用 <code>encoding/json</code>（第 4.5 节）分析输出的 JSON 信息。</p></blockquote></article>
-    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="ch09.html"><span>← 上一页</span><strong>第 9 章 基于共享变量的并发</strong></a><a class="pager-next" href="ch11.html"><span>下一页 →</span><strong>第 11 章 测试</strong></a></div></nav>
+...</code></pre></div>
+<p>（Windows 的 PowerShell/CMD 引号转义不同，可能需要改成 <code>go list -f "{{join .Deps \" \"}}" strconv</code>。）</p>
+<p><code>go help list</code> 有完整字段说明。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>写一个工具：用 <code>go list -json</code> 查询若干包（一次查它们本身，一次查它们的 <code>Deps</code>），报告这些包共同依赖的其他包有哪些（提示：用 <code>encoding/json</code> 解析输出）。</p></div></div>
+<h2 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="锚点">#</a></h2>
+<ul>
+<li>包提供<strong>命名空间、封装和一致性约束</strong>；导入显式声明、无循环依赖、目标文件记录依赖信息，是 Go 编译快的原因。</li>
+<li><strong>导入路径</strong>全局唯一，通常以组织域名开头；<strong>包名</strong>默认是路径最后一段（<code>main</code>、<code>_test</code> 外部测试包、带版本后缀的包是例外）。</li>
+<li>导入可以分组、重命名；<strong>匿名导入 <code>_ "pkg"</code></strong> 只为了执行 <code>init</code> 注册副作用（<code>image/png</code>、数据库驱动）。</li>
+<li>包名短而清晰、一般用单数；成员命名不要重复包名里的信息。</li>
+<li>现代 Go 用 <strong><code>go.mod</code> 模块</strong>管理依赖：<code>go mod init</code>、<code>go get pkg@version</code>、<code>go mod tidy</code>、<code>go install tool@latest</code>；GOPATH 是旧时代的工作区概念。</li>
+<li><code>go build</code> 编译、<code>go run</code> 编译并运行、<code>go install</code> 保存构建结果；用 <code>GOOS</code>/<code>GOARCH</code> 交叉编译；平台相关代码用文件名后缀或 <code>//go:build</code> 约束。</li>
+<li>文档注释以被注释者名字开头；<code>go doc</code> 和 pkg.go.dev 查看文档；<code>internal</code> 包限制可见范围；<code>go list</code> 查询包元数据。</li>
+</ul>
+<p>下一章讲<strong>测试</strong>：<code>go test</code>、测试函数、表驱动测试、覆盖率、基准测试、性能剖析和示例函数。</p>
+    </article>
+    <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch09.html"><span>← 上一页</span><strong>第 9 章 基于共享变量的并发</strong></a><a class="pager-next" href="ch11.html"><span>下一页 →</span><strong>第 11 章 测试</strong></a></div></nav>
     <footer class="footer">
-      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
-      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+      <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
+      <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
     </footer>
   </main>
-  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#101-包简介">10.1 包简介</a><a class="toc-l2" href="#102-导入路径">10.2 导入路径</a><a class="toc-l2" href="#103-包声明">10.3 包声明</a><a class="toc-l2" href="#104-导入声明">10.4 导入声明</a><a class="toc-l2" href="#105-包的匿名导入">10.5 包的匿名导入</a><a class="toc-l3" href="#例子图像格式转换">例子：图像格式转换</a><a class="toc-l3" href="#背后的注册机制">背后的注册机制</a><a class="toc-l2" href="#106-包和命名">10.6 包和命名</a><a class="toc-l2" href="#107-工具">10.7 工具</a><a class="toc-l3" href="#1071-工作区结构">10.7.1 工作区结构</a><a class="toc-l3" href="#1072-下载包">10.7.2 下载包</a><a class="toc-l3" href="#1073-构建包">10.7.3 构建包</a><a class="toc-l3" href="#1074-包文档">10.7.4 包文档</a><a class="toc-l3" href="#1075-内部包">10.7.5 内部包</a><a class="toc-l3" href="#1076-查询包">10.7.6 查询包</a></aside>
+<aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
+<a class="toc-l2" href="#10-1-包简介">10.1 包简介</a>
+<a class="toc-l2" href="#10-2-导入路径">10.2 导入路径</a>
+<a class="toc-l2" href="#10-3-包声明">10.3 包声明</a>
+<a class="toc-l2" href="#10-4-导入声明">10.4 导入声明</a>
+<a class="toc-l3" href="#重命名导入">重命名导入</a>
+<a class="toc-l2" href="#10-5-包的匿名导入">10.5 包的匿名导入</a>
+<a class="toc-l2" href="#10-6-包和命名">10.6 包和命名</a>
+<a class="toc-l2" href="#10-7-工具">10.7 工具</a>
+<a class="toc-l3" href="#10-7-1-工作区与模块">10.7.1 工作区与模块</a>
+<a class="toc-l3" href="#10-7-2-下载包">10.7.2 下载包</a>
+<a class="toc-l3" href="#10-7-3-构建包">10.7.3 构建包</a>
+<a class="toc-l3" href="#交叉编译与构建约束">交叉编译与构建约束</a>
+<a class="toc-l3" href="#10-7-4-包文档">10.7.4 包文档</a>
+<a class="toc-l3" href="#10-7-5-内部包">10.7.5 内部包</a>
+<a class="toc-l3" href="#10-7-6-查询包">10.7.6 查询包</a>
+<a class="toc-l2" href="#本章收束">本章收束</a>
+</aside>
 </div>
+<button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>

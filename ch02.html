@@ -3,83 +3,218 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content=" 第 2 章 程序结构 这一章把“程序由什么组成”讲清楚：名字、声明、变量、赋值、类型、包和作用域。语法细节很多，但核心只有一句话：Go 用很少的构造，把代码组织成清晰的块。 2.1 命名 # 规则 # 名字必须以 Unicode 字母或下划线开头，后面可以跟字母、数字、下划线。大小写敏感： hea">
-<title>第 2 章 程序结构 · Go 语言圣经 通俗版</title>
+<meta name="description" content="第 2 章 程序结构：命名、声明、变量、赋值、类型、包与作用域——把 Go 程序的基本零件讲清楚，重点辨析元组赋值、简短声明、指针、零值、逃逸与变量遮蔽。">
+<title>第 2 章 程序结构 · Go 语言圣经 · 通俗版</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
-  <div class="search-box">
-    <input id="searchInput" type="search" placeholder="搜索章 / 节…" autocomplete="off">
+  <div class="search-box" role="search">
+    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
     <div id="searchResults" class="search-results"></div>
   </div>
-  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换主题">深色</button>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
+<div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
 <div class="layout">
-  <aside id="sidebar" class="sidebar"><div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div><div class="side-group">开始</div><a class="side-link" href="front.html">序与前言</a><div class="side-group">正文</div><a class="side-link" href="ch01.html">第 1 章 入门</a><a class="side-link active" href="ch02.html">第 2 章 程序结构</a><div class="side-subs"><a href="#21-命名">2.1 命名</a><a href="#22-声明">2.2 声明</a><a href="#23-变量">2.3 变量</a><a href="#24-赋值">2.4 赋值</a><a href="#25-类型">2.5 类型</a><a href="#26-包和文件">2.6 包和文件</a><a href="#27-作用域">2.7 作用域</a></div><a class="side-link" href="ch03.html">第 3 章 基础数据类型</a><a class="side-link" href="ch04.html">第 4 章 复合数据类型</a><a class="side-link" href="ch05.html">第 5 章 函数</a><a class="side-link" href="ch06.html">第 6 章 方法</a><a class="side-link" href="ch07.html">第 7 章 接口</a><a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a><a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a><a class="side-link" href="ch10.html">第 10 章 包和工具</a><a class="side-link" href="ch11.html">第 11 章 测试</a><a class="side-link" href="ch12.html">第 12 章 反射</a><a class="side-link" href="ch13.html">第 13 章 底层编程</a><a class="side-link" href="appendix.html">附录</a><div class="side-group">补充</div><div class="side-foot"><a href="index.html">← 返回首页</a></div></aside>
-  <main class="main">
-    <article class="article"><h1 id="第-2-章-程序结构">第 2 章 程序结构</h1>
-<blockquote><p>这一章把“程序由什么组成”讲清楚：名字、声明、变量、赋值、类型、包和作用域。语法细节很多，但核心只有一句话：Go 用很少的构造，把代码组织成清晰的块。</p></blockquote>
-<h2 id="21-命名">2.1 命名 <a class="anchor" href="#21-命名" aria-label="锚点">#</a></h2>
-<h3 id="规则">规则 <a class="anchor" href="#规则" aria-label="锚点">#</a></h3>
-<p>名字必须以 Unicode 字母或下划线开头，后面可以跟字母、数字、下划线。大小写敏感：<code>heapSort</code> 和 <code>Heapsort</code> 是两个名字。</p>
-<p>有 25 个关键字不能用作名字：<code>break</code>、<code>default</code>、<code>func</code>、<code>interface</code>、<code>select</code>、<code>case</code>、<code>defer</code>、<code>go</code>、<code>map</code>、<code>struct</code>、<code>chan</code>、<code>else</code>、<code>goto</code>、<code>package</code>、<code>switch</code>、<code>const</code>、<code>fallthrough</code>、<code>if</code>、<code>range</code>、<code>type</code>、<code>continue</code>、<code>for</code>、<code>import</code>、<code>return</code>、<code>var</code>。</p>
-<p>还有一批预定义名字，如 <code>int</code>、<code>true</code>、<code>nil</code>、<code>make</code>、<code>len</code>、<code>append</code>、<code>panic</code>。它们不是关键字，理论上可以重新定义，但通常不要这么做。</p>
-<h3 id="可见性">可见性 <a class="anchor" href="#可见性" aria-label="锚点">#</a></h3>
-<ul><li>函数内部定义的名字只在函数内有效。</li><li>函数外部（包级）定义的名字，同一个包的所有文件都能用。</li><li><strong>包级名字首字母大写 = 导出</strong>，其他包可以访问；小写则只在包内可见。</li><li>包名一般用小写。</li></ul>
-<h3 id="风格">风格 <a class="anchor" href="#风格" aria-label="锚点">#</a></h3>
-<p>Go 推荐短名字，尤其是局部变量：<code>i</code>、<code>err</code>、<code>f</code> 很常见。作用域越大、寿命越长，名字越应该有意义。多单词名字用驼峰式：<code>QuoteRuneToASCII</code>、<code>parseRequestLine</code>，而不是下划线。缩写词保持一贯大小写：<code>HTMLEscape</code>、<code>escapeHTML</code>，不写 <code>escapeHtml</code>。</p>
-<h2 id="22-声明">2.2 声明 <a class="anchor" href="#22-声明" aria-label="锚点">#</a></h2>
-<h3 id="四种声明">四种声明 <a class="anchor" href="#四种声明" aria-label="锚点">#</a></h3>
-<ul><li><code>var</code>：变量</li><li><code>const</code>：常量</li><li><code>type</code>：类型</li><li><code>func</code>：函数</li></ul>
-<p>一个源文件总是：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">package</span> 包名
+<aside id="sidebar" class="sidebar" aria-label="站点目录">
+<div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
+<div class="side-group">开始</div><div class="side-list">
+<a class="side-link" href="front.html">前言与译者序</a>
+</div>
+<div class="side-group">正文</div><div class="side-list">
+<a class="side-link" href="ch01.html">第 1 章 入门</a>
+<a class="side-link active" href="ch02.html">第 2 章 程序结构</a>
+<div class="side-subs">
+<a href="#2-1-命名">2.1 命名</a>
+<a href="#2-2-声明">2.2 声明</a>
+<a href="#2-3-变量">2.3 变量</a>
+<a href="#2-4-赋值">2.4 赋值</a>
+<a href="#2-5-类型">2.5 类型</a>
+<a href="#2-6-包和文件">2.6 包和文件</a>
+<a href="#2-7-作用域">2.7 作用域</a>
+<a href="#本章收束">本章收束</a>
+</div>
+<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html">第 5 章 函数</a>
+<a class="side-link" href="ch06.html">第 6 章 方法</a>
+<a class="side-link" href="ch07.html">第 7 章 接口</a>
+<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html">第 11 章 测试</a>
+<a class="side-link" href="ch12.html">第 12 章 反射</a>
+<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+</div>
+<div class="side-group">附录</div><div class="side-list">
+<a class="side-link" href="appendix.html">附录</a>
+</div>
+<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+</aside>
+  <main class="main" id="content">
+    <article class="article">
+<h1 id="第-2-章-程序结构">第 2 章 程序结构</h1>
+<blockquote><p>上一章我们看了十来个完整的程序，这一章把这些程序拆开，看看里面的“零件”：名字怎么起、变量怎么声明、值怎么赋、类型是什么、包怎么组织、作用域怎么起作用。零件不多，但每个都有需要说清楚的细节——尤其是元组赋值、短变量声明和变量遮蔽，初学者最容易在这里踩坑。</p></blockquote>
+<h2 id="2-1-命名">2.1 命名 <a class="anchor" href="#2-1-命名" aria-label="锚点">#</a></h2>
+<p>Go 里所有的名字——变量名、常量名、函数名、类型名、语句标号、包名——都遵循同一条简单规则：</p>
+<ul>
+<li>第一个字符必须是 <strong>Unicode 字母</strong>或<strong>下划线</strong> <code>_</code>；</li>
+<li>后面可以跟任意数量的 Unicode 字母、数字或下划线；</li>
+<li><strong>大小写敏感</strong>：<code>heapSort</code> 和 <code>Heapsort</code> 是两个不同的名字。</li>
+</ul>
+<h3 id="关键字与预定义名字">关键字与预定义名字 <a class="anchor" href="#关键字与预定义名字" aria-label="锚点">#</a></h3>
+<p>有 25 个<strong>关键字</strong>不能用来当名字，它们只能用在固定的语法位置：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">break</span>      <span class="kw">default</span>      <span class="kw">func</span>     <span class="kw">interface</span>  <span class="kw">select</span>
+<span class="kw">case</span>       <span class="kw">defer</span>        <span class="kw">go</span>       <span class="kw">map</span>        <span class="kw">struct</span>
+<span class="kw">chan</span>       <span class="kw">else</span>         <span class="kw">goto</span>     <span class="kw">package</span>    <span class="kw">switch</span>
+<span class="kw">const</span>      <span class="kw">fallthrough</span>  <span class="kw">if</span>       <span class="kw">range</span>      <span class="kw">type</span>
+<span class="kw">continue</span>   <span class="kw">for</span>          <span class="kw">import</span>   <span class="kw">return</span>     <span class="kw">var</span></code></pre></div>
+<p>还有一批<strong>预定义名字</strong>，比如常量 <code>true</code>、<code>false</code>、<code>iota</code>、<code>nil</code>，类型 <code>int</code>、<code>string</code>、<code>error</code> 等，以及函数 <code>make</code>、<code>len</code>、<code>append</code>、<code>new</code>、<code>panic</code> 等。它们不是关键字，<strong>理论上可以重新定义</strong>（比如把一个局部变量叫 <code>new</code>），但除非有特别理由，不要这么做，否则读代码的人会懵。</p>
+<h3 id="可见性-首字母大小写">可见性：首字母大小写 <a class="anchor" href="#可见性-首字母大小写" aria-label="锚点">#</a></h3>
+<ul>
+<li>在<strong>函数内部</strong>定义的名字，只在函数内部有效。</li>
+<li>在<strong>函数外部</strong>（包级别）定义的名字，同一个包的所有文件都能访问。</li>
+<li><strong>首字母大写 = 导出</strong>：其他包可以通过 <code>包名.名字</code> 访问；首字母小写则只在包内可见。中文等非拉丁字符在 Go 里被视为小写，所以用中文起名不会被导出。</li>
+<li>包名本身习惯上总是小写。</li>
+</ul>
+<h3 id="命名风格">命名风格 <a class="anchor" href="#命名风格" aria-label="锚点">#</a></h3>
+<p>Go 的风格是<strong>名字尽量短</strong>，尤其是局部变量：<code>i</code>、<code>j</code>、<code>err</code>、<code>f</code> 随处可见。判断标准是：作用域越小、活得越短，名字就可以越短；作用域越大、生命周期越长，名字才越需要说清楚。</p>
+<ul>
+<li>多单词名字用<strong>驼峰式</strong>：<code>QuoteRuneToASCII</code>、<code>parseRequestLine</code>，不要用下划线 <code>parse_request_line</code>。</li>
+<li>缩略词大小写保持一致：<code>HTMLEscape</code>、<code>escapeHTML</code> 都行，<code>escapeHtml</code> 不地道。<code>htmlEscape</code> 也常见。</li>
+<li>循环下标用 <code>i</code>，错误用 <code>err</code>，读文件得到 <code>f</code>——这些短名字在 Go 社区是通用约定，看到就知道是什么。</li>
+</ul>
+<h2 id="2-2-声明">2.2 声明 <a class="anchor" href="#2-2-声明" aria-label="锚点">#</a></h2>
+<p>Go 程序里只有四种声明语句，对应四类程序实体：</p>
+<div class="table-wrap"><table><thead><tr><th>关键字</th><th>声明的东西</th><th>主要在哪一节讲</th></tr></thead><tbody><tr><td><code>var</code></td><td>变量</td><td>本章 2.3 节</td></tr><tr><td><code>const</code></td><td>常量</td><td>第 3.6 节</td></tr><tr><td><code>type</code></td><td>类型</td><td>本章 2.5 节</td></tr><tr><td><code>func</code></td><td>函数</td><td>第 5 章</td></tr></tbody></table></div>
+<p>一个 <code>.go</code> 源文件的结构固定是这样的：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> 包名
 
-<span class="kw">import</span> <span class="str">&quot;依赖包&quot;</span>
+<span class="kw">import</span> <span class="str">"依赖的包"</span>
 
-<span class="cmt">// 包级声明：变量、常量、类型、函数</span></code></pre></div>
-<p>包级声明的顺序无所谓；函数内部的声明必须先声明再使用。</p>
+<span class="cmt">// 包级别的声明：变量、常量、类型、函数</span></code></pre></div>
+<p><strong>包级别声明的顺序无所谓</strong>，先写函数还是先写变量都可以；但<strong>函数内部必须先声明再使用</strong>。这是初学者从包级代码切到函数体内时最容易忽略的差别。</p>
+<p>来看一个完整的例子，它把华氏温度换算成摄氏温度：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Boiling 打印水的沸点。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> <span class="str">"fmt"</span>
+
+<span class="kw">const</span> boilingF = <span class="num">212.0</span>
+
+<span class="kw">func</span> main() {
+	<span class="kw">var</span> f = boilingF
+	<span class="kw">var</span> c = (f - <span class="num">32</span>) * <span class="num">5</span> / <span class="num">9</span>
+	fmt.Printf(<span class="str">"boiling point = %g°F or %g°C\n"</span>, f, c)
+	<span class="cmt">// 输出：boiling point = 212°F or 100°C</span>
+}</code></pre></div>
+<p><code>boilingF</code> 是包级常量，<code>f</code> 和 <code>c</code> 是在 <code>main</code> 内部声明的局部变量。包级名字在整个包的所有文件里都能用，局部名字只在这个函数、这个块里能用。</p>
 <h3 id="函数声明">函数声明 <a class="anchor" href="#函数声明" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> fToC(f <span class="typ">float64</span>) <span class="typ">float64</span> {
+<p>函数声明由五部分组成：<code>func</code> 关键字、函数名、参数列表、可选的返回值列表、函数体：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> fToC(f <span class="typ">float64</span>) <span class="typ">float64</span> {
 	<span class="kw">return</span> (f - <span class="num">32</span>) * <span class="num">5</span> / <span class="num">9</span>
 }</code></pre></div>
-<p>函数由名字、参数列表、可选返回值和函数体组成。执行到 <code>return</code> 或函数体末尾时返回调用者。把重复计算封装成函数，是组织程序的第一层手段。</p>
-<h2 id="23-变量">2.3 变量 <a class="anchor" href="#23-变量" aria-label="锚点">#</a></h2>
-<h3 id="var-声明">var 声明 <a class="anchor" href="#var-声明" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> 名字 类型 = 表达式</code></pre></div>
-<p>类型和表达式可以省略其一：</p>
-<ul><li>省略类型：由初始化表达式推断。</li><li>省略表达式：使用零值。</li></ul>
-<p>零值规则：</p>
-<ul><li>数值：<code>0</code></li><li>布尔：<code>false</code></li><li>字符串：<code>&quot;&quot;</code></li><li>指针、slice、map、chan、函数、接口：<code>nil</code></li><li>数组、结构体：每个元素/字段都是对应类型的零值</li></ul>
-<p>Go 没有“未初始化变量”。这不是小事：它让每个变量从诞生起就有确定含义。好的类型设计甚至会让零值本身就有用，比如 <code>bytes.Buffer</code> 的零值可以直接用。</p>
-<h3 id="多变量声明">多变量声明 <a class="anchor" href="#多变量声明" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> i, j, k <span class="typ">int</span>
-<span class="kw">var</span> b, f, s = true, <span class="num">2.3</span>, <span class="str">&quot;four&quot;</span>
-<span class="kw">var</span> f, err = os.Open(name)</code></pre></div>
-<h3 id="231-简短变量声明">2.3.1 简短变量声明 <a class="anchor" href="#231-简短变量声明" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">i := <span class="num">100</span>
-i, j := <span class="num">0</span>, <span class="num">1</span>
-f, err := os.Open(name)</code></pre></div>
-<p><code>:=</code> 是声明，<code>=</code> 是赋值。简短声明只能在函数内部使用。</p>
-<p>一个重要细节：<code>:=</code> 左边<strong>至少要有一个新变量</strong>。如果某些变量已经在同一个词法域声明过，那么它们只是被重新赋值：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">in, err := os.Open(infile)
-out, err := os.Create(outfile) <span class="cmt">// err 复用，out 是新变量</span></code></pre></div>
-<p>但下一个语句不行：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">f, err := os.Open(infile)
-f, err := os.Create(outfile) <span class="cmt">// 编译错误：没有新变量</span></code></pre></div>
-<p>如果变量在外层词法域声明，<code>:=</code> 会在当前层创建一个<strong>新的、遮蔽外层</strong>的变量。</p>
-<h3 id="232-指针">2.3.2 指针 <a class="anchor" href="#232-指针" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">x := <span class="num">1</span>
-p := &amp;x        <span class="cmt">// *int，指向 x</span>
-fmt.Println(*p) <span class="cmt">// 1</span>
-*p = <span class="num">2</span>          <span class="cmt">// 等价于 x = 2</span></code></pre></div>
-<ul><li><code>&amp;x</code> 取地址。</li><li><code>*p</code> 读取/写入指针指向的变量。</li><li>指针零值是 <code>nil</code>。</li><li>指针可以比较：都指向同一变量或都是 <code>nil</code> 时相等。</li><li>返回局部变量的地址是安全的，只要指针还被引用，变量就还活着。</li><li>Go 指针不能做算术运算。</li></ul>
-<p>指针会创建别名。<code>*p</code> 和 <code>x</code> 是同一个变量的两个名字，这让修改变得方便，也让追踪“谁改了它”变难。</p>
-<p><code>flag</code> 包正是指针的典型应用：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> n = flag.Bool(<span class="str">&quot;n&quot;</span>, false, <span class="str">&quot;omit trailing newline&quot;</span>)
-<span class="kw">var</span> sep = flag.String(<span class="str">&quot;s&quot;</span>, <span class="str">&quot; &quot;</span>, <span class="str">&quot;separator&quot;</span>)
+<p><code>main</code> 调用它两次，分别传入不同的常量：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	<span class="kw">const</span> freezingF, boilingF = <span class="num">32.0</span>, <span class="num">212.0</span>
+	fmt.Printf(<span class="str">"%g°F = %g°C\n"</span>, freezingF, fToC(freezingF)) <span class="cmt">// 32°F = 0°C</span>
+	fmt.Printf(<span class="str">"%g°F = %g°C\n"</span>, boilingF, fToC(boilingF))   <span class="cmt">// 212°F = 100°C</span>
+}</code></pre></div>
+<p>把一段重复使用的计算写进函数，是组织程序的第一层手段：定义一次，到处调用。执行到 <code>return</code> 语句，或者执行到函数体末尾，函数就把控制权交还给调用者。第 5 章会详细讲函数。</p>
+<h2 id="2-3-变量">2.3 变量 <a class="anchor" href="#2-3-变量" aria-label="锚点">#</a></h2>
+<p><code>var</code> 声明创建一个变量，给它一个名字、一个类型和一个初始值。完整语法是：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> 变量名字 类型 = 表达式</code></pre></div>
+<p>其中“类型”和“= 表达式”<strong>可以省略其中一个</strong>：</p>
+<ul>
+<li>省略类型：类型由初始表达式自动推断。<code>var f = boilingF</code> 里的 <code>f</code> 是 <code>float64</code>。</li>
+<li>省略表达式：变量被初始化为该类型的<strong>零值</strong>。</li>
+</ul>
+<h3 id="零值">零值 <a class="anchor" href="#零值" aria-label="锚点">#</a></h3>
+<p>Go 中每个类型都有零值，声明变量时如果没给初始值，就自动填零值：</p>
+<div class="table-wrap"><table><thead><tr><th>类型</th><th>零值</th></tr></thead><tbody><tr><td>数值类型（<code>int</code>、<code>float64</code> 等）</td><td><code>0</code></td></tr><tr><td>布尔类型</td><td><code>false</code></td></tr><tr><td>字符串</td><td><code>""</code>（空字符串）</td></tr><tr><td>指针、slice、map、chan、函数、接口</td><td><code>nil</code></td></tr><tr><td>数组、结构体</td><td>每个元素/字段都是对应类型的零值</td></tr></tbody></table></div>
+<div class="callout callout-key"><div class="callout-title">没有“未初始化的变量”</div><div class="callout-body"><p>零值机制保证每个变量从诞生起就有一个确定、可用的值，不存在“未定义行为”。<code>var s string</code> 之后直接 <code>fmt.Println(s)</code> 会打印空行，而不是报错或乱码。好的类型设计甚至会让零值<strong>本身就有用</strong>：<code>bytes.Buffer</code> 的零值可以直接当空缓冲区写入，无需构造函数——第 4、6 章会看到更多“零值可用”的例子。</p></div></div>
+<h3 id="一次声明多个变量">一次声明多个变量 <a class="anchor" href="#一次声明多个变量" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> i, j, k <span class="typ">int</span>                 <span class="cmt">// int, int, int</span>
+<span class="kw">var</span> b, f, s = <span class="lit">true</span>, <span class="num">2.3</span>, <span class="str">"four"</span> <span class="cmt">// bool, float64, string（类型各不相同）</span>
+<span class="kw">var</span> f, err = os.Open(name)      <span class="cmt">// 用函数的多返回值初始化</span></code></pre></div>
+<p>最后一行很常见：<code>os.Open</code> 返回两个值，左边正好两个变量接住。包级变量在 <code>main</code> 函数执行之前完成初始化；局部变量在执行到声明语句时初始化。</p>
+<h3 id="2-3-1-简短变量声明">2.3.1 简短变量声明 <a class="anchor" href="#2-3-1-简短变量声明" aria-label="锚点">#</a></h3>
+<p>在函数内部，最常用的声明方式是<strong>简短变量声明</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">anim := gif.GIF{LoopCount: nframes}
+freq := rand.Float64() * <span class="num">3.0</span>
+t := <span class="num">0.0</span>
+i, j := <span class="num">0</span>, <span class="num">1</span></code></pre></div>
+<p><code>名字 := 表达式</code> 声明变量，类型由右边的表达式自动推断。它比 <code>var</code> 简洁，因此大部分的局部变量都用它声明；<code>var</code> 多用于需要<strong>显式指定类型</strong>（比如 <code>var boiling float64 = 100</code>），或者只想要零值、稍后再赋值的场合（<code>var names []string</code>、<code>var err error</code>、<code>var p Point</code>）。</p>
+<p>请牢记：<strong><code>:=</code> 是声明，<code>=</code> 是赋值</strong>。不要把它们和元组赋值（2.4.1 节）搞混：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">i, j = j, i   <span class="cmt">// 赋值：交换 i 和 j 的值，没有声明任何新变量</span></code></pre></div>
+<p>用 <code>:=</code> 接收函数返回值也很常见：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">f, err := os.Open(name)
+<span class="kw">if</span> err != <span class="lit">nil</span> {
+	<span class="kw">return</span> err
+}
+<span class="cmt">// 使用 f ...</span>
+f.Close()</code></pre></div>
+<h4 id="关键规则-至少有一个新变量">关键规则：至少有一个新变量 <a class="anchor" href="#关键规则-至少有一个新变量" aria-label="锚点">#</a></h4>
+<p><code>:=</code> 左边的变量不一定全是新声明的。如果某个变量<strong>在同一个词法域里已经声明过</strong>，那么这一行对它就只是普通赋值。例如：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">in, err := os.Open(infile)   <span class="cmt">// 声明 in、err</span>
+<span class="cmt">// ...</span>
+out, err := os.Create(outfile) <span class="cmt">// 声明 out；err 只是被重新赋值</span></code></pre></div>
+<p>第二行的 <code>err</code> 早就存在，但 <code>out</code> 是新变量，所以合法。如果没有任何新变量，就编译不过：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">f, err := os.Open(infile)
+<span class="cmt">// ...</span>
+f, err := os.Create(outfile) <span class="cmt">// 编译错误：no new variables on left side of :=</span></code></pre></div>
+<p>正确做法是第二行改成普通赋值：<code>f, err = os.Create(outfile)</code>。</p>
+<div class="callout callout-warn"><div class="callout-title">遮蔽的苗头</div><div class="callout-body"><p><code>:=</code> 只在<strong>同一个词法域</strong>里才可能复用已有变量。如果变量是在外层词法域声明的，<code>:=</code> 会在当前层声明一个同名的<strong>新变量</strong>，把外层那个“遮住”。这既是语法规则，也是 2.7 节“变量遮蔽”陷阱的根源。</p></div></div>
+<h3 id="2-3-2-指针">2.3.2 指针 <a class="anchor" href="#2-3-2-指针" aria-label="锚点">#</a></h3>
+<p>普通变量用名字访问；<strong>指针</strong>存的是另一个变量的内存地址。两个操作符：</p>
+<ul>
+<li><code>&amp;x</code>：取变量 <code>x</code> 的地址，结果是一个 <code>*int</code> 类型的指针（“指向 int 的指针”）；</li>
+<li><code>*p</code>：访问 <code>p</code> 所指向的变量本身，可以读也可以写。</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">x := <span class="num">1</span>
+p := &amp;x          <span class="cmt">// p 的类型是 *int，指向 x</span>
+fmt.Println(*p)  <span class="cmt">// 1</span>
+*p = <span class="num">2</span>           <span class="cmt">// 等价于 x = 2</span>
+fmt.Println(x)   <span class="cmt">// 2</span></code></pre></div>
+<p>要点：</p>
+<ul>
+<li><strong>任何类型的指针零值都是 <code>nil</code></strong>。<code>p != nil</code> 表示 <code>p</code> 指向某个有效变量；<code>p == nil</code> 表示没指向任何东西。</li>
+<li><strong>指针可以比较</strong>：只有当两个指针指向同一个变量，或者都为 <code>nil</code> 时，<code>==</code> 才为真。<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x, y <span class="typ">int</span>
+fmt.Println(&amp;x == &amp;x, &amp;x == &amp;y, &amp;x == <span class="lit">nil</span>) <span class="cmt">// true false false</span></code></pre></div></li>
+<li><strong>返回局部变量的地址是安全的</strong>。这在 C 里是悬空指针，在 Go 里没问题：只要指针 <code>p</code> 还在引用那个变量，变量就一直活着，编译器会在必要时把它分配到堆上：<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> p = f()
+<span class="kw">func</span> f() *<span class="typ">int</span> {
+    v := <span class="num">1</span>
+    <span class="kw">return</span> &amp;v
+}
+fmt.Println(f() == f()) <span class="cmt">// false：两次调用返回的是两个不同变量的地址</span></code></pre></div></li>
+<li><strong>通过指针可以修改变量</strong>。把指针传给函数，函数里就能改调用者的变量：<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> incr(p *<span class="typ">int</span>) <span class="typ">int</span> {
+    *p++ <span class="cmt">// 注意：增加的是 p 指向的变量，不是 p 本身</span>
+    <span class="kw">return</span> *p
+}
+v := <span class="num">1</span>
+incr(&amp;v)              <span class="cmt">// v 现在是 2</span>
+fmt.Println(incr(&amp;v)) <span class="cmt">// 打印 3，此时 v 也是 3</span></code></pre></div></li>
+<li>不是所有值都能取地址：必须是可以“寻址”的变量，比如变量名、结构体字段、数组元素、切片元素。字面量 <code>&amp;2</code> 不行。</li>
+<li>Go 指针<strong>没有算术运算</strong>，不能像 C 那样 <code>p++</code> 在内存里乱走。</li>
+</ul>
+<div class="callout callout-key"><div class="callout-title">指针就是别名</div><div class="callout-body"><p><code>&amp;x</code> 和 <code>*p</code> 都是同一个变量 <code>x</code> 的别名。指针让你“不用名字就能访问变量”，代价是很难一眼看出谁改了它。除了指针，slice、map、chan 这些引用类型也有类似效果。追踪“谁改了这个值”本来就是程序设计的核心问题，后面学 slice、map 时体会会更深。</p></div></div>
+<h4 id="实际用途-flag-包">实际用途：flag 包 <a class="anchor" href="#实际用途-flag-包" aria-label="锚点">#</a></h4>
+<p>标准库 <code>flag</code> 用指针在程序各处共享命令行参数。它把参数值藏在被分配出来的变量里，调用者拿到的只是指针：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Echo4 打印它的命令行参数。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"flag"</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"strings"</span>
+)
+
+<span class="kw">var</span> n = flag.Bool(<span class="str">"n"</span>, <span class="lit">false</span>, <span class="str">"omit trailing newline"</span>)
+<span class="kw">var</span> sep = flag.String(<span class="str">"s"</span>, <span class="str">" "</span>, <span class="str">"separator"</span>)
 
 <span class="kw">func</span> main() {
 	flag.Parse()
@@ -88,150 +223,462 @@ fmt.Println(*p) <span class="cmt">// 1</span>
 		fmt.Println()
 	}
 }</code></pre></div>
-<p><code>flag.Bool</code> 返回的是指针，所以要用 <code>*n</code>、<code>*sep</code> 取值。必须先调用 <code>flag.Parse()</code>，否则拿到的还是默认值。</p>
-<h3 id="233-new-函数">2.3.3 new 函数 <a class="anchor" href="#233-new-函数" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">p := new(<span class="typ">int</span>)   <span class="cmt">// 创建匿名 int 变量，零值，返回 *int</span>
-*p = <span class="num">2</span></code></pre></div>
-<p><code>new(T)</code> 等价于“声明一个 T 类型变量并返回它的地址”。多数情况下，结构体直接用字面量更方便，所以 <code>new</code> 用得不多。</p>
-<p><code>new</code> 是预定义函数，不是关键字，所以可以被局部变量名遮蔽。</p>
-<h3 id="234-变量的生命周期">2.3.4 变量的生命周期 <a class="anchor" href="#234-变量的生命周期" aria-label="锚点">#</a></h3>
-<ul><li>包级变量：生命周期等于整个程序运行期。</li><li>局部变量：从声明执行处开始，到不再可达为止。</li></ul>
-<p>垃圾回收器从包级变量和当前函数的局部变量出发，沿指针/引用遍历。能到达的对象活着，不能到达的可以回收。</p>
-<p>因此，<strong>生命周期不等于作用域</strong>。一个局部变量可以在循环外继续存在，也可以在函数返回后仍活着——只要还有指针指向它。</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> global *<span class="typ">int</span>
+<ul>
+<li><code>flag.Bool("n", false, ...)</code> 声明一个叫 <code>-n</code> 的布尔标志，默认值 <code>false</code>，返回 <code>*bool</code>；<code>flag.String</code> 类似，返回 <code>*string</code>。所以使用时要写 <code>*n</code>、<code>*sep</code>。</li>
+<li><strong>必须先调用 <code>flag.Parse()</code></strong>，它解析命令行，把用户输入的值写进那些指针指向的变量。在此之前，<code>*n</code>、<code>*sep</code> 只是默认值。</li>
+<li>不带 <code>-</code> 的普通参数通过 <code>flag.Args()</code> 取，返回字符串切片。</li>
+<li>参数写错或者用 <code>-h</code> / <code>-help</code>，<code>flag</code> 会打印用法并退出（<code>os.Exit(2)</code>）。</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ ./echo4 a bc def
+a bc def
+$ ./echo4 -s / a bc def
+a/bc/def
+$ ./echo4 -n a bc def
+a bc def
+$ ./echo4 -help
+Usage of ./echo4:
+  -n    omit trailing newline
+  -s string
+        separator (default " ")</code></pre></div>
+<h3 id="2-3-3-new-函数">2.3.3 new 函数 <a class="anchor" href="#2-3-3-new-函数" aria-label="锚点">#</a></h3>
+<p>内建函数 <code>new(T)</code> 创建一个 <strong>T 类型的匿名变量</strong>，初始化为零值，并返回它的地址（<code>*T</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">p := <span class="bi">new</span>(<span class="typ">int</span>)    <span class="cmt">// p 是 *int，指向一个匿名的 int 变量</span>
+fmt.Println(*p)  <span class="cmt">// 0</span>
+*p = <span class="num">2</span>           <span class="cmt">// 把它设为 2</span>
+fmt.Println(*p)  <span class="cmt">// 2</span></code></pre></div>
+<p><code>new(T)</code> 和“声明一个 T 类型的变量再取地址”没有本质区别：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> newInt() *<span class="typ">int</span> { <span class="kw">return</span> <span class="bi">new</span>(<span class="typ">int</span>) }
+
+<span class="kw">func</span> newInt() *<span class="typ">int</span> {
+	<span class="kw">var</span> dummy <span class="typ">int</span>
+	<span class="kw">return</span> &amp;dummy
+}</code></pre></div>
+<p>两个函数效果完全一样。每次调用 <code>new</code> 都得到一个新变量的地址，所以 <code>p := new(int); q := new(int); fmt.Println(p == q)</code> 输出 <code>false</code>。例外是大小为 0 的类型（如 <code>struct{}</code>），它们的地址可能相同，取决于实现。</p>
+<p><code>new</code> 用得不多：对结构体来说，直接写字面量更灵活、还能顺便指定字段（4.4.1 节）。另外 <code>new</code> 只是<strong>预定义函数</strong>，不是关键字，可以被局部名字遮蔽——比如 <code>func delta(old, new int) int { return new - old }</code> 里的 <code>new</code> 是参数，函数内部就不能再用内建的 <code>new</code> 了。</p>
+<h3 id="2-3-4-变量的生命周期">2.3.4 变量的生命周期 <a class="anchor" href="#2-3-4-变量的生命周期" aria-label="锚点">#</a></h3>
+<p><strong>作用域</strong>是源码里的文本范围，<strong>生命周期</strong>是程序运行时变量存在的时间段。对包级变量来说，生命周期就是整个程序运行期；局部变量的生命周期则从声明语句执行开始，到它“不再被任何地方引用”为止。</p>
+<p>Go 的垃圾回收器怎么判断一个变量还有没有用？思路很朴素：从每个包级变量和当前函数的局部变量出发，沿着指针和引用一路找过去，<strong>能到达的对象活着，到不了的对象可以回收</strong>。所以局部变量的生命周期可以超出它的作用域——循环体里声明的变量这一轮用完下一轮就换新的；函数返回后，只要还有指针指着的变量也依然活着。</p>
+<p>编译器决定局部变量放在<strong>栈</strong>上还是<strong>堆</strong>上，判断依据是它会不会“逃逸”出函数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> global *<span class="typ">int</span>
 
 <span class="kw">func</span> f() {
 	<span class="kw">var</span> x <span class="typ">int</span>
 	x = <span class="num">1</span>
-	global = &amp;x <span class="cmt">// x 逃逸到堆上</span>
+	global = &amp;x <span class="cmt">// x 逃逸了：函数返回后还能通过 global 找到它</span>
+}
+
+<span class="kw">func</span> g() {
+	y := <span class="bi">new</span>(<span class="typ">int</span>)
+	*y = <span class="num">1</span>      <span class="cmt">// *y 没有逃逸：函数返回后没人能找到它</span>
 }</code></pre></div>
-<p>编译器自己决定变量分配在栈还是堆。不要为了“优化”去猜逃逸；但要明白：长生命周期对象持有短生命周期对象的指针，会阻止后者被回收。</p>
-<h2 id="24-赋值">2.4 赋值 <a class="anchor" href="#24-赋值" aria-label="锚点">#</a></h2>
-<h3 id="基本赋值与复合赋值">基本赋值与复合赋值 <a class="anchor" href="#基本赋值与复合赋值" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">x = <span class="num">1</span>
-*p = true
-person.name = <span class="str">&quot;bob&quot;</span>
-count[x] *= scale
-v++
-v--</code></pre></div>
-<p><code>++</code>、<code>--</code> 是语句，不是表达式，不能写 <code>j = i++</code>。</p>
-<h3 id="241-元组赋值">2.4.1 元组赋值 <a class="anchor" href="#241-元组赋值" aria-label="锚点">#</a></h3>
-<p>右边全部求值后，再统一赋给左边：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">x, y = y, x
-a[i], a[j] = a[j], a[i]
+<p><code>f</code> 里的 <code>x</code> 必须分配在堆上，因为 <code>global</code> 在函数返回后还指着它——用 Go 的术语说，<code>x</code> <strong>从 f 中逃逸了</strong>。<code>g</code> 里的 <code>y</code> 虽然是用 <code>new</code> 创建的，但函数返回后 <code>*y</code> 不可达，编译器可以把它放在栈上。</p>
+<p>写正确代码不需要你操心逃逸；但写高效程序时要记住：<strong>把指向短命对象的指针存进长命对象（尤其是全局变量），会阻止它被回收</strong>。至于用 <code>var</code> 还是 <code>new</code>，并不决定变量在栈上还是堆上——决定因素是可达性。</p>
+<h2 id="2-4-赋值">2.4 赋值 <a class="anchor" href="#2-4-赋值" aria-label="锚点">#</a></h2>
+<p>赋值语句更新变量，最简单的形式是“左边放变量，右边放新值”：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">x = <span class="num">1</span>                       <span class="cmt">// 命名变量</span>
+*p = <span class="lit">true</span>                   <span class="cmt">// 通过指针间接赋值</span>
+person.name = <span class="str">"bob"</span>         <span class="cmt">// 结构体字段</span>
+count[x] = count[x] * scale <span class="cmt">// 数组、slice 或 map 的元素</span></code></pre></div>
+<p>二元算术运算符和赋值可以合成<strong>复合赋值</strong>，省得把左边的表达式写两遍：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">count[x] *= scale           <span class="cmt">// 等价于 count[x] = count[x] * scale</span></code></pre></div>
+<p>数值变量还支持 <code>++</code>（加一）和 <code>--</code>（减一）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">v := <span class="num">1</span>
+v++    <span class="cmt">// v 变成 2，等价于 v = v + 1</span>
+v--    <span class="cmt">// v 变回 1</span></code></pre></div>
+<p>注意 <code>++</code>、<code>--</code> 是<strong>语句</strong>，不是表达式：<code>j = i++</code> 非法，<code>++i</code> 也非法，并且只能在变量名后面写。</p>
+<h3 id="2-4-1-元组赋值">2.4.1 元组赋值 <a class="anchor" href="#2-4-1-元组赋值" aria-label="锚点">#</a></h3>
+<p><strong>元组赋值</strong>允许一条语句同时给多个变量赋值。它的关键规则只有一句：</p>
+<blockquote><p><strong>先算完右边所有表达式的值，再统一赋给左边的变量。</strong></p></blockquote>
+<p>正因为在赋值之前左边的旧值还都在，元组赋值特别适合处理“两边出现同一批变量”的场景。</p>
+<p><strong>交换两个变量的值</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">x, y = y, x          <span class="cmt">// 交换 x 和 y</span>
 
-x, y = y, x%y <span class="cmt">// 欧几里得算法</span>
-x, y = y, x+y <span class="cmt">// 斐波那契</span></code></pre></div>
-<p>函数调用返回多个值时，也用元组赋值接收：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">f, err = os.Open(<span class="str">&quot;foo.txt&quot;</span>)</code></pre></div>
-<p>map 查找、类型断言、channel 接收都可以返回第二个布尔值 <code>ok</code>：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">v, ok = m[key]
-v, ok = x.(T)
-v, ok = &lt;-ch</code></pre></div>
-<p>不关心的值用 <code>_</code> 丢弃：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">_, err = io.Copy(dst, src)</code></pre></div>
-<h3 id="242-可赋值性">2.4.2 可赋值性 <a class="anchor" href="#242-可赋值性" aria-label="锚点">#</a></h3>
-<p>赋值要求两边类型匹配。<code>nil</code> 可以赋给指针和引用类型。常量有更灵活的规则，因为它是无类型的（第 3 章会讲）。</p>
-<p>相等比较 <code>==</code> / <code>!=</code> 也要求两边类型可赋值。类型不匹配会编译失败。</p>
-<h2 id="25-类型">2.5 类型 <a class="anchor" href="#25-类型" aria-label="锚点">#</a></h2>
-<h3 id="为什么需要命名类型">为什么需要命名类型 <a class="anchor" href="#为什么需要命名类型" aria-label="锚点">#</a></h3>
-<p><code>int</code> 可以同时表示循环下标、时间戳、文件描述符、月份，但语义完全不同。命名类型把这些概念分开：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Celsius <span class="typ">float64</span>
-<span class="kw">type</span> Fahrenheit <span class="typ">float64</span></code></pre></div>
-<p>底层都是 <code>float64</code>，但它们是不同类型，不能直接混算或比较：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> c Celsius
+a[i], a[j] = a[j], a[i] <span class="cmt">// 交换切片里的两个元素</span></code></pre></div>
+<p>如果不用元组赋值，交换就得借一个临时变量 <code>t := x; x = y; y = t</code>；有了它，一行搞定，而且不会出错。</p>
+<p><strong>求最大公约数</strong>（欧几里得算法）：这里的 <code>x, y = y, x%y</code> 不能孤立地写成一行，它必须放在循环里反复执行——每次用“除数”替换“被除数”，再用“余数”替换“除数”，直到余数为 0：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> gcd(x, y <span class="typ">int</span>) <span class="typ">int</span> {
+	<span class="kw">for</span> y != <span class="num">0</span> {
+		x, y = y, x%y
+	}
+	<span class="kw">return</span> x
+}</code></pre></div>
+<p>以 <code>gcd(48, 18)</code> 为例：第一轮 <code>x, y = 18, 12</code>，第二轮 <code>x, y = 12, 6</code>，第三轮 <code>x, y = 6, 0</code>，循环结束，返回 <code>6</code>。每一轮的右边都用的是赋值前的旧值，这是元组赋值能写成一行循环体的前提。</p>
+<p><strong>求斐波那契数列的第 n 个数</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> fib(n <span class="typ">int</span>) <span class="typ">int</span> {
+	x, y := <span class="num">0</span>, <span class="num">1</span>
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; n; i++ {
+		x, y = y, x+y
+	}
+	<span class="kw">return</span> x
+}</code></pre></div>
+<p><code>x, y</code> 一开始是 <code>(0, 1)</code>，每轮变成 <code>(1, 1)</code>、<code>(1, 2)</code>、<code>(2, 3)</code>、<code>(3, 5)</code>……循环 n 轮后 <code>x</code> 就是第 n 个斐波那契数。同样，<code>x, y = y, x+y</code> 单独摘出来没有任何意义，它属于这个循环。</p>
+<div class="callout callout-warn"><div class="callout-title">为什么之前那种写法是错的</div><div class="callout-body"><p>把 <code>x, y = y, x%y</code> 或 <code>x, y = y, x+y</code> 单独写成两行、标上“欧几里得算法”“斐波那契”是不能运行的——它们只是循环体里的一条语句，脱离了初始化、循环和终止条件就不是算法。而且两行连在一起执行也没有意义：第二行会把第一行的结果覆盖掉。算法是<strong>初始化 + 循环条件 + 循环体</strong>的整体，缺一不可。</p></div></div>
+<p>元组赋值也可以让一串零碎赋值更紧凑，比如 <code>i, j, k = 2, 3, 5</code>，或者放在 <code>for</code> 的初始化部分。但表达式一复杂就该拆开写——可读性比省一行重要。</p>
+<p><strong>接收多返回值</strong>。函数调用返回多个值时，用元组赋值接收，左边变量个数必须和右边相等：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">f, err = os.Open(<span class="str">"foo.txt"</span>) <span class="cmt">// os.Open 返回两个值</span></code></pre></div>
+<p>下面三种操作在赋值语句右边出现时，也可以选择接收两个结果（多出来的第二个值常叫 <code>ok</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">v, ok = m[key]    <span class="cmt">// map 查找：ok 表示键是否存在</span>
+v, ok = x.(T)     <span class="cmt">// 类型断言：ok 表示断言是否成功</span>
+v, ok = &lt;-ch      <span class="cmt">// channel 接收：ok 表示 channel 是否还开着</span></code></pre></div>
+<p>只写一个变量时，它们只产生一个结果，失败时的表现各不相同：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">v = m[key]   <span class="cmt">// 键不存在时得到值类型的零值</span>
+v = x.(T)    <span class="cmt">// 断言失败时触发 panic</span>
+v = &lt;-ch     <span class="cmt">// channel 关闭后得到零值（阻塞不算失败）</span></code></pre></div>
+<p>不想要的值丢给空标识符 <code>_</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">_, err = io.Copy(dst, src) <span class="cmt">// 不关心复制了多少字节</span>
+_, ok = x.(T)              <span class="cmt">// 只关心是不是 T 类型</span></code></pre></div>
+<h3 id="2-4-2-可赋值性">2.4.2 可赋值性 <a class="anchor" href="#2-4-2-可赋值性" aria-label="锚点">#</a></h3>
+<p>赋值分<strong>显式</strong>和<strong>隐式</strong>两种。显式就是 <code>=</code>；隐式发生在很多地方：</p>
+<ul>
+<li>函数调用时，实参被赋给形参；</li>
+<li><code>return</code> 语句把返回值赋给结果变量；</li>
+<li>复合字面量给每个元素赋值。比如 <code>medals := []string{"gold", "silver", "bronze"}</code> 相当于隐式执行了 <code>medals[0] = "gold"</code> 等三条赋值。</li>
+</ul>
+<p>不管是显式还是隐式，规则都一样：<strong>右边的值必须对左边的变量“可赋值”</strong>。对目前见过的类型，规则很朴素：</p>
+<ul>
+<li>两个类型必须完全相同；</li>
+<li><code>nil</code> 可以赋给任何指针、函数、接口、slice、map、chan 类型；</li>
+<li><strong>常量</strong>的规则更灵活（第 3.6 节讲）：无类型常量会自动适配目标类型，只要值能表示得下。</li>
+</ul>
+<p>相等比较 <code>==</code>、<code>!=</code> 和可赋值性相关：两个值要能比较，其中任意一个必须对另一个的类型可赋值。所以不同类型之间直接比较通常编译不过——下一节的命名类型马上会遇到这件事。</p>
+<h2 id="2-5-类型">2.5 类型 <a class="anchor" href="#2-5-类型" aria-label="锚点">#</a></h2>
+<p>一个变量或表达式的<strong>类型</strong>决定了它占多大内存、怎么表示、能参与哪些运算、有哪些方法。很多时候变量底层结构相同，语义却完全不同：</p>
+<ul>
+<li><code>int</code> 可以是循环下标、时间戳、文件描述符，也可以是月份；</li>
+<li><code>float64</code> 可以是速度，也可以是摄氏温度或华氏温度；</li>
+<li><code>string</code> 可以是密码，也可以是颜色名。</li>
+</ul>
+<p>把“摄氏温度”和“华氏温度”都写成 <code>float64</code>，编译器分不清，人也会不小心把 100°C 和 100°F 直接相加。<strong>类型声明</strong>可以给底层类型起一个新名字，让它成为一个独立的类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> 类型名字 底层类型</code></pre></div>
+<p>类型声明一般写在包级别；名字首字母大写就能被其他包使用。</p>
+<h3 id="温度类型-tempconv">温度类型：tempconv <a class="anchor" href="#温度类型-tempconv" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Package tempconv 做摄氏度和华氏度的温度换算。</span>
+<span class="kw">package</span> tempconv
+
+<span class="kw">import</span> <span class="str">"fmt"</span>
+
+<span class="kw">type</span> Celsius <span class="typ">float64</span>    <span class="cmt">// 摄氏温度</span>
+<span class="kw">type</span> Fahrenheit <span class="typ">float64</span> <span class="cmt">// 华氏温度</span>
+
+<span class="kw">const</span> (
+	AbsoluteZeroC Celsius = -<span class="num">273.15</span> <span class="cmt">// 绝对零度</span>
+	FreezingC     Celsius = <span class="num">0</span>       <span class="cmt">// 结冰点</span>
+	BoilingC      Celsius = <span class="num">100</span>     <span class="cmt">// 沸水温度</span>
+)
+
+<span class="kw">func</span> CToF(c Celsius) Fahrenheit { <span class="kw">return</span> Fahrenheit(c*<span class="num">9</span>/<span class="num">5</span> + <span class="num">32</span>) }
+<span class="kw">func</span> FToC(f Fahrenheit) Celsius { <span class="kw">return</span> Celsius((f - <span class="num">32</span>) * <span class="num">5</span> / <span class="num">9</span>) }</code></pre></div>
+<p><code>Celsius</code> 和 <code>Fahrenheit</code> 的底层类型都是 <code>float64</code>，但它们是<strong>两个不同的类型</strong>：</p>
+<ul>
+<li>不能直接比较，也不能混在同一个表达式里运算；</li>
+<li>必须用显式转换 <code>Celsius(t)</code> 或 <code>Fahrenheit(t)</code> 把一种类型变成另一种；</li>
+<li>转换只改变<strong>类型和语义</strong>，不改变数值本身；<code>CToF</code>、<code>FToC</code> 做的是真正的温度换算，会算出不同的数。</li>
+</ul>
+<p><code>T(x)</code> 是<strong>类型转换</strong>操作，不是函数调用。只要两个类型的底层类型相同（或者都是指向相同底层结构的指针），就可以相互转换。如果 <code>x</code> 本来就能赋值给 <code>T</code>，当然也能转换，只是通常没那个必要。数值类型之间可以转换；字符串和某些特定切片之间也可以转（下一章细说）。转换可能改变值的表现：浮点转整数会丢掉小数部分，字符串转 <code>[]byte</code> 会复制一份数据。转换不会在运行时失败——能不能转在编译期就检查完了。</p>
+<p>底层类型决定了一个命名类型能不能像底层类型那样使用内置运算符。<code>Celsius</code> 的加减乘除和 <code>float64</code> 一样：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">fmt.Printf(<span class="str">"%g\n"</span>, BoilingC-FreezingC)        <span class="cmt">// 100，单位 °C</span>
+boilingF := CToF(BoilingC)
+fmt.Printf(<span class="str">"%g\n"</span>, boilingF-CToF(FreezingC))  <span class="cmt">// 180，单位 °F</span>
+fmt.Printf(<span class="str">"%g\n"</span>, boilingF-FreezingC)        <span class="cmt">// 编译错误：不同类型不能相减</span></code></pre></div>
+<p>比较运算 <code>==</code>、<code>&lt;</code> 也可以用于命名类型，但两边类型必须一致，或者一边是未命名的底层类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> c Celsius
 <span class="kw">var</span> f Fahrenheit
-fmt.Println(c == f)          <span class="cmt">// 编译错误</span>
-fmt.Println(c == Celsius(f)) <span class="cmt">// 可以：显式转换</span></code></pre></div>
-<p><code>T(x)</code> 是类型转换，不是函数调用。它只改变类型，不一定改变值。浮点数转整数会截断小数部分；大类型转小类型可能溢出。</p>
-<h3 id="String-方法">String 方法 <a class="anchor" href="#String-方法" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (c Celsius) String() <span class="typ">string</span> { <span class="kw">return</span> fmt.Sprintf(<span class="str">&quot;%g°C&quot;</span>, c) }</code></pre></div>
-<p>定义了 <code>String()</code> 后，<code>fmt.Println(c)</code>、<code>fmt.Printf("%v", c)</code> 都会自动调用它。<code>%g</code> 这样的动词则不会调用，而是按底层值打印。</p>
-<h2 id="26-包和文件">2.6 包和文件 <a class="anchor" href="#26-包和文件" aria-label="锚点">#</a></h2>
-<h3 id="包的作用">包的作用 <a class="anchor" href="#包的作用" aria-label="锚点">#</a></h3>
-<p>包提供独立命名空间，也控制可见性：</p>
-<ul><li><code>image.Decode</code> 和 <code>unicode/utf16.Decode</code> 不冲突。</li><li>大写名字导出，小写名字隐藏。</li><li>同一包的多个文件共享包级声明，但 import 是文件级的。</li></ul>
-<p>一个源文件的包注释写在 <code>package</code> 之前。通常一个包只需要一处包注释，复杂说明可以放在 <code>doc.go</code>。</p>
-<h3 id="261-导入包">2.6.1 导入包 <a class="anchor" href="#261-导入包" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">import</span> (
-	<span class="str">&quot;fmt&quot;</span>
-	<span class="str">&quot;os&quot;</span>
-	<span class="str">&quot;strconv&quot;</span>
+fmt.Println(c == <span class="num">0</span>)          <span class="cmt">// true：和未类型化的常量 0 比较</span>
+fmt.Println(f &gt;= <span class="num">0</span>)          <span class="cmt">// true</span>
+fmt.Println(c == f)          <span class="cmt">// 编译错误：类型不匹配</span>
+fmt.Println(c == Celsius(f)) <span class="cmt">// true：把 f 转成 Celsius 再比（都是零值）</span></code></pre></div>
+<h3 id="给类型加方法-string">给类型加方法：String <a class="anchor" href="#给类型加方法-string" aria-label="锚点">#</a></h3>
+<p>命名类型的另一个好处是可以给它定义<strong>方法</strong>。下面这条声明给 <code>Celsius</code> 类型加了一个叫 <code>String</code> 的方法，返回带单位的字符串（方法在函数名前面多了一个接收者 <code>(c Celsius)</code>，第 6 章详细讲）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (c Celsius) String() <span class="typ">string</span> { <span class="kw">return</span> fmt.Sprintf(<span class="str">"%g°C"</span>, c) }</code></pre></div>
+<p>很多类型都会定义 <code>String</code> 方法，因为 <code>fmt</code> 打印时优先调用它：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">c := FToC(<span class="num">212.0</span>)
+fmt.Println(c.String()) <span class="cmt">// "100°C"</span>
+fmt.Printf(<span class="str">"%v\n"</span>, c)   <span class="cmt">// "100°C"，不用显式调用 String</span>
+fmt.Printf(<span class="str">"%s\n"</span>, c)   <span class="cmt">// "100°C"</span>
+fmt.Println(c)          <span class="cmt">// "100°C"</span>
+fmt.Printf(<span class="str">"%g\n"</span>, c)   <span class="cmt">// "100"：%g 走数值格式，不调用 String</span>
+fmt.Println(<span class="typ">float64</span>(c)) <span class="cmt">// "100"：转回普通 float64，也不调用 String</span></code></pre></div>
+<p>同样的数值，打印出来一个是 <code>100°C</code>、一个是 <code>100</code>，区别只来自类型。这就是“用类型区分概念”在起作用。</p>
+<h2 id="2-6-包和文件">2.6 包和文件 <a class="anchor" href="#2-6-包和文件" aria-label="锚点">#</a></h2>
+<p>包（package）的作用和其他语言里的库、模块类似：<strong>模块化、封装、单独编译、代码复用</strong>。</p>
+<ul>
+<li>一个包由<strong>同一目录</strong>下的一个或多个 <code>.go</code> 文件组成；</li>
+<li>包所在目录的路径就是它的<strong>导入路径</strong>（例如 <code>gopl.io/ch2/tempconv</code>）；</li>
+<li>每个包有独立的<strong>命名空间</strong>：<code>image</code> 包的 <code>Decode</code> 和 <code>unicode/utf16</code> 包的 <code>Decode</code> 是两个函数，对外分别写作 <code>image.Decode</code> 和 <code>utf16.Decode</code>；</li>
+<li>首字母大小写控制导出：大写的外部可见，小写的只在包内可见。</li>
+</ul>
+<p>把上面的 <code>tempconv</code> 拆成两个文件，体会一下“同一个包”是什么意思：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// tempconv.go</span>
+<span class="cmt">// Package tempconv 做摄氏度和华氏度的换算。</span>
+<span class="kw">package</span> tempconv
 
-	<span class="str">&quot;gopl.io/ch2/tempconv&quot;</span>
-)</code></pre></div>
-<p>导入路径定位代码，包名是代码里使用的短名字，通常等于路径最后一段。导入但未使用会编译失败，这是 Go 强制保持依赖干净的方式。<code>goimports</code> 可以自动增删 import。</p>
-<h3 id="262-包的初始化">2.6.2 包的初始化 <a class="anchor" href="#262-包的初始化" aria-label="锚点">#</a></h3>
-<p>初始化顺序：</p>
-<ol><li>先解决包级变量的依赖。</li><li>按变量声明顺序初始化。</li><li>每个文件可以有多个 <code>init()</code>，按出现顺序执行。</li><li>被导入的包先初始化，main 包最后初始化。</li><li>每个包只初始化一次。</li></ol>
-<p><code>init()</code> 不能被调用或引用，适合预生成表格：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> pc [<span class="num">256</span>]<span class="typ">byte</span>
+<span class="kw">import</span> <span class="str">"fmt"</span>
+
+<span class="kw">type</span> Celsius <span class="typ">float64</span>
+<span class="kw">type</span> Fahrenheit <span class="typ">float64</span>
+
+<span class="kw">const</span> (
+	AbsoluteZeroC Celsius = -<span class="num">273.15</span>
+	FreezingC     Celsius = <span class="num">0</span>
+	BoilingC      Celsius = <span class="num">100</span>
+)
+
+<span class="kw">func</span> (c Celsius) String() <span class="typ">string</span>    { <span class="kw">return</span> fmt.Sprintf(<span class="str">"%g°C"</span>, c) }
+<span class="kw">func</span> (f Fahrenheit) String() <span class="typ">string</span> { <span class="kw">return</span> fmt.Sprintf(<span class="str">"%g°F"</span>, f) }</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// conv.go</span>
+<span class="kw">package</span> tempconv
+
+<span class="cmt">// CToF 把摄氏温度转换为华氏温度。</span>
+<span class="kw">func</span> CToF(c Celsius) Fahrenheit { <span class="kw">return</span> Fahrenheit(c*<span class="num">9</span>/<span class="num">5</span> + <span class="num">32</span>) }
+
+<span class="cmt">// FToC 把华氏温度转换为摄氏温度。</span>
+<span class="kw">func</span> FToC(f Fahrenheit) Celsius { <span class="kw">return</span> Celsius((f - <span class="num">32</span>) * <span class="num">5</span> / <span class="num">9</span>) }</code></pre></div>
+<p>两个文件的区别：</p>
+<ul>
+<li>每个源文件都以 <code>package tempconv</code> 开头；</li>
+<li><code>conv.go</code> 没有导入 <code>fmt</code>，因为它没用到（导入了不用会编译错误）；</li>
+<li>同一个包里，一个文件声明的类型、常量、函数，另一个文件可以<strong>直接使用</strong>，不需要导入，也不需要加包名前缀——整个包就像一个大文件；</li>
+<li>外部使用时才需要 <code>tempconv.AbsoluteZeroC</code>、<code>tempconv.CToF(tempconv.BoilingC)</code> 这样的写法。</li>
+</ul>
+<p><strong>包注释</strong>写在 <code>package</code> 声明之前、紧挨着它，按惯例第一句是“这个包是干什么的”。一个包通常只在一个文件里写包注释；如果说明很长，可以单独放一个 <code>doc.go</code>。<code>go doc</code> 和 pkg.go.dev 展示的文档，就是从这些注释生成的。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>向 <code>tempconv</code> 包添加开氏温度（Kelvin）的类型、常量和转换函数。绝对零度是 −273.15°C，1 K 和 1°C 的温差一样大。</p></div></div>
+<h3 id="2-6-1-导入包">2.6.1 导入包 <a class="anchor" href="#2-6-1-导入包" aria-label="锚点">#</a></h3>
+<p>导入语句里的字符串是<strong>导入路径</strong>。包的名字（<code>package</code> 后面那个）和导入路径的最后一段通常相同，但不是必须的：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Cf 把命令行的数值参数在摄氏度和华氏度之间换算。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"os"</span>
+	<span class="str">"strconv"</span>
+
+	<span class="str">"gopl.io/ch2/tempconv"</span>
+)
+
+<span class="kw">func</span> main() {
+	<span class="kw">for</span> _, arg := <span class="kw">range</span> os.Args[<span class="num">1</span>:] {
+		t, err := strconv.ParseFloat(arg, <span class="num">64</span>)
+		<span class="kw">if</span> err != <span class="lit">nil</span> {
+			fmt.Fprintf(os.Stderr, <span class="str">"cf: %v\n"</span>, err)
+			os.Exit(<span class="num">1</span>)
+		}
+		f := tempconv.Fahrenheit(t)
+		c := tempconv.Celsius(t)
+		fmt.Printf(<span class="str">"%s = %s, %s = %s\n"</span>,
+			f, tempconv.FToC(f), c, tempconv.CToF(c))
+	}
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ ./cf 32
+32°F = 0°C, 32°C = 89.6°F
+$ ./cf 212
+212°F = 100°C, 212°C = 413.6°F
+$ ./cf -40
+-40°F = -40°C, -40°C = -40°F</code></pre></div>
+<ul>
+<li>默认用包名（这里是 <code>tempconv</code>）作为代码里的短名字；如果需要避免重名，可以在导入时另起别名（10.4 节）。</li>
+<li><strong>导入了包却没使用，是编译错误</strong>。Go 没有警告，所有问题都直接报错；删掉一句 <code>log.Print</code> 可能导致 <code>log</code> 的导入也必须删掉。用 <code>goimports</code> 可以自动增删导入。</li>
+<li>导入路径和 <code>go.mod</code>、<code>GOPATH</code> 的关系在 10.2 和 10.7 节讲。</li>
+</ul>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>写一个通用的单位换算程序：从命令行读取数值（没有参数时从标准输入读），至少支持长度（英尺/米）、重量（磅/千克）的换算，仿照 <code>cf</code> 的输出格式。</p></div></div>
+<h3 id="2-6-2-包的初始化">2.6.2 包的初始化 <a class="anchor" href="#2-6-2-包的初始化" aria-label="锚点">#</a></h3>
+<p>包级变量的初始化顺序不看声明顺序，而是看<strong>依赖关系</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> a = b + c <span class="cmt">// 第三个初始化，结果 3</span>
+<span class="kw">var</span> b = f()   <span class="cmt">// 第二个初始化，结果 2（依赖 c）</span>
+<span class="kw">var</span> c = <span class="num">1</span>     <span class="cmt">// 第一个初始化</span>
+
+<span class="kw">func</span> f() <span class="typ">int</span> { <span class="kw">return</span> c + <span class="num">1</span> }</code></pre></div>
+<p>这里 <code>a</code> 写在最前，但它依赖 <code>b</code> 和 <code>c</code>，所以 <code>c</code> 先、<code>b</code> 再、<code>a</code> 最后。如果包里有多个 <code>.go</code> 文件，构建工具会按文件名排序后依次交给编译器，初始化也按这个顺序进行。</p>
+<p>有些初始化不是一个表达式能搞定的（比如预先算好一张表），这时用<strong>初始化函数</strong> <code>init</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> init() { <span class="cmt">/* ... */</span> }</code></pre></div>
+<ul>
+<li>每个文件可以有多个 <code>init</code>，按声明顺序自动执行；</li>
+<li><code>init</code> 不能被调用，也不能被引用，它只在程序启动时自动运行；</li>
+<li>每个包只初始化一次；被导入的包先初始化，<code>main</code> 包最后初始化。所以如果 <code>p</code> 导入了 <code>q</code>，<code>p</code> 初始化时 <code>q</code> 一定已经就绪。</li>
+</ul>
+<p>下面用 <code>init</code> 预先生成一张“每个字节里有几个 1”的查表。<code>PopCount(x)</code> 统计 <code>uint64</code> 中二进制位为 1 的个数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> popcount
+
+<span class="cmt">// pc[i] 是 i 的二进制表示中 1 的个数。</span>
+<span class="kw">var</span> pc [<span class="num">256</span>]<span class="typ">byte</span>
 
 <span class="kw">func</span> init() {
 	<span class="kw">for</span> i := <span class="kw">range</span> pc {
 		pc[i] = pc[i/<span class="num">2</span>] + <span class="typ">byte</span>(i&amp;<span class="num">1</span>)
 	}
-}</code></pre></div>
-<p>也可以用立即执行的匿名函数做初始化，避免引入全局 <code>init</code>。</p>
-<h2 id="27-作用域">2.7 作用域 <a class="anchor" href="#27-作用域" aria-label="锚点">#</a></h2>
-<h3 id="作用域不是生命周期">作用域不是生命周期 <a class="anchor" href="#作用域不是生命周期" aria-label="锚点">#</a></h3>
-<p>作用域是源码文本区域，是编译期概念；生命周期是运行时变量存在的时间段。</p>
-<p>Go 有多个隐式词法块：</p>
-<ul><li>全局块</li><li>包块</li><li>每个文件（import 的作用域）</li><li>每个 <code>if</code>、<code>for</code>、<code>switch</code> 语句</li><li>每个 <code>switch</code> / <code>select</code> 分支</li><li>显式 <code>{}</code> 块</li></ul>
-<h3 id="名字查找从内到外">名字查找：从内到外 <a class="anchor" href="#名字查找从内到外" aria-label="锚点">#</a></h3>
-<p>内部声明会遮蔽外部同名声明：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">func</span> f() {}
+}
 
-<span class="kw">var</span> g = <span class="str">&quot;g&quot;</span>
+<span class="cmt">// PopCount 返回 x 中二进制位为 1 的个数。</span>
+<span class="kw">func</span> PopCount(x <span class="typ">uint64</span>) <span class="typ">int</span> {
+	<span class="kw">return</span> <span class="typ">int</span>(pc[<span class="typ">byte</span>(x&gt;&gt;(<span class="num">0</span>*<span class="num">8</span>))] +
+		pc[<span class="typ">byte</span>(x&gt;&gt;(<span class="num">1</span>*<span class="num">8</span>))] +
+		pc[<span class="typ">byte</span>(x&gt;&gt;(<span class="num">2</span>*<span class="num">8</span>))] +
+		pc[<span class="typ">byte</span>(x&gt;&gt;(<span class="num">3</span>*<span class="num">8</span>))] +
+		pc[<span class="typ">byte</span>(x&gt;&gt;(<span class="num">4</span>*<span class="num">8</span>))] +
+		pc[<span class="typ">byte</span>(x&gt;&gt;(<span class="num">5</span>*<span class="num">8</span>))] +
+		pc[<span class="typ">byte</span>(x&gt;&gt;(<span class="num">6</span>*<span class="num">8</span>))] +
+		pc[<span class="typ">byte</span>(x&gt;&gt;(<span class="num">7</span>*<span class="num">8</span>))])
+}</code></pre></div>
+<p>查表公式 <code>pc[i] = pc[i/2] + byte(i&amp;1)</code> 的原理：<code>i</code> 右移一位（除以 2）后少看最低位，最低位如果是 1 就再加 1；而 <code>pc[i/2]</code> 总是比 <code>i</code> 先算出来，所以一次循环就能填满整张表。统计 64 位整数时不用循环 64 次，把 8 个字节分别查表再相加即可。</p>
+<p>如果不想用 <code>init</code>，也可以用立即执行的匿名函数初始化变量：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> pc [<span class="num">256</span>]<span class="typ">byte</span> = <span class="kw">func</span>() (pc [<span class="num">256</span>]<span class="typ">byte</span>) {
+	<span class="kw">for</span> i := <span class="kw">range</span> pc {
+		pc[i] = pc[i/<span class="num">2</span>] + <span class="typ">byte</span>(i&amp;<span class="num">1</span>)
+	}
+	<span class="kw">return</span>
+}()</code></pre></div>
+<p>注意 <code>for i := range pc</code> 只取了索引，丢掉了值，这和 <code>for i, _ := range pc</code> 等价，但更简洁。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>用循环重写 <code>PopCount</code>，对比两个版本的性能（第 11.4 节有基准测试）。</li>
+<li>用移位算法重写 <code>PopCount</code>：每次测试最右边一位并右移。对比查表法的性能。</li>
+<li><code>x &amp; (x - 1)</code> 可以把 <code>x</code> 的最低位的 1 清零，用它重写并比较。</li>
+</ol></div></div>
+<h2 id="2-7-作用域">2.7 作用域 <a class="anchor" href="#2-7-作用域" aria-label="锚点">#</a></h2>
+<p><strong>作用域</strong>（scope）是一个名字在<strong>源代码</strong>里能被使用的范围，是编译期的概念；<strong>生命周期</strong>（lifetime）是变量在<strong>运行时</strong>存在的时间段。两者不是一回事：作用域是“代码的哪几行能看到这个名字”，生命周期是“值什么时候被创建、什么时候被回收”。</p>
+<h3 id="词法块">词法块 <a class="anchor" href="#词法块" aria-label="锚点">#</a></h3>
+<p>用花括号 <code>{}</code> 括起来的语句叫<strong>句法块</strong>（函数体、循环体等）。Go 里还有不写花括号、但同样形成作用域的<strong>隐式块</strong>。从外到内，一个程序里有这些词法块：</p>
+<ol>
+<li><strong>全局块</strong>：预定义类型、常量、函数（<code>int</code>、<code>len</code>、<code>true</code> 等）；</li>
+<li><strong>包块</strong>：包级别的声明，整个包可见；</li>
+<li><strong>文件块</strong>：每个文件导入的包（<code>import</code> 只在本文件有效）；</li>
+<li>每个 <code>if</code>、<code>for</code>、<code>switch</code> 语句各自的条件/初始化部分也是一个隐式块；</li>
+<li>每个 <code>switch</code> / <code>select</code> 分支；</li>
+<li>显式的花括号块（包括函数体）。</li>
+</ol>
+<h3 id="查找规则-从内向外">查找规则：从内向外 <a class="anchor" href="#查找规则-从内向外" aria-label="锚点">#</a></h3>
+<p>编译器遇到一个名字时，从<strong>最内层</strong>的词法块往外找，找到第一个就用它；所以内层声明会<strong>遮蔽</strong>（shadow）外层同名声明：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> f() {}
+
+<span class="kw">var</span> g = <span class="str">"g"</span>
 
 <span class="kw">func</span> main() {
-	f := <span class="str">&quot;f&quot;</span>        <span class="cmt">// 遮蔽包级函数 f</span>
-	fmt.Println(f)  <span class="cmt">// &quot;f&quot;</span>
-	fmt.Println(g)  <span class="cmt">// &quot;g&quot;</span>
+	f := <span class="str">"f"</span>        <span class="cmt">// 局部变量 f 遮住了包级函数 f</span>
+	fmt.Println(f)  <span class="cmt">// 输出 "f"（字符串），不是函数</span>
+	fmt.Println(g)  <span class="cmt">// 输出 "g"（包级变量）</span>
+	fmt.Println(h)  <span class="cmt">// 编译错误：undefined: h</span>
 }</code></pre></div>
-<p><code>for</code> 会创建两个词法域：初始化部分是一个隐式块，循环体是显式块。</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go">x := <span class="str">&quot;hello&quot;</span>
-<span class="kw">for</span> _, x := <span class="kw">range</span> x { <span class="cmt">// 右边的 x 是外层，左边的是新变量</span>
-	x := x + <span class="str">&#x27;A&#x27;</span> - <span class="str">&#x27;a&#x27;</span>
-	fmt.Printf(<span class="str">&quot;%c&quot;</span>, x)
+<p>下面的代码里有三个不同的 <code>x</code>，分别声明在三个不同层级的块里：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	x := <span class="str">"hello!"</span>
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; <span class="bi">len</span>(x); i++ {
+		x := x[i]         <span class="cmt">// 这是新的 byte 变量，右边 x 还是外面的 string</span>
+		<span class="kw">if</span> x != <span class="str">'!'</span> {
+			x := x + <span class="str">'A'</span> - <span class="str">'a'</span> <span class="cmt">// 又是一个新的 rune 变量</span>
+			fmt.Printf(<span class="str">"%c"</span>, x) <span class="cmt">// 逐字符输出 HELLO</span>
+		}
+	}
 }</code></pre></div>
-<p><code>if</code> 的条件初始化也创建隐式块：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">if</span> x := f(); x == <span class="num">0</span> {
+<p><code>for</code> 语句创建了<strong>两个</strong>词法块：花括号里的循环体是一个显式块；<code>for</code> 的初始化部分（<code>i := 0</code>）所在的是一个隐式块，它的范围还包括条件、后置语句和循环体。这也是为什么在 <code>for _, x := range x</code> 里，右边的 <code>x</code> 取的是外层变量，左边的 <code>x</code> 是新声明的变量：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	x := <span class="str">"hello"</span>
+	<span class="kw">for</span> _, x := <span class="kw">range</span> x { <span class="cmt">// range 的 x 是外层那个；循环变量 x 是新有的</span>
+		x := x + <span class="str">'A'</span> - <span class="str">'a'</span> <span class="cmt">// 循环体里又声明一个新的</span>
+		fmt.Printf(<span class="str">"%c"</span>, x) <span class="cmt">// HELLO</span>
+	}
+}</code></pre></div>
+<p><code>if</code> 和 <code>switch</code> 同样有自己的隐式块。<code>if-else</code> 链里，后面 <code>else if</code> 能访问前面 <code>if</code> 声明的变量，但出了整条 <code>if</code> 语句就都看不见了：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">if</span> x := f(); x == <span class="num">0</span> {
 	fmt.Println(x)
 } <span class="kw">else</span> <span class="kw">if</span> y := g(x); x == y {
 	fmt.Println(x, y)
+} <span class="kw">else</span> {
+	fmt.Println(x, y)
 }
-fmt.Println(x, y) <span class="cmt">// 编译错误：这里看不到 x/y</span></code></pre></div>
-<h3 id="常见坑短声明遮蔽包级变量">常见坑：短声明遮蔽包级变量 <a class="anchor" href="#常见坑短声明遮蔽包级变量" aria-label="锚点">#</a></h3>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> cwd <span class="typ">string</span>
+fmt.Println(x, y) <span class="cmt">// 编译错误：x 和 y 在这里不可见</span></code></pre></div>
+<h3 id="一个经典错误-if-里声明的变量">一个经典错误：if 里声明的变量 <a class="anchor" href="#一个经典错误-if-里声明的变量" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">if</span> f, err := os.Open(fname); err != <span class="lit">nil</span> {
+	<span class="kw">return</span> err
+}
+f.ReadByte() <span class="cmt">// 编译错误：undefined: f</span>
+f.Close()    <span class="cmt">// 编译错误：undefined: f</span></code></pre></div>
+<p><code>f</code> 和 <code>err</code> 的作用域只到 <code>if</code> 语句结束，包括后面的 <code>else</code>。如果后面的代码还要用文件，必须在 <code>if</code> 之前声明：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">f, err := os.Open(fname)
+<span class="kw">if</span> err != <span class="lit">nil</span> {
+	<span class="kw">return</span> err
+}
+f.ReadByte()
+f.Close()</code></pre></div>
+<p>Go 的习惯是“错误立刻处理并返回”，让正常路径一路平铺下去，不要为了省一行把正常逻辑塞进 <code>else</code> 里。</p>
+<h3 id="另一个经典错误-短声明遮蔽包级变量">另一个经典错误：短声明遮蔽包级变量 <a class="anchor" href="#另一个经典错误-短声明遮蔽包级变量" aria-label="锚点">#</a></h3>
+<p>这个程序想获取当前工作目录并存进包级变量 <code>cwd</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> cwd <span class="typ">string</span>
 
 <span class="kw">func</span> init() {
-	cwd, err := os.Getwd() <span class="cmt">// 错！这里创建了局部 cwd</span>
-	<span class="kw">if</span> err != nil {
-		log.Fatalf(<span class="str">&quot;os.Getwd failed: %v&quot;</span>, err)
+	cwd, err := os.Getwd() <span class="cmt">// 错！</span>
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Fatalf(<span class="str">"os.Getwd failed: %v"</span>, err)
 	}
+	log.Printf(<span class="str">"Working directory = %s"</span>, cwd)
 }</code></pre></div>
-<p>包级 <code>cwd</code> 没有被更新。正确写法：</p>
-<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button">复制</button></div><pre><code class="language-go"><span class="kw">var</span> cwd <span class="typ">string</span>
+<p>因为 <code>err</code> 是新变量，<code>:=</code> 合法；但 <code>cwd</code> 在当前块（<code>init</code> 函数体）里并不存在，所以 <code>:=</code> <strong>声明了一个新的局部 <code>cwd</code></strong>，把包级的那个遮住了。包级 <code>cwd</code> 根本没被赋值，程序却打印出了看似正常的工作目录——这种 bug 很隐蔽。早期编译器可能还会报 <code>cwd declared and not used</code>，但只要加一行 <code>log.Printf(..., cwd)</code> 用到它，警告就消失了，错误照样存在。</p>
+<p>正确写法是单独声明 <code>err</code>，然后用普通赋值：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> cwd <span class="typ">string</span>
 
 <span class="kw">func</span> init() {
 	<span class="kw">var</span> err <span class="typ">error</span>
 	cwd, err = os.Getwd()
-	<span class="kw">if</span> err != nil {
-		log.Fatalf(<span class="str">&quot;os.Getwd failed: %v&quot;</span>, err)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Fatalf(<span class="str">"os.Getwd failed: %v"</span>, err)
 	}
 }</code></pre></div>
-<p>另一个坑：<code>if f, err := os.Open(fname); err != nil { return err }</code> 中的 <code>f</code> 只在 <code>if</code> 内可见。需要后面继续使用，就在 <code>if</code> 外声明。</p>
-<h3 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="锚点">#</a></h3>
-<ul><li>声明决定名字和类型。</li><li>作用域决定名字在哪儿可见。</li><li>生命周期决定值活多久。</li><li>包决定代码如何分组与复用。</li><li>指针、map、slice 等引用类型让“同一个东西有多个名字”成为常态，写作时要格外清楚自己在改的是哪一个。</li></ul></article>
-    <nav class="pager"><div class="pager-inner"><a class="pager-prev" href="ch01.html"><span>← 上一页</span><strong>第 1 章 入门</strong></a><a class="pager-next" href="ch03.html"><span>下一页 →</span><strong>第 3 章 基础数据类型</strong></a></div></nav>
+<div class="callout callout-warn"><div class="callout-title">记住这条规则</div><div class="callout-body"><p><code>:=</code> 只有在<strong>当前块</strong>里已经声明过的变量才会复用；外层块的变量会被同名新变量<strong>遮蔽</strong>，而不是被赋值。想要更新外层变量，用 <code>=</code>。</p></div></div>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>回到 2.3.1 节的例子，预测下面两段代码分别会发生什么，再上机验证：</p>
+<ol>
+<li>在函数里写 <code>x := 1; { x := 2; fmt.Println(x) }; fmt.Println(x)</code>；</li>
+<li>把 <code>var cwd string</code> 移到 <code>init</code> 函数里，再观察编译器的提示。</li>
+</ol></div></div>
+<h2 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="锚点">#</a></h2>
+<p>把这个章最要紧的几句话串起来：</p>
+<ul>
+<li>名字靠<strong>大小写</strong>控制谁能看见；包级名字首字母大写就导出。</li>
+<li>声明有 <code>var</code>、<code>const</code>、<code>type</code>、<code>func</code> 四种；包级声明顺序无关，函数内先声明后使用。</li>
+<li>变量都有<strong>零值</strong>，零值往往就是最有用的初始状态。</li>
+<li><code>:=</code> 是声明，<code>=</code> 是赋值；<code>:=</code> 左边至少要有一个新变量，且要小心它遮蔽外层变量。</li>
+<li>指针是变量的别名，取地址 <code>&amp;x</code>、解引用 <code>*p</code>，没有指针运算；返回局部变量的地址是安全的。</li>
+<li><strong>元组赋值</strong>先算右边再统一赋左边，交换变量、<code>gcd</code>、<code>fib</code> 里的那条语句都要放回它的循环里才成立。</li>
+<li>命名类型把相同底层类型的不同概念区分开，还能挂方法。</li>
+<li>包把文件组织在一起，首字母决定导出；包的初始化按依赖顺序进行，<code>init</code> 自动执行。</li>
+<li>作用域看源码位置，生命周期看运行时可达性；两者不要混为一谈。</li>
+</ul>
+<p>下一章进入<strong>基础数据类型</strong>：整数、浮点数、复数、布尔、字符串和常量。这些类型的行为细节（溢出、精度、UTF-8、无类型常量）会直接影响你写出的程序对不对。</p>
+    </article>
+    <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch01.html"><span>← 上一页</span><strong>第 1 章 入门</strong></a><a class="pager-next" href="ch03.html"><span>下一页 →</span><strong>第 3 章 基础数据类型</strong></a></div></nav>
     <footer class="footer">
-      <p>按原书章节层级重新整理 · 简单直白但不失专业 · 内容依据 gopl-zh.github.io</p>
-      <p>本站为学习整理稿，版权归原作者与译者所有，采用 CC-BY 3.0 授权。</p>
+      <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
+      <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
     </footer>
   </main>
-  <aside class="toc"><div class="toc-title">本页目录</div><a class="toc-l2" href="#21-命名">2.1 命名</a><a class="toc-l3" href="#规则">规则</a><a class="toc-l3" href="#可见性">可见性</a><a class="toc-l3" href="#风格">风格</a><a class="toc-l2" href="#22-声明">2.2 声明</a><a class="toc-l3" href="#四种声明">四种声明</a><a class="toc-l3" href="#函数声明">函数声明</a><a class="toc-l2" href="#23-变量">2.3 变量</a><a class="toc-l3" href="#var-声明">var 声明</a><a class="toc-l3" href="#多变量声明">多变量声明</a><a class="toc-l3" href="#231-简短变量声明">2.3.1 简短变量声明</a><a class="toc-l3" href="#232-指针">2.3.2 指针</a><a class="toc-l3" href="#233-new-函数">2.3.3 new 函数</a><a class="toc-l3" href="#234-变量的生命周期">2.3.4 变量的生命周期</a><a class="toc-l2" href="#24-赋值">2.4 赋值</a><a class="toc-l3" href="#基本赋值与复合赋值">基本赋值与复合赋值</a><a class="toc-l3" href="#241-元组赋值">2.4.1 元组赋值</a><a class="toc-l3" href="#242-可赋值性">2.4.2 可赋值性</a><a class="toc-l2" href="#25-类型">2.5 类型</a><a class="toc-l3" href="#为什么需要命名类型">为什么需要命名类型</a><a class="toc-l3" href="#String-方法">String 方法</a><a class="toc-l2" href="#26-包和文件">2.6 包和文件</a><a class="toc-l3" href="#包的作用">包的作用</a><a class="toc-l3" href="#261-导入包">2.6.1 导入包</a><a class="toc-l3" href="#262-包的初始化">2.6.2 包的初始化</a><a class="toc-l2" href="#27-作用域">2.7 作用域</a><a class="toc-l3" href="#作用域不是生命周期">作用域不是生命周期</a><a class="toc-l3" href="#名字查找从内到外">名字查找：从内到外</a><a class="toc-l3" href="#常见坑短声明遮蔽包级变量">常见坑：短声明遮蔽包级变量</a><a class="toc-l3" href="#本章收束">本章收束</a></aside>
+<aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
+<a class="toc-l2" href="#2-1-命名">2.1 命名</a>
+<a class="toc-l3" href="#关键字与预定义名字">关键字与预定义名字</a>
+<a class="toc-l3" href="#可见性-首字母大小写">可见性：首字母大小写</a>
+<a class="toc-l3" href="#命名风格">命名风格</a>
+<a class="toc-l2" href="#2-2-声明">2.2 声明</a>
+<a class="toc-l3" href="#函数声明">函数声明</a>
+<a class="toc-l2" href="#2-3-变量">2.3 变量</a>
+<a class="toc-l3" href="#零值">零值</a>
+<a class="toc-l3" href="#一次声明多个变量">一次声明多个变量</a>
+<a class="toc-l3" href="#2-3-1-简短变量声明">2.3.1 简短变量声明</a>
+<a class="toc-l3" href="#2-3-2-指针">2.3.2 指针</a>
+<a class="toc-l3" href="#2-3-3-new-函数">2.3.3 new 函数</a>
+<a class="toc-l3" href="#2-3-4-变量的生命周期">2.3.4 变量的生命周期</a>
+<a class="toc-l2" href="#2-4-赋值">2.4 赋值</a>
+<a class="toc-l3" href="#2-4-1-元组赋值">2.4.1 元组赋值</a>
+<a class="toc-l3" href="#2-4-2-可赋值性">2.4.2 可赋值性</a>
+<a class="toc-l2" href="#2-5-类型">2.5 类型</a>
+<a class="toc-l3" href="#温度类型-tempconv">温度类型：tempconv</a>
+<a class="toc-l3" href="#给类型加方法-string">给类型加方法：String</a>
+<a class="toc-l2" href="#2-6-包和文件">2.6 包和文件</a>
+<a class="toc-l3" href="#2-6-1-导入包">2.6.1 导入包</a>
+<a class="toc-l3" href="#2-6-2-包的初始化">2.6.2 包的初始化</a>
+<a class="toc-l2" href="#2-7-作用域">2.7 作用域</a>
+<a class="toc-l3" href="#词法块">词法块</a>
+<a class="toc-l3" href="#查找规则-从内向外">查找规则：从内向外</a>
+<a class="toc-l3" href="#一个经典错误-if-里声明的变量">一个经典错误：if 里声明的变量</a>
+<a class="toc-l3" href="#另一个经典错误-短声明遮蔽包级变量">另一个经典错误：短声明遮蔽包级变量</a>
+<a class="toc-l2" href="#本章收束">本章收束</a>
+</aside>
 </div>
+<button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>
