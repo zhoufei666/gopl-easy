@@ -3,154 +3,168 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="《Go 语言圣经》通俗版：把晦涩的长句讲直白，把跳过的细节补完整，配可运行的示例程序，按原书章节循序渐进。">
-<meta name="theme-color" content="#00add8">
-<title>Go 语言圣经 · 通俗版</title>
+<meta name="description" content="《Go 语言圣经》通俗版双版本入口：通俗版（v1）适合通读入门，精读版（v2）适合系统精读。同一本书，两种读法，章节之间随时切换。">
+<meta name="theme-color" content="#0e7490">
+<title>Go 语言圣经 · 通俗版 | 双版本入口</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css">
+<script>(function(){try{var t=localStorage.getItem("gopl2-theme")||localStorage.getItem("gopl-theme");if(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/portal.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Go 语言圣经 · 通俗版">
-<meta property="og:title" content="Go 语言圣经 · 通俗版">
-<meta property="og:description" content="《Go 语言圣经》通俗版：把晦涩的长句讲直白，把跳过的细节补完整，配可运行的示例程序，按原书章节循序渐进。">
-<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Go 语言圣经 · 通俗版">
-<meta name="twitter:description" content="《Go 语言圣经》通俗版：把晦涩的长句讲直白，把跳过的细节补完整，配可运行的示例程序，按原书章节循序渐进。">
+<meta property="og:title" content="Go 语言圣经 · 通俗版 | 双版本入口">
+<meta property="og:description" content="同一本书，两种读法：通俗版适合通读入门，精读版适合系统精读，章节页面随时切换。">
 </head>
-<body data-page="index">
-<a class="skip-link" href="#content">跳到正文</a>
-<header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
-  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
-  <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
-    <kbd class="search-kbd" aria-hidden="true">/</kbd>
-    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
-  </div>
-  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="p-header">
+  <a class="p-brand" href="index.html" aria-label="Go 语言圣经 通俗版 双版本首页">
+    <span class="p-mark">Go</span>
+    <span>Go 语言圣经 <em>· 通俗版</em></span>
+  </a>
+  <span class="p-badge">双版本入口</span>
+  <nav class="p-nav" aria-label="页面导航">
+    <a href="v1/index.html">通俗版</a>
+    <a href="v2/index.html">精读版</a>
+    <a href="#how" class="p-nav-hide">怎么选</a>
+    <a href="https://github.com/zhoufei666/gopl-easy" class="p-nav-cta p-nav-hide" target="_blank" rel="noopener">GitHub</a>
+  </nav>
 </header>
-<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-<div class="layout">
-<aside id="sidebar" class="sidebar" aria-label="站点目录">
-<div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
-<div class="side-group">开始</div><div class="side-list">
-<a class="side-link" href="front.html">前言与译者序</a>
-</div>
-<div class="side-group">正文</div><div class="side-list">
-<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
-<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
-<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
-<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
-<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
-<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
-<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
-<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
-<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
-<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
-<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
-<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
-<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
-</div>
-<div class="side-group">附录</div><div class="side-list">
-<a class="side-link" href="appendix.html">附录</a>
-</div>
-<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
-</aside>
-  <main class="main" id="content">
-    <article class="article home">
 
-<section class="hero">
-  <div class="hero-tag">THE GO PROGRAMMING LANGUAGE · 通俗整理版</div>
-  <h1>Go 语言圣经 <span>通俗版</span></h1>
-  <p class="hero-lead">把晦涩的长句讲直白，把跳过的概念补完整，把断掉的上下文接起来。<br>每一节都有可运行的示例，沿着原书章节循序渐进。</p>
-  <div class="hero-actions">
-    <a class="btn primary" href="ch01.html">从第 1 章开始 →</a>
-    <a class="btn" href="front.html">先读序与前言</a>
-  </div>
-  <div class="hero-stats">
-    <div><strong>13</strong><span>章</span></div>
-    <div><strong>111</strong><span>节</span></div>
-    <div><strong>589</strong><span>段示例代码</span></div>
-  </div>
-</section>
-
-<section class="block" id="progress-block">
-  <div class="progress-card">
-    <div class="progress-head">
-      <div>
-        <h2>学习进度</h2>
-        <p class="progress-hint">读完一章，在页面底部点“标记本章已读”。进度只保存在当前浏览器。</p>
+<main id="main">
+  <section class="p-wrap p-hero">
+    <div class="p-hero-copy">
+      <div class="p-eyebrow">THE GO PROGRAMMING LANGUAGE · 两种读法</div>
+      <h1>同一本书，<span>两种读法</span></h1>
+      <p class="p-lead">先读<strong>通俗版</strong>把整本书顺一遍、建立直觉；再进<strong>精读版</strong>按四篇路线系统精读、查漏补缺。两个版本内容同源、章节文件一一对应，在页面顶栏或左下角随时切换，并自动停在同一章、同一个小节。</p>
+      <div class="p-actions">
+        <a class="p-btn p-btn-primary" href="v2/index.html">进入精读版 <span class="p-arrow">→</span></a>
+        <a class="p-btn p-btn-ghost" href="v1/index.html">进入通俗版</a>
       </div>
-      <div class="progress-num"><strong data-progress-count>0</strong> / 13 章</div>
+      <div class="p-hero-stats">
+        <div><strong>2</strong><span>个版本</span></div>
+        <div><strong>13</strong><span>章正文</span></div>
+        <div><strong>15</strong><span>幅概念图示</span></div>
+        <div><strong>597</strong><span>段示例代码</span></div>
+      </div>
     </div>
-    <div class="progress-track"><div class="progress-fill" data-progress-fill></div></div>
+    <div class="p-books" aria-hidden="true">
+      <div class="p-book v1">
+        <div class="pb-top">THE GO PROGRAMMING LANGUAGE</div>
+        <div class="pb-big">01</div>
+        <div class="pb-title">语言圣经<span>通俗版</span></div>
+        <div class="pb-line"></div>
+        <div class="pb-sub">清晰 · 直接 · 好上手</div>
+        <div class="pb-foot"><span>经典版</span><span>V1</span></div>
+      </div>
+      <div class="p-book v2">
+        <div class="pb-top">THE GO PROGRAMMING LANGUAGE</div>
+        <div class="pb-big">02</div>
+        <div class="pb-title">语言圣经<span>精读版</span></div>
+        <div class="pb-line"></div>
+        <div class="pb-sub">系统 · 严谨 · 可精读</div>
+        <div class="pb-foot"><span>精读版</span><span>V2</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="p-wrap p-section" id="versions">
+    <div class="p-section-head">
+      <div>
+        <span class="p-eyebrow">CHOOSE A VERSION</span>
+        <h2>选一个版本开始读</h2>
+      </div>
+      <p>两版都保留完整正文、示例和图示。点击标题或按钮进入；进去之后，页面上的「版本切换器」可以随时带你回到这里或切到另一版。</p>
+    </div>
+
+    <div class="version-grid">
+      <article class="version-card v1-card">
+        <div class="vc-top"><span class="vc-tag">经典版 · V1</span><span class="vc-no">01</span></div>
+        <h2><a href="v1/index.html">通俗版</a></h2>
+        <p class="vc-desc">轻量、直白，沿原书章节顺序一路读下来。适合第一次接触 Go，先通读一遍、把整体脉络和常用写法建立起来。</p>
+        <ul class="vc-points">
+          <li>按原书章节顺序编排，打开就能顺读</li>
+          <li>直白的讲解 + 可运行示例 + 14 幅图示</li>
+          <li>章级已读记录、弹层搜索、深浅主题</li>
+        </ul>
+        <div class="vc-stats">
+          <span><b>13</b>章</span><span><b>111</b>节</span><span><b>589</b>段代码</span><span><b>14</b>幅图示</span>
+        </div>
+        <div class="vc-memory" data-v1-memory hidden>
+          <span data-v1-text></span>
+          <span class="mem-bar"><i data-v1-bar></i></span>
+        </div>
+        <a class="p-btn p-btn-light" href="v1/index.html">进入通俗版 <span class="p-arrow">→</span></a>
+      </article>
+
+      <article class="version-card v2-card featured">
+        <div class="vc-top"><span class="vc-tag">精读版 · V2 · 推荐</span><span class="vc-no">02</span></div>
+        <h2><a href="v2/index.html">精读版</a></h2>
+        <p class="vc-desc">全新编排的阅读版：四篇学习路线、章首目标、读前建议、按节学习进度和命令面板搜索，适合系统精读和随时查阅。</p>
+        <ul class="vc-points">
+          <li>四篇路线 + 章节封面、目标卡、难度与前置提示</li>
+          <li>按节自动记录进度，支持继续学习与自动已读</li>
+          <li>597 段代码、15 幅图示，支持点击放大查看</li>
+          <li>命令面板搜索（<kbd>/</kbd> 或 <kbd>Ctrl/⌘+K</kbd>）、三档字号、打印样式</li>
+        </ul>
+        <div class="vc-stats">
+          <span><b>13</b>章</span><span><b>111</b>节</span><span><b>597</b>段代码</span><span><b>15</b>幅图示</span>
+        </div>
+        <div class="vc-memory" data-v2-memory hidden>
+          <a data-v2-link href="v2/index.html" data-v2-text>继续精读</a>
+        </div>
+        <a class="p-btn p-btn-primary" href="v2/index.html">进入精读版 <span class="p-arrow">→</span></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="p-wrap p-how" id="how">
+    <div class="p-section-head">
+      <div>
+        <span class="p-eyebrow">HOW TO SWITCH</span>
+        <h2>怎么读，怎么切换</h2>
+      </div>
+      <p>两个版本的页面文件名和章节锚点保持一致，所以切换时能停在原来的位置，不用重新找目录。</p>
+    </div>
+    <div class="how-grid">
+      <div class="how-card">
+        <b>01</b>
+        <h3>第一次读：从通俗版开始</h3>
+        <p>从第 1 章一路顺读，先建立“Go 程序长什么样”的直觉。每章都有完整程序、输出和章末收束。</p>
+      </div>
+      <div class="how-card">
+        <b>02</b>
+        <h3>二刷或系统学：用精读版</h3>
+        <p>按“语法地基 → 抽象工具 → 并发编程 → 工程实践”四篇推进，重点看目标卡、精读框和新增的易错点。</p>
+      </div>
+      <div class="how-card">
+        <b>03</b>
+        <h3>随时切换，停在同一页</h3>
+        <p>桌面端在顶栏右侧、窄屏在左下角都有「首页 / 通俗版 / 精读版」切换器：在 <code>ch08.html</code> 切过去仍是 <code>ch08.html</code>，连小节锚点也会保留。</p>
+      </div>
+    </div>
+    <div class="p-note">
+      <strong>两版是什么关系？</strong> 两版来自同一套通俗化正文。通俗版（v1）是最早完成的版本；精读版（v2）在同样正文的基础上重做了书籍化排版、四篇学习路线、按节进度、命令面板搜索，并新增了十余处精读增补（三索引切片、map 元素不可寻址、错误链、<code>context</code>、<code>sync/atomic</code>、子测试等）。切换器只负责导航，不会改动你各自版本里的阅读进度。内容依据 <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">gopl-zh.github.io</a> 整理，遵循 CC-BY 3.0。
+    </div>
+  </section>
+</main>
+
+<footer class="p-footer">
+  <div class="p-wrap p-footer-inner">
+    <div class="p-footer-brand">
+      <span class="p-mark small">Go</span>
+      <div>
+        <strong>《Go 语言圣经》通俗版 · 双版本站点</strong>
+        <p>同一本书，两种读法 · 原书 © Alan A. A. Donovan &amp; Brian W. Kernighan · CC-BY 3.0</p>
+      </div>
+    </div>
+    <div class="p-footer-links">
+      <a href="v1/index.html">通俗版</a>
+      <a href="v2/index.html">精读版</a>
+      <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a>
+    </div>
   </div>
-</section>
-
-<section class="block">
-  <h2>这一版改了什么</h2>
-  <div class="feature-grid">
-    <div class="feature"><h3>概念不再跳过</h3><p>每个重要概念先讲“它解决什么问题”，再讲语法和边界，最后用例子落地——不丢步骤，也不留“自己体会”。</p></div>
-    <div class="feature"><h3>示例完整可运行</h3><p>核心程序给出完整代码、逐行拆解和运行输出；关键示例经过实际编译验证，读者可以照着重敲。</p></div>
-    <div class="feature"><h3>上下文有衔接</h3><p>每章有导读，每节有来龙去脉：这个概念为什么出现在这里、和前一节什么关系、后面会在哪用到。</p></div>
-    <div class="feature"><h3>表述直白准确</h3><p>用短句和日常类比代替译文长句，但术语、语义、边界条件以原书为准；容易想当然的地方单独标出。</p></div>
-  </div>
-</section>
-
-<section class="block">
-  <h2>推荐学习路线</h2>
-  <p class="section-lead">四个阶段，每阶段都建立在前一阶段之上；第一次读建议按顺序来，回头查资料时再按需跳转。</p>
-  <div class="stages"><a class="stage" href="ch01.html"><div class="stage-no">01</div><div class="stage-body"><div class="stage-head"><strong>语法地基</strong><span>第 1–4 章</span></div><p>从 Hello World 到数组、切片、Map、结构体，先把“Go 代码长什么样”看熟。</p></div></a><a class="stage" href="ch05.html"><div class="stage-no">02</div><div class="stage-body"><div class="stage-head"><strong>抽象工具</strong><span>第 5–7 章</span></div><p>函数、方法、接口：学会把逻辑拆开、把类型连起来，写出像样的程序。</p></div></a><a class="stage" href="ch08.html"><div class="stage-no">03</div><div class="stage-body"><div class="stage-head"><strong>并发编程</strong><span>第 8–9 章</span></div><p>Goroutine、Channel、锁与内存模型，掌握 Go 最擅长的事。</p></div></a><a class="stage" href="ch10.html"><div class="stage-no">04</div><div class="stage-body"><div class="stage-head"><strong>工程实践</strong><span>第 10–13 章</span></div><p>包与工具、测试、反射、底层编程：从能写走向能交付。</p></div></a></div>
-</section>
-
-<section class="block" id="catalog">
-  <h2>全书目录</h2>
-  <h2 class="catalog-title">开始</h2><div class="catalog">
-<a class="catalog-item" href="front.html"><strong>前言与译者序</strong><span>译者序 · Go 语言起源 · Go 语言项目 · 本书的组织 · 更多信息 · 致谢 · 本版说明</span></a>
-</div>
-<h2 class="catalog-title">正文</h2><div class="catalog">
-<a class="catalog-item" href="ch01.html" data-read-link="ch01"><strong>第 1 章 入门</strong><span>Hello World · 命令行参数 · 查找重复行 · GIF 动画 · 获取 URL · 并发 · Web 服务</span><span class="catalog-meta">约 24 分钟 · 7 节</span></a>
-<a class="catalog-item" href="ch02.html" data-read-link="ch02"><strong>第 2 章 程序结构</strong><span>命名 · 声明 · 变量与指针 · 赋值 · 类型 · 包和文件 · 作用域</span><span class="catalog-meta">约 26 分钟 · 7 节</span></a>
-<a class="catalog-item" href="ch03.html" data-read-link="ch03"><strong>第 3 章 基础数据类型</strong><span>整型 · 浮点数 · 复数 · 布尔型 · 字符串与 UTF-8 · 常量与 iota</span><span class="catalog-meta">约 26 分钟 · 6 节</span></a>
-<a class="catalog-item" href="ch04.html" data-read-link="ch04"><strong>第 4 章 复合数据类型</strong><span>数组 · Slice 与 append · Map · 结构体与嵌入 · JSON · 模板</span><span class="catalog-meta">约 34 分钟 · 6 节</span></a>
-<a class="catalog-item" href="ch05.html" data-read-link="ch05"><strong>第 5 章 函数</strong><span>函数声明 · 递归 · 多返回值 · 错误 · 函数值 · 匿名函数与闭包 · defer · panic · recover</span><span class="catalog-meta">约 38 分钟 · 10 节</span></a>
-<a class="catalog-item" href="ch06.html" data-read-link="ch06"><strong>第 6 章 方法</strong><span>方法声明 · 指针接收者 · nil 接收者 · 结构体嵌入 · 方法值与方法表达式 · Bit 数组 · 封装</span><span class="catalog-meta">约 23 分钟 · 6 节</span></a>
-<a class="catalog-item" href="ch07.html" data-read-link="ch07"><strong>第 7 章 接口</strong><span>接口约定 · 接口类型 · 实现条件 · flag.Value · 接口值 · 排序 · http.Handler · error · 表达式求值 · 类型断言与类型分支 · XML</span><span class="catalog-meta">约 42 分钟 · 15 节</span></a>
-<a class="catalog-item" href="ch08.html" data-read-link="ch08"><strong>第 8 章 Goroutines 和 Channels</strong><span>Goroutines · 并发服务器 · Channels · 管道 · select · 并发循环 · 并发爬虫 · 目录遍历 · 退出 · 聊天服务</span><span class="catalog-meta">约 43 分钟 · 10 节</span></a>
-<a class="catalog-item" href="ch09.html" data-read-link="ch09"><strong>第 9 章 基于共享变量的并发</strong><span>竞争条件 · 互斥锁 · 读写锁 · 内存同步 · sync.Once · 竞态检测 · 并发缓存 · goroutine 与线程</span><span class="catalog-meta">约 25 分钟 · 8 节</span></a>
-<a class="catalog-item" href="ch10.html" data-read-link="ch10"><strong>第 10 章 包和工具</strong><span>包简介 · 导入路径 · 包声明 · 导入声明 · 匿名导入 · 包命名 · go 工具箱</span><span class="catalog-meta">约 16 分钟 · 7 节</span></a>
-<a class="catalog-item" href="ch11.html" data-read-link="ch11"><strong>第 11 章 测试</strong><span>go test · 测试函数 · 表驱动 · 随机测试 · 白盒测试 · 外部测试包 · 覆盖率 · 基准测试 · 剖析 · 示例函数</span><span class="catalog-meta">约 23 分钟 · 6 节</span></a>
-<a class="catalog-item" href="ch12.html" data-read-link="ch12"><strong>第 12 章 反射</strong><span>为何需要反射 · reflect.Type 与 reflect.Value · Display · S 表达式 · 修改值 · 解码 · 结构体标签 · 方法集 · 忠告</span><span class="catalog-meta">约 30 分钟 · 9 节</span></a>
-<a class="catalog-item" href="ch13.html" data-read-link="ch13"><strong>第 13 章 底层编程</strong><span>unsafe.Sizeof · Alignof · Offsetof · unsafe.Pointer · uintptr 陷阱 · 深度相等 · cgo · 忠告</span><span class="catalog-meta">约 20 分钟 · 5 节</span></a>
-</div>
-<h2 class="catalog-title">附录</h2><div class="catalog">
-<a class="catalog-item" href="appendix.html"><strong>附录</strong><span>原文勘误 · 作者与译者 · 译文授权 · 其它语言 · 本版说明</span></a>
-</div>
-</section>
-
-<section class="block">
-  <div class="notice">
-    <h3>关于本站</h3>
-    <p>本站依据公开的《Go 语言圣经》中文版（<a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">gopl-zh.github.io</a>）重新整理，属于学习用途的通俗化改写。原书英文版由 Alan A. A. Donovan 与 Brian W. Kernighan 合著，中文版由社区协作翻译。内容采用 <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC-BY 3.0</a> 授权，Go 示例代码遵循 Go 项目的 BSD 协议。</p>
-    <p class="notice-sub">阅读建议：先读每章的“本章导读”，知道这一章要解决什么问题；遇到标注“易错点”的段落放慢速度；每段代码最好亲手敲一遍、改一改、看看报错。</p>
-  </div>
-</section>
-
-    </article>
-    <footer class="footer">
-      <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
-      <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
-      <p><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
-    </footer>
-  </main>
-  <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
-    <a class="toc-l2" href="#progress-block">学习进度</a>
-    <a class="toc-l2" href="#catalog">全书目录</a>
-  </aside>
-</div>
-<button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="assets/search-index.js"></script>
-<script src="assets/app.js"></script>
+</footer>
+<script src="assets/portal.js"></script>
 </body>
 </html>

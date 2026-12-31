@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-font="md">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="第 8 章 Goroutines 和 Channels：go 语句、并发 Clock/Echo 服务、无缓冲与带缓冲 channel、管道与单向 channel、并发循环、并发爬虫、select 多路复用、并发目录遍历、退出广播与聊天服务。">
+<meta name="theme-color" content="#0e7490">
+<title>第 8 章 Goroutines 和 Channels · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem("gopl2-theme");if(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.setAttribute("data-theme","dark");var f=localStorage.getItem("gopl2-font");if(f)document.documentElement.setAttribute("data-font",f);}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/css/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 8 章 Goroutines 和 Channels · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 8 章 Goroutines 和 Channels：go 语句、并发 Clock/Echo 服务、无缓冲与带缓冲 channel、管道与单向 channel、并发循环、并发爬虫、select 多路复用、并发目录遍历、退出广播与聊天服务。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch08.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 8 章 Goroutines 和 Channels · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 8 章 Goroutines 和 Channels：go 语句、并发 Clock/Echo 服务、无缓冲与带缓冲 channel、管道与单向 channel、并发循环、并发爬虫、select 多路复用、并发目录遍历、退出广播与聊天服务。">
+<link rel="stylesheet" href="../assets/version-switch.css">
+</head>
+<body data-page="ch08" data-chapter="ch08" class="page-chapter">
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.2 16.2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17l9 5 9-5"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L20 7"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v18H6a2 2 0 01-2-2V5z"/><path d="M4 17.5V19a2 2 0 002 2h13"/><path d="M8 7h7M8 11h5"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.2-1.2"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M20 15v5h-5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7L12 3z"/></symbol>
+</svg>
+<a class="skip-link" href="#content">跳到正文</a>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="index.html" aria-label="Go 语言圣经 通俗版 首页">
+    <span class="brand-mark">Go</span>
+    <span class="brand-text">Go 语言圣经 <em>通俗版</em></span>
+  </a>
+  <button id="searchTrigger" class="search-trigger" type="button" aria-label="搜索全书">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="search-trigger-text">搜索章节、概念或函数…</span>
+    <kbd>/</kbd>
+  </button>
+  <div class="topbar-actions">
+    <button id="fontBtn" class="icon-btn font-btn" type="button" aria-label="切换正文字号" title="切换字号（标准 / 大 / 特大）">Aa</button>
+    <button id="themeBtn" class="icon-btn" type="button" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+  </div>
+<nav class="ver-switch ver-inline" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch08.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch08.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+</header>
+<nav class="ver-switch ver-floating" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch08.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch08.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="站点目录">
+<nav class="side-nav">
+<div class="side-group"><span class="sg-title">开始</span></div>
+<a class="side-link" href="front.html"><span class="sl-no">序</span><span class="sl-body"><span class="sl-title">前言与译者序</span></span></a>
+<div class="side-group"><span class="sg-no">01</span><span class="sg-title">语法地基</span></div>
+<a class="side-link" href="ch01.html" data-chapter-link="ch01" data-total="7"><span class="sl-no">01</span><span class="sl-body"><span class="sl-title">入门</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch02.html" data-chapter-link="ch02" data-total="7"><span class="sl-no">02</span><span class="sl-body"><span class="sl-title">程序结构</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch03.html" data-chapter-link="ch03" data-total="6"><span class="sl-no">03</span><span class="sl-body"><span class="sl-title">基础数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch04.html" data-chapter-link="ch04" data-total="6"><span class="sl-no">04</span><span class="sl-body"><span class="sl-title">复合数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">02</span><span class="sg-title">抽象工具</span></div>
+<a class="side-link" href="ch05.html" data-chapter-link="ch05" data-total="10"><span class="sl-no">05</span><span class="sl-body"><span class="sl-title">函数</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch06.html" data-chapter-link="ch06" data-total="6"><span class="sl-no">06</span><span class="sl-body"><span class="sl-title">方法</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch07.html" data-chapter-link="ch07" data-total="15"><span class="sl-no">07</span><span class="sl-body"><span class="sl-title">接口</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">03</span><span class="sg-title">并发编程</span></div>
+<a class="side-link active" href="ch08.html" aria-current="page" data-chapter-link="ch08" data-total="10"><span class="sl-no">08</span><span class="sl-body"><span class="sl-title">Goroutines 和 Channels</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-subs"><a href="#8-1-goroutines" data-toc-id="8-1-goroutines">8.1 Goroutines</a><a href="#8-2-示例-并发的-clock-服务" data-toc-id="8-2-示例-并发的-clock-服务">8.2 示例：并发的 Clock 服务</a><a href="#8-3-示例-并发的-echo-服务" data-toc-id="8-3-示例-并发的-echo-服务">8.3 示例：并发的 Echo 服务</a><a href="#8-4-channels" data-toc-id="8-4-channels">8.4 Channels</a><a href="#8-5-并发的循环" data-toc-id="8-5-并发的循环">8.5 并发的循环</a><a href="#8-6-示例-并发的-web-爬虫" data-toc-id="8-6-示例-并发的-web-爬虫">8.6 示例：并发的 Web 爬虫</a><a href="#8-7-基于-select-的多路复用" data-toc-id="8-7-基于-select-的多路复用">8.7 基于 select 的多路复用</a><a href="#8-8-示例-并发的目录遍历" data-toc-id="8-8-示例-并发的目录遍历">8.8 示例：并发的目录遍历</a><a href="#8-9-并发的退出" data-toc-id="8-9-并发的退出">8.9 并发的退出</a><a href="#8-10-示例-聊天服务" data-toc-id="8-10-示例-聊天服务">8.10 示例：聊天服务</a><a href="#本章收束" data-toc-id="本章收束">本章收束</a></div>
+<a class="side-link" href="ch09.html" data-chapter-link="ch09" data-total="8"><span class="sl-no">09</span><span class="sl-body"><span class="sl-title">基于共享变量的并发</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">04</span><span class="sg-title">工程实践</span></div>
+<a class="side-link" href="ch10.html" data-chapter-link="ch10" data-total="7"><span class="sl-no">10</span><span class="sl-body"><span class="sl-title">包和工具</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch11.html" data-chapter-link="ch11" data-total="6"><span class="sl-no">11</span><span class="sl-body"><span class="sl-title">测试</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch12.html" data-chapter-link="ch12" data-total="9"><span class="sl-no">12</span><span class="sl-body"><span class="sl-title">反射</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch13.html" data-chapter-link="ch13" data-total="5"><span class="sl-no">13</span><span class="sl-body"><span class="sl-title">底层编程</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-title">附录</span></div>
+<a class="side-link" href="appendix.html"><span class="sl-no">附</span><span class="sl-body"><span class="sl-title">附录</span></span></a>
+</nav>
+<div class="side-foot"><a href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>返回首页</span></a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span>GitHub</span></a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>原中文版</span></a></div>
+</aside>
+  <main class="main" id="content">
+<article class="article chapter-article"><header class="chapter-cover"><div class="cover-eyebrow"><a class="pill pill-part" href="index.html#part-p3">第 8 篇 · 并发编程</a><span class="pill pill-level level-intermediate">进阶</span></div><div class="cover-row"><div class="cover-copy"><h1>第 8 章 Goroutines 和 Channels</h1><div class="chapter-lead"><p>并发程序同时推进多个任务：Web 服务器同时应付成千上万的请求，程序在渲染界面的同时后台下载数据。Go 实现并发有两条路：本章讲 <strong>goroutine 和 channel</strong>，核心思想是“不要通过共享内存来通信，而要通过通信来共享内存”（CSP 模型）；下一章讲传统的共享内存并发。Go 的并发写法很简洁，但并发程序的调试和推理比顺序程序难得多——每段代码都要想清楚“它在哪个 goroutine 里跑、访问了谁的数据、什么时候结束”。</p></div><div class="meta-row"><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 44 分钟</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>10 节</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>49 段代码</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>8 处动手练</span><span class="chip chip-progress" data-chapter-chip="ch08">已学 0 / 10 节</span></div></div><div class="cover-num" aria-hidden="true">08</div></div><div class="goals-card"><div class="goals-head"><span class="goals-icon"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></span><h2>本章目标</h2></div><ul class="goals-list"><li>理解 goroutine 的启动、退出与泄漏</li><li>掌握无缓冲/带缓冲 channel、单向 channel 与 close 规则</li><li>用 select、pipeline、worker 限制组织并发流程</li><li>用关闭 channel 广播退出，写出并发安全的服务端示例</li></ul><div class="goals-prereq"><span>读前建议</span><a href="ch05.html">第 5 章 函数</a>、<a href="ch07.html">第 7 章 接口</a></div></div><details class="toc-inline"><summary><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>本页目录</span><em>11 节</em></summary><div class="toc-inline-list"><a href="#8-1-goroutines" data-toc-id="8-1-goroutines">8.1 Goroutines</a><a href="#8-2-示例-并发的-clock-服务" data-toc-id="8-2-示例-并发的-clock-服务">8.2 示例：并发的 Clock 服务</a><a href="#8-3-示例-并发的-echo-服务" data-toc-id="8-3-示例-并发的-echo-服务">8.3 示例：并发的 Echo 服务</a><a href="#8-4-channels" data-toc-id="8-4-channels">8.4 Channels</a><a href="#8-5-并发的循环" data-toc-id="8-5-并发的循环">8.5 并发的循环</a><a href="#8-6-示例-并发的-web-爬虫" data-toc-id="8-6-示例-并发的-web-爬虫">8.6 示例：并发的 Web 爬虫</a><a href="#8-7-基于-select-的多路复用" data-toc-id="8-7-基于-select-的多路复用">8.7 基于 select 的多路复用</a><a href="#8-8-示例-并发的目录遍历" data-toc-id="8-8-示例-并发的目录遍历">8.8 示例：并发的目录遍历</a><a href="#8-9-并发的退出" data-toc-id="8-9-并发的退出">8.9 并发的退出</a><a href="#8-10-示例-聊天服务" data-toc-id="8-10-示例-聊天服务">8.10 示例：聊天服务</a><a href="#本章收束" data-toc-id="本章收束">本章收束</a></div></details></header><div class="prose"><h2 id="8-1-goroutines" data-sec="1">8.1 Goroutines <a class="anchor" href="#8-1-goroutines" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>在 Go 里，每个并发执行单元叫一个 <strong>goroutine</strong>。程序启动时，<code>main</code> 函数就在一个 goroutine 里运行（叫 main goroutine）。新建 goroutine 的语法就是在函数或方法调用前加关键字 <code>go</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">f()    <span class="cmt">// 调用 f，等它返回</span>
+<span class="kw">go</span> f() <span class="cmt">// 新建一个 goroutine 调用 f，不等它</span></code></pre></div>
+<p><code>go</code> 语句本身立即结束，被调用的函数在<strong>新的 goroutine</strong> 里异步执行。看一个例子：<code>main</code> 要算第 45 个斐波那契数，递归算法很慢，趁它算的时候显示一个旋转的“加载中”图标：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	<span class="kw">go</span> spinner(<span class="num">100</span> * time.Millisecond)
+	<span class="kw">const</span> n = <span class="num">45</span>
+	fibN := fib(n) <span class="cmt">// 很慢</span>
+	fmt.Printf(<span class="str">"\rFibonacci(%d) = %d\n"</span>, n, fibN)
+}
+
+<span class="kw">func</span> spinner(delay time.Duration) {
+	<span class="kw">for</span> {
+		<span class="kw">for</span> _, r := <span class="kw">range</span> <span class="str">`-\|/`</span> {
+			fmt.Printf(<span class="str">"\r%c"</span>, r)
+			time.Sleep(delay)
+		}
+	}
+}
+
+<span class="kw">func</span> fib(x <span class="typ">int</span>) <span class="typ">int</span> {
+	<span class="kw">if</span> x &lt; <span class="num">2</span> {
+		<span class="kw">return</span> x
+	}
+	<span class="kw">return</span> fib(x-<span class="num">1</span>) + fib(x-<span class="num">2</span>)
+}</code></pre></div>
+<p>几秒后 <code>fib(45)</code> 返回，打印：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">Fibonacci(45) = 1134903170</code></pre></div>
+<p><strong>重点</strong>：<code>main</code> 函数返回时，所有 goroutine 都会被直接终止，程序退出。Go 没有“在一个 goroutine 里强行终止另一个”的办法；想让后台任务停下，只能<strong>通过通信请它自己结束</strong>（8.9 节）。这里 <code>spinner</code> 永远不结束，但 <code>main</code> 一返回它也就跟着结束了。</p>
+<p>goroutine 和操作系统线程的区别（9.8 节细讲）：goroutine 的栈很小且按需增长，调度由 Go 运行时负责，创建一个 goroutine 的开销远比一个线程小，一个程序里同时跑几十万个 goroutine 是正常的。</p>
+<h2 id="8-2-示例-并发的-clock-服务" data-sec="1">8.2 示例：并发的 Clock 服务 <a class="anchor" href="#8-2-示例-并发的-clock-服务" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>网络编程是并发的经典用武之地：服务器要同时服务很多彼此独立的客户端。先写一个<strong>顺序版</strong>时钟服务器：每隔一秒把当前时间写给客户端。</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Clock1 是一个 TCP 服务器，周期性写入当前时间。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"io"</span>
+	<span class="str">"log"</span>
+	<span class="str">"net"</span>
+	<span class="str">"time"</span>
+)
+
+<span class="kw">func</span> main() {
+	listener, err := net.Listen(<span class="str">"tcp"</span>, <span class="str">"localhost:8000"</span>)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+
+	<span class="kw">for</span> {
+		conn, err := listener.Accept()
+		<span class="kw">if</span> err != <span class="lit">nil</span> {
+			log.Print(err) <span class="cmt">// 例如连接被中断</span>
+			<span class="kw">continue</span>
+		}
+		handleConn(conn) <span class="cmt">// 一次只处理一个连接</span>
+	}
+}
+
+<span class="kw">func</span> handleConn(c net.Conn) {
+	<span class="kw">defer</span> c.Close()
+	<span class="kw">for</span> {
+		_, err := io.WriteString(c, time.Now().Format(<span class="str">"15:04:05\n"</span>))
+		<span class="kw">if</span> err != <span class="lit">nil</span> {
+			<span class="kw">return</span> <span class="cmt">// 例如客户端断开</span>
+		}
+		time.Sleep(<span class="num">1</span> * time.Second)
+	}
+}</code></pre></div>
+<ul>
+<li><code>net.Listen("tcp", "localhost:8000")</code> 返回一个 <code>net.Listener</code>，负责监听端口；</li>
+<li><code>listener.Accept()</code> <strong>阻塞</strong>，直到有新连接进来，返回一个代表这条连接的 <code>net.Conn</code>；</li>
+<li><code>net.Conn</code> 实现了 <code>io.Writer</code>（和 <code>io.Reader</code>），可以直接 <code>io.WriteString</code>；</li>
+<li><code>handleConn</code> 循环写时间，写失败（多半是客户端关了）就返回，<code>defer c.Close()</code> 关闭连接；</li>
+<li><code>time.Time.Format</code> 的模板很特别：用参考时刻 <code>Mon Jan 2 03:04:05PM 2006 UTC-0700</code>（即 2006-01-02 15:04:05）作样板，模板里出现什么就按那个部分格式化。<code>"15:04:05"</code> 输出 24 小时制时:分:秒。</li>
+</ul>
+<p>用 <code>nc</code> 或 <code>telnet</code> 测试：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="bash">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ ./clock1 &amp;
+$ nc localhost 8000
+13:58:54
+13:58:55
+13:58:56</code></pre></div>
+<p>也可以写一个 Go 客户端（后面会反复用 <code>mustCopy</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Netcat1 是只读的 TCP 客户端。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"io"</span>
+	<span class="str">"log"</span>
+	<span class="str">"net"</span>
+	<span class="str">"os"</span>
+)
+
+<span class="kw">func</span> main() {
+	conn, err := net.Dial(<span class="str">"tcp"</span>, <span class="str">"localhost:8000"</span>)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+	<span class="kw">defer</span> conn.Close()
+	mustCopy(os.Stdout, conn)
+}
+
+<span class="kw">func</span> mustCopy(dst io.Writer, src io.Reader) {
+	<span class="kw">if</span> _, err := io.Copy(dst, src); err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+}</code></pre></div>
+<p><code>mustCopy</code> 把连接里的数据复制到标准输出，直到对端关闭（<code>io.Copy</code> 返回）。</p>
+<p>问题来了：再开一个客户端，会发现它<strong>收不到任何数据</strong>——因为服务器还在 <code>handleConn</code> 里循环处理第一个连接，根本没回到 <code>Accept</code>。改一个词就能支持并发：在调用 <code>handleConn</code> 前加 <code>go</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">for</span> {
+	conn, err := listener.Accept()
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Print(err)
+		<span class="kw">continue</span>
+	}
+	<span class="kw">go</span> handleConn(conn) <span class="cmt">// 并发处理连接</span>
+}</code></pre></div>
+<p>现在多个客户端可以同时收到时间了。每个连接一个 goroutine，它们各自独立地每秒写时间，互不阻塞。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>让 <code>clock2</code> 支持 <code>-port</code> 参数，再写一个 <code>clockwall</code> 客户端同时连接多个时钟服务器，把各服务器的时间排列成一张表显示（可以在本机起几个实例，用 <code>TZ=US/Eastern</code>、<code>TZ=Asia/Tokyo</code> 等环境变量模拟不同时区）。</li>
+<li>实现一个并发 FTP 服务器：支持 <code>cd</code>、<code>ls</code>、<code>get</code>、<code>send</code>、<code>close</code> 等命令。</li>
+</ol></div></div>
+<h2 id="8-3-示例-并发的-echo-服务" data-sec="1">8.3 示例：并发的 Echo 服务 <a class="anchor" href="#8-3-示例-并发的-echo-服务" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>这次服务器在一个连接内使用多个 goroutine。最简单的 echo 服务只是把收到的内容原样写回：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> handleConn(c net.Conn) {
+	io.Copy(c, c) <span class="cmt">// 注意：忽略错误</span>
+	c.Close()
+}</code></pre></div>
+<p>有意思一点的“回响”服务：先大声 <code>HELLO</code>，延迟后正常 <code>Hello</code>，再延迟后小声 <code>hello</code>，声音渐渐消失：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> echo(c net.Conn, shout <span class="typ">string</span>, delay time.Duration) {
+	fmt.Fprintln(c, <span class="str">"\t"</span>, strings.ToUpper(shout))
+	time.Sleep(delay)
+	fmt.Fprintln(c, <span class="str">"\t"</span>, shout)
+	time.Sleep(delay)
+	fmt.Fprintln(c, <span class="str">"\t"</span>, strings.ToLower(shout))
+}
+
+<span class="kw">func</span> handleConn(c net.Conn) {
+	input := bufio.NewScanner(c)
+	<span class="kw">for</span> input.Scan() {
+		echo(c, input.Text(), <span class="num">1</span>*time.Second)
+	}
+	c.Close()
+}</code></pre></div>
+<p>客户端 <code>netcat2</code> 需要同时做两件事：从键盘读输入发给服务器，以及把服务器的响应打印出来。两个方向各用一个 goroutine：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	conn, err := net.Dial(<span class="str">"tcp"</span>, <span class="str">"localhost:8000"</span>)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+	<span class="kw">defer</span> conn.Close()
+	<span class="kw">go</span> mustCopy(os.Stdout, conn) <span class="cmt">// 后台：打印服务器响应</span>
+	mustCopy(conn, os.Stdin)     <span class="cmt">// 主 goroutine：把键盘输入发给服务器</span>
+}</code></pre></div>
+<p>注意：当主 goroutine 读完标准输入（Ctrl+D，Windows 是 Ctrl+Z）后程序就退出了，后台 goroutine 里还没完成的工作会被丢掉——8.4.1 节用 channel 让 main 等待它结束。</p>
+<p>按顺序处理的会话长这样：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">Hello?
+    HELLO?
+    Hello?
+    hello?
+Is there anybody there?
+    IS THERE ANYBODY THERE?
+Yooo-hooo!
+    Is there anybody there?
+    is there anybody there?
+    YOOO-HOOO!
+    Yooo-hooo!
+    yooo-hooo!</code></pre></div>
+<p>第二个喊话要等第一个的三次回声（2 秒）全部完成才被处理。现实中的回声应该是叠加的，所以给 <code>echo</code> 调用也加上 <code>go</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> handleConn(c net.Conn) {
+	input := bufio.NewScanner(c)
+	<span class="kw">for</span> input.Scan() {
+		<span class="kw">go</span> echo(c, input.Text(), <span class="num">1</span>*time.Second)
+	}
+	c.Close()
+}</code></pre></div>
+<p>此时响应会交错出现。注意：<code>go</code> 后面函数的参数在 <strong><code>go</code> 语句执行时</strong>就求值了，所以 <code>input.Text()</code> 取到的是当前这一行，而不是循环结束后共享变量的值。</p>
+<div class="callout callout-warn"><div class="callout-title">并发调用方法不一定安全</div><div class="callout-body"><p><code>echo</code> 现在被多个 goroutine 并发地往同一个 <code>net.Conn</code> 写。很多类型的方法并发调用并不安全；<code>net.Conn</code> 的写是内部加锁的，但换成别的对象就不一定了。下一章会系统讲并发安全。</p></div></div>
+<h2 id="8-4-channels" data-sec="1">8.4 Channels <a class="anchor" href="#8-4-channels" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>goroutine 是并发的执行体，<strong>channel</strong> 是它们之间的通信管道：一个 goroutine 通过 channel 把值发给另一个 goroutine。channel 有类型，<code>chan int</code> 表示“传递 int 的 channel”。</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ch := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>) <span class="cmt">// ch 的类型是 chan int</span></code></pre></div>
+<p>和 map 一样，channel 是<strong>引用</strong>：复制 channel、把它传给函数，复制的都是对同一个 channel 对象的引用。零值是 <code>nil</code>。两个同类型 channel 可以用 <code>==</code> 比较（指向同一个对象才相等），也可以和 <code>nil</code> 比较。</p>
+<p>channel 的两个核心操作是<strong>发送</strong>和<strong>接收</strong>，都用 <code>&lt;-</code> 运算符：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ch &lt;- x  <span class="cmt">// 发送语句：把 x 发给 ch</span>
+x = &lt;-ch <span class="cmt">// 接收表达式：从 ch 接收并赋给 x</span>
+&lt;-ch     <span class="cmt">// 接收语句：丢弃结果</span></code></pre></div>
+<p><code>close(ch)</code> 关闭 channel：</p>
+<ul>
+<li>关闭之后<strong>再发送</strong>会 panic；</li>
+<li>关闭之后<strong>接收</strong>仍能拿到之前已发送但还没被取走的数据；</li>
+<li>数据取完后，后续接收立即返回零值，不再阻塞。</li>
+</ul>
+<p><code>make(chan int)</code>、<code>make(chan int, 0)</code> 创建<strong>无缓冲</strong> channel；<code>make(chan int, 3)</code> 创建<strong>带缓冲</strong> channel，容量为 3。下面先讲无缓冲，再讲带缓冲。</p>
+<h3 id="8-4-1-无缓冲-channels">8.4.1 无缓冲 Channels <a class="anchor" href="#8-4-1-无缓冲-channels" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>无缓冲 channel 上的<strong>发送会阻塞</strong>，直到另一个 goroutine 在同一个 channel 上执行接收；值传过去之后，两边才能继续。反过来，<strong>接收先发生也会阻塞</strong>，直到有发送。</p>
+<p>所以无缓冲 channel 的一次发送和接收也是一次<strong>同步</strong>，它也叫“同步 channel”。当通过无缓冲 channel 发送数据时，<strong>接收者收到数据发生在发送者被唤醒之前</strong>——这在 Go 的内存模型里叫 happens-before 关系：接收方能看到发送方在发送之前做的所有操作。下一章讲共享内存时会反复用到这个概念。</p>
+<p>回到 <code>netcat2</code>，我们希望主 goroutine 关掉标准输入后，<strong>等后台的打印 goroutine 也结束</strong>再退出。用一个 channel 来同步：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	conn, err := net.Dial(<span class="str">"tcp"</span>, <span class="str">"localhost:8000"</span>)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+	done := <span class="bi">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{})
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		io.Copy(os.Stdout, conn) <span class="cmt">// 注意：忽略错误</span>
+		log.Println(<span class="str">"done"</span>)
+		done &lt;- <span class="kw">struct</span>{}{} <span class="cmt">// 通知主 goroutine</span>
+	}()
+	mustCopy(conn, os.Stdin)
+	conn.Close()
+	&lt;-done <span class="cmt">// 等待后台 goroutine 结束</span>
+}</code></pre></div>
+<p>流程：用户关闭标准输入 → 主 goroutine 的 <code>mustCopy</code> 返回 → <code>conn.Close()</code> 关闭连接 → 服务器读到 EOF 后停止；同时后台 goroutine 的 <code>io.Copy</code> 因连接被关闭而返回（可能带一个 “read from closed connection” 错误，这里忽略）→ 打印 <code>done</code> → 向 <code>done</code> 发信号 → 主 goroutine 收到信号，程序退出。因此 <code>done</code> 一定能在退出前打印出来。</p>
+<div class="callout callout-tip"><div class="callout-title">为什么用 struct{}？</div><div class="callout-body"><p>有时我们只关心“事件发生了”，不关心带什么值。空结构体 <code>struct{}</code> 不占空间，是最合适的“纯信号”。用 <code>bool</code> 或 <code>int</code> 也行（<code>done &lt;- 1</code> 还更短），但 <code>struct{}</code> 明确表达“这里没有数据，只是同步”。</p></div></div>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>把 <code>netcat3</code> 主 goroutine 里的 <code>conn.Close()</code> 改成只关闭写方向：<code>conn.(*net.TCPConn).CloseWrite()</code>。这样后台 goroutine 还能继续把服务器后续发回的响应打完。</p></div></div>
+<h3 id="8-4-2-串联的-channels-pipeline">8.4.2 串联的 Channels（Pipeline） <a class="anchor" href="#8-4-2-串联的-channels-pipeline" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>把多个 goroutine 用 channel 串成一条流水线：前一个的输出 channel 是后一个的输入 channel。下面的程序用两个 channel 连接三个 goroutine：</p>
+<figure class="diagram" data-diagram="ch08-pipeline"><svg viewBox="0 0 780 150" role="img" aria-label="三个 goroutine 通过两个 channel 串联成管道">
+  <defs>
+    <marker id="arr8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" class="arrhead"/>
+    </marker>
+  </defs>
+  <rect x="8" y="38" width="150" height="52" class="box"/>
+  <text x="83" y="60" class="txt" text-anchor="middle">counter</text>
+  <text x="83" y="80" class="muted" text-anchor="middle">0, 1, 2, …</text>
+  <line x1="160" y1="64" x2="250" y2="64" class="arr" marker-end="url(#arr8)"/>
+  <text x="205" y="50" class="muted" text-anchor="middle">naturals</text>
+  <rect x="258" y="38" width="150" height="52" class="box"/>
+  <text x="333" y="60" class="txt" text-anchor="middle">squarer</text>
+  <text x="333" y="80" class="muted" text-anchor="middle">x*x</text>
+  <line x1="410" y1="64" x2="500" y2="64" class="arr" marker-end="url(#arr8)"/>
+  <text x="455" y="50" class="muted" text-anchor="middle">squares</text>
+  <rect x="508" y="38" width="170" height="52" class="box"/>
+  <text x="593" y="60" class="txt" text-anchor="middle">printer</text>
+  <text x="593" y="80" class="muted" text-anchor="middle">main goroutine</text>
+  <text x="8" y="124" class="muted">每个 goroutine 是一个死循环；最后一个 printer 在主 goroutine 里运行，打印从 squares 收到的值。</text>
+</svg><button class="diagram-zoom" type="button" aria-label="放大查看图示"><svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg><span>放大查看</span></button><figcaption>图 8-1　channel 管道：三个 goroutine，两个 channel</figcaption></figure>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	naturals := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>)
+	squares := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>)
+
+	<span class="cmt">// 计数器</span>
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		<span class="kw">for</span> x := <span class="num">0</span>; ; x++ {
+			naturals &lt;- x
+		}
+	}()
+
+	<span class="cmt">// 平方器</span>
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		<span class="kw">for</span> {
+			x := &lt;-naturals
+			squares &lt;- x * x
+		}
+	}()
+
+	<span class="cmt">// 打印机（在 main goroutine 中）</span>
+	<span class="kw">for</span> {
+		fmt.Println(&lt;-squares)
+	}
+}</code></pre></div>
+<p>输出 <code>0 1 4 9 16 ...</code>，永远不会停。如果只想生成有限个数，发送方需要告诉接收方“没有更多了”，办法就是 <strong>close</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="bi">close</span>(naturals)</code></pre></div>
+<p>关闭后，<code>naturals</code> 里剩余的值会被正常接收；取完之后再接收立即返回零值（<code>int</code> 就是 0），<strong>不会阻塞</strong>。所以接收方不能只靠 <code>&lt;-naturals</code> 判断结束，要用双值形式：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">x, ok := &lt;-naturals <span class="cmt">// ok 为 false 表示 channel 已关闭且没有值了</span></code></pre></div>
+<p>或者更简洁，直接用 <code>range</code> 遍历 channel——它依次接收，直到 channel 关闭并取空：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// pipeline2：生成 0..99 的平方</span>
+<span class="kw">func</span> main() {
+	naturals := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>)
+	squares := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>)
+
+	<span class="cmt">// 计数器</span>
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		<span class="kw">for</span> x := <span class="num">0</span>; x &lt; <span class="num">100</span>; x++ {
+			naturals &lt;- x
+		}
+		<span class="bi">close</span>(naturals)
+	}()
+
+	<span class="cmt">// 平方器</span>
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		<span class="kw">for</span> x := <span class="kw">range</span> naturals {
+			squares &lt;- x * x
+		}
+		<span class="bi">close</span>(squares)
+	}()
+
+	<span class="cmt">// 打印机（在 main goroutine 中）</span>
+	<span class="kw">for</span> x := <span class="kw">range</span> squares {
+		fmt.Println(x)
+	}
+}</code></pre></div>
+<p>关于关闭 channel 的规则：</p>
+<ul>
+<li><strong>只有发送方需要关闭</strong>，用于告诉接收方“数据发完了”。接收方不需要、也不应该关闭它。</li>
+<li>不是每个 channel 都必须关闭；没人再引用的 channel 会被垃圾回收（这和文件必须 <code>Close</code> 释放系统资源不同）。</li>
+<li>重复关闭、关闭 nil channel、向已关闭的 channel 发送，都会 panic。</li>
+<li>关闭一个 channel 还是一次<strong>广播</strong>——8.9 节会利用这一点通知所有 goroutine 退出。</li>
+</ul>
+<h3 id="8-4-3-单向-channel">8.4.3 单向 Channel <a class="anchor" href="#8-4-3-单向-channel" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>把三个 goroutine 拆成三个函数时，签名写成 <code>func squarer(out, in chan int)</code> 并不能表达“<code>in</code> 只读、<code>out</code> 只写”。Go 提供<strong>单向 channel 类型</strong>：</p>
+<ul>
+<li><code>chan&lt;- int</code>：只发送的 channel；</li>
+<li><code>&lt;-chan int</code>：只接收的 channel。</li>
+</ul>
+<p>箭头和 <code>chan</code> 的相对位置表示方向。编译器会检查，违规会编译错误；只接收 channel 上调用 <code>close</code> 也是编译错误，因为只有发送方该关闭它。</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> counter(out <span class="kw">chan</span>&lt;- <span class="typ">int</span>) {
+	<span class="kw">for</span> x := <span class="num">0</span>; x &lt; <span class="num">100</span>; x++ {
+		out &lt;- x
+	}
+	<span class="bi">close</span>(out)
+}
+
+<span class="kw">func</span> squarer(out <span class="kw">chan</span>&lt;- <span class="typ">int</span>, in &lt;-<span class="kw">chan</span> <span class="typ">int</span>) {
+	<span class="kw">for</span> v := <span class="kw">range</span> in {
+		out &lt;- v * v
+	}
+	<span class="bi">close</span>(out)
+}
+
+<span class="kw">func</span> printer(in &lt;-<span class="kw">chan</span> <span class="typ">int</span>) {
+	<span class="kw">for</span> v := <span class="kw">range</span> in {
+		fmt.Println(v)
+	}
+}
+
+<span class="kw">func</span> main() {
+	naturals := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>)
+	squares := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>)
+	<span class="kw">go</span> counter(naturals)
+	<span class="kw">go</span> squarer(squares, naturals)
+	printer(squares)
+}</code></pre></div>
+<p>调用 <code>counter(naturals)</code> 时，<code>chan int</code> 会<strong>隐式转换</strong>成 <code>chan&lt;- int</code>；<code>printer(squares)</code> 同理转成 <code>&lt;-chan int</code>。双向转单向可以，单向转双向没有语法。</p>
+<h3 id="8-4-4-带缓存的-channels">8.4.4 带缓存的 Channels <a class="anchor" href="#8-4-4-带缓存的-channels" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>带缓冲的 channel 内部有一个<strong>队列</strong>，容量由 <code>make</code> 的第二个参数指定：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ch = <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">string</span>, <span class="num">3</span>)</code></pre></div>
+<ul>
+<li>发送：元素进队尾；队列满时发送方阻塞，直到有人接收腾出位置。</li>
+<li>接收：元素从队首取出；队列空时接收方阻塞，直到有人发送。</li>
+<li><code>cap(ch)</code> 是队列容量，<code>len(ch)</code> 是当前队列里的元素个数。</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ch &lt;- <span class="str">"A"</span>
+ch &lt;- <span class="str">"B"</span>
+ch &lt;- <span class="str">"C"</span> <span class="cmt">// 此时队列满，再来一次发送就阻塞</span>
+
+fmt.Println(&lt;-ch) <span class="cmt">// A</span>
+fmt.Println(<span class="bi">len</span>(ch), <span class="bi">cap</span>(ch)) <span class="cmt">// 2 3</span>
+fmt.Println(&lt;-ch) <span class="cmt">// B</span>
+fmt.Println(&lt;-ch) <span class="cmt">// C</span></code></pre></div>
+<p>缓冲队列<strong>解耦</strong>了发送方和接收方：只要队列没满、没空，两边都不必互相等待。它就像一个固定容量的传送带。</p>
+<figure class="diagram" data-diagram="ch08-channel"><svg viewBox="0 0 780 252" role="img" aria-label="无缓冲 channel 与带缓冲 channel 的对比">
+  <defs>
+    <marker id="arr8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" class="arrhead"/>
+    </marker>
+  </defs>
+
+  <text x="8" y="22" class="txt">无缓冲：make(chan T)</text>
+  <rect x="8" y="36" width="168" height="46" rx="7" class="box"/>
+  <text x="92" y="56" class="muted" text-anchor="middle">发送方 G1</text>
+  <text x="92" y="73" class="muted" text-anchor="middle">ch &lt;- x</text>
+  <rect x="604" y="36" width="168" height="46" rx="7" class="box"/>
+  <text x="688" y="56" class="muted" text-anchor="middle">接收方 G2</text>
+  <text x="688" y="73" class="muted" text-anchor="middle">&lt;-ch</text>
+  <line x1="180" y1="59" x2="300" y2="59" class="arr" marker-end="url(#arr8b)"/>
+  <line x1="600" y1="59" x2="480" y2="59" class="arr" marker-end="url(#arr8b)"/>
+  <rect x="304" y="42" width="172" height="34" rx="17" class="hl2"/>
+  <text x="390" y="64" class="muted" text-anchor="middle">必须同时就绪，才能交接</text>
+  <text x="8" y="104" class="muted">容量是 0：发送方阻塞到有人接收，接收方阻塞到有人发送；交接完成本身就是一次同步（happens-before）。</text>
+
+  <text x="8" y="144" class="txt">带缓冲：make(chan T, 3)</text>
+  <rect x="8" y="160" width="150" height="46" rx="7" class="box"/>
+  <text x="83" y="180" class="muted" text-anchor="middle">发送方 G1</text>
+  <text x="83" y="197" class="muted" text-anchor="middle">ch &lt;- x</text>
+  <line x1="162" y1="183" x2="214" y2="183" class="arr" marker-end="url(#arr8b)"/>
+
+  <rect x="220" y="164" width="76" height="38" rx="6" class="hl"/>
+  <text x="258" y="188" class="txt" text-anchor="middle">A</text>
+  <rect x="304" y="164" width="76" height="38" rx="6" class="hl"/>
+  <text x="342" y="188" class="txt" text-anchor="middle">B</text>
+  <rect x="388" y="164" width="76" height="38" rx="6" class="box"/>
+  <text x="426" y="188" class="muted" text-anchor="middle">空位</text>
+  <text x="342" y="224" class="muted" text-anchor="middle">队列：len(ch) = 2，cap(ch) = 3</text>
+
+  <line x1="468" y1="183" x2="598" y2="183" class="arr" marker-end="url(#arr8b)"/>
+  <rect x="604" y="160" width="168" height="46" rx="7" class="box"/>
+  <text x="688" y="180" class="muted" text-anchor="middle">接收方 G2</text>
+  <text x="688" y="197" class="muted" text-anchor="middle">&lt;-ch（取队首）</text>
+  <text x="8" y="244" class="muted">没满就能发、没空就能收；只有队列满时发送阻塞、队列空时接收阻塞。</text>
+</svg><button class="diagram-zoom" type="button" aria-label="放大查看图示"><svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg><span>放大查看</span></button><figcaption>图 8-2　无缓冲 channel 要求收发双方同步交接；带缓冲 channel 用队列解耦收发</figcaption></figure>
+<div class="callout callout-warn"><div class="callout-title">不要在同一 goroutine 里把带缓冲 channel 当队列用</div><div class="callout-body"><p>如果只是想要一个先进先出的队列，用 slice 就好。带缓冲 channel 和 goroutine 调度器是绑在一起的：容量满了以后，如果<strong>没有别的 goroutine</strong> 来接收，发送方（可能是整个程序）就会永远阻塞，形成死锁。</p></div></div>
+<p>看一个缓冲 channel 的经典应用：同时向三个镜像站点请求，谁先回来就用谁的回答：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> mirroredQuery() <span class="typ">string</span> {
+	responses := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">string</span>, <span class="num">3</span>)
+	<span class="kw">go</span> <span class="kw">func</span>() { responses &lt;- request(<span class="str">"asia.gopl.io"</span>) }()
+	<span class="kw">go</span> <span class="kw">func</span>() { responses &lt;- request(<span class="str">"europe.gopl.io"</span>) }()
+	<span class="kw">go</span> <span class="kw">func</span>() { responses &lt;- request(<span class="str">"americas.gopl.io"</span>) }()
+	<span class="kw">return</span> &lt;-responses <span class="cmt">// 返回最快的那一个</span>
+}
+
+<span class="kw">func</span> request(hostname <span class="typ">string</span>) (response <span class="typ">string</span>) { <span class="cmt">/* ... */</span> }</code></pre></div>
+<p>这里 <code>responses</code> 的容量是 3 很重要：函数只取走第一个响应就返回了，另外两个 goroutine 仍会各自发送一次——因为缓冲区有空位，它们能发完然后正常退出。如果换成无缓冲 channel，慢的那两个 goroutine 将永远阻塞在发送上，没人再来接收——这叫 <strong>goroutine 泄漏</strong>（goroutine leak）。泄漏的 goroutine 不会被垃圾回收，可能拖住整个程序甚至耗尽内存，所以<strong>每个启动的 goroutine 都要有办法退出</strong>。</p>
+<p>缓冲 vs 无缓冲怎么选？</p>
+<ul>
+<li>无缓冲：发送和接收严格同步，每条发送都确保接收方已经接住；适合需要“交接确认”的场合。</li>
+<li>有缓冲：发送和接收解耦，适合生产和消费速度有波动、需要吸收抖峰的流水线（像蛋糕店里厨师之间放一两个成品的位置）。</li>
+<li>缓冲区的容量会影响正确性：如果“接收前必须先发完 n 个”却给了小于 n 的缓冲，就会死锁。</li>
+</ul>
+<h2 id="8-5-并发的循环" data-sec="1">8.5 并发的循环 <a class="anchor" href="#8-5-并发的循环" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>很多循环里的各轮迭代互不依赖，比如给一批图片生成缩略图（<code>thumbnail.ImageFile</code> 读入图片并在同目录写出缩略图，返回文件名和错误）：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> makeThumbnails(filenames []<span class="typ">string</span>) {
+	<span class="kw">for</span> _, f := <span class="kw">range</span> filenames {
+		<span class="kw">if</span> _, err := thumbnail.ImageFile(f); err != <span class="lit">nil</span> {
+			log.Println(err)
+		}
+	}
+}</code></pre></div>
+<p>这种“各轮迭代完全独立”的问题叫易并行问题。直接改写加 <code>go</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// 错误示范！</span>
+<span class="kw">func</span> makeThumbnails2(filenames []<span class="typ">string</span>) {
+	<span class="kw">for</span> _, f := <span class="kw">range</span> filenames {
+		<span class="kw">go</span> thumbnail.ImageFile(f) <span class="cmt">// 忽略错误</span>
+	}
+}</code></pre></div>
+<p>这个版本“快”得反常：<code>makeThumbnails2</code> 启动完所有 goroutine 立刻返回了，<strong>没有等它们做完</strong>。要让函数等所有任务完成，得让 goroutine 汇报完成事件：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> makeThumbnails3(filenames []<span class="typ">string</span>) {
+	ch := <span class="bi">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{})
+	<span class="kw">for</span> _, f := <span class="kw">range</span> filenames {
+		<span class="kw">go</span> <span class="kw">func</span>(f <span class="typ">string</span>) {
+			thumbnail.ImageFile(f) <span class="cmt">// 忽略错误</span>
+			ch &lt;- <span class="kw">struct</span>{}{}
+		}(f)
+	}
+	<span class="cmt">// 等待所有 goroutine 完成</span>
+	<span class="kw">for</span> <span class="kw">range</span> filenames {
+		&lt;-ch
+	}
+}</code></pre></div>
+<p>注意 <code>f</code> 是作为参数传进闭包的。如果直接引用循环变量，在 Go 1.22 之前，所有闭包共享同一个 <code>f</code>，goroutine 真正执行时循环可能已经结束，<code>f</code> 变成了最后一个文件名——这就是 5.6.1 节讲过的循环变量捕获问题。Go 1.22 起每轮迭代有新的 <code>f</code>，但显式传参在旧代码和旧模块里仍然是正确写法，读起来也更清楚。</p>
+<h3 id="返回错误">返回错误 <a class="anchor" href="#返回错误" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>把 <code>ImageFile</code> 的错误传回来。下面的写法有一个隐蔽的 bug：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// 有 bug：可能泄漏 goroutine！</span>
+<span class="kw">func</span> makeThumbnails4(filenames []<span class="typ">string</span>) <span class="typ">error</span> {
+	errors := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">error</span>)
+	<span class="kw">for</span> _, f := <span class="kw">range</span> filenames {
+		<span class="kw">go</span> <span class="kw">func</span>(f <span class="typ">string</span>) {
+			_, err := thumbnail.ImageFile(f)
+			errors &lt;- err
+		}(f)
+	}
+	<span class="kw">for</span> <span class="kw">range</span> filenames {
+		<span class="kw">if</span> err := &lt;-errors; err != <span class="lit">nil</span> {
+			<span class="kw">return</span> err <span class="cmt">// 注意：还有 goroutine 在往 errors 发送，会被永远阻塞</span>
+		}
+	}
+	<span class="kw">return</span> <span class="lit">nil</span>
+}</code></pre></div>
+<p>一旦收到第一个错误就 <code>return</code>，没有 goroutine 继续接收 <code>errors</code> 了，剩下的 worker 会永远卡在 <code>errors &lt;- err</code> 上，造成 goroutine 泄漏。最简单的修法是给 channel 加上足够的缓冲，让 worker 能发完就退出：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">errors := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">error</span>, <span class="bi">len</span>(filenames))</code></pre></div>
+<p>下面这个版本用带缓冲 channel 返回每个文件的缩略图文件名和错误（顺序任意）：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> makeThumbnails5(filenames []<span class="typ">string</span>) (thumbfiles []<span class="typ">string</span>, err <span class="typ">error</span>) {
+	<span class="kw">type</span> item <span class="kw">struct</span> {
+		thumbfile <span class="typ">string</span>
+		err       <span class="typ">error</span>
+	}
+
+	ch := <span class="bi">make</span>(<span class="kw">chan</span> item, <span class="bi">len</span>(filenames))
+	<span class="kw">for</span> _, f := <span class="kw">range</span> filenames {
+		<span class="kw">go</span> <span class="kw">func</span>(f <span class="typ">string</span>) {
+			<span class="kw">var</span> it item
+			it.thumbfile, it.err = thumbnail.ImageFile(f)
+			ch &lt;- it
+		}(f)
+	}
+
+	<span class="kw">for</span> <span class="kw">range</span> filenames {
+		it := &lt;-ch
+		<span class="kw">if</span> it.err != <span class="lit">nil</span> {
+			<span class="kw">return</span> <span class="lit">nil</span>, it.err
+		}
+		thumbfiles = <span class="bi">append</span>(thumbfiles, it.thumbfile)
+	}
+	<span class="kw">return</span> thumbfiles, <span class="lit">nil</span>
+}</code></pre></div>
+<h3 id="不知道任务数时-sync-waitgroup">不知道任务数时：sync.WaitGroup <a class="anchor" href="#不知道任务数时-sync-waitgroup" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>如果文件名是从 channel 里一个个读进来的，循环次数事先不知道，就不能用“收 N 次”来等待。这时用 <strong><code>sync.WaitGroup</code></strong>：一个并发安全的计数器，<code>Add(1)</code> 加一、<code>Done()</code> 减一、<code>Wait()</code> 阻塞到计数器归零。</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// makeThumbnails6 对从 channel 收到的每个文件生成缩略图，</span>
+<span class="cmt">// 返回生成文件的总字节数。</span>
+<span class="kw">func</span> makeThumbnails6(filenames &lt;-<span class="kw">chan</span> <span class="typ">string</span>) <span class="typ">int64</span> {
+	sizes := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int64</span>)
+	<span class="kw">var</span> wg sync.WaitGroup <span class="cmt">// 正在工作的 goroutine 数量</span>
+	<span class="kw">for</span> f := <span class="kw">range</span> filenames {
+		wg.Add(<span class="num">1</span>)
+		<span class="kw">go</span> <span class="kw">func</span>(f <span class="typ">string</span>) {
+			<span class="kw">defer</span> wg.Done()
+			thumb, err := thumbnail.ImageFile(f)
+			<span class="kw">if</span> err != <span class="lit">nil</span> {
+				log.Println(err)
+				<span class="kw">return</span>
+			}
+			info, _ := os.Stat(thumb) <span class="cmt">// 这里可以忽略错误</span>
+			sizes &lt;- info.Size()
+		}(f)
+	}
+
+	<span class="cmt">// closer：等所有 worker 结束后关闭 sizes</span>
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		wg.Wait()
+		<span class="bi">close</span>(sizes)
+	}()
+
+	<span class="kw">var</span> total <span class="typ">int64</span>
+	<span class="kw">for</span> size := <span class="kw">range</span> sizes {
+		total += size
+	}
+	<span class="kw">return</span> total
+}</code></pre></div>
+<p>要点：</p>
+<ul>
+<li><code>Add(1)</code> 必须在启动 worker <strong>之前</strong>（也就是在 main goroutine 里）调用，不能放进 goroutine 里——否则无法保证 <code>Add</code> 发生在 <code>Wait</code> 之前。</li>
+<li><code>Done()</code> 等价于 <code>Add(-1)</code>；用 <code>defer wg.Done()</code> 保证即使出错也能减掉计数。</li>
+<li>需要一个额外的 <strong>closer goroutine</strong>：它 <code>wg.Wait()</code> 之后 <code>close(sizes)</code>。如果直接在 main 里先 <code>Wait</code> 再读 <code>sizes</code>，所有 worker 会卡在发送上（没人接收），<code>Wait</code> 永远不返回；先读 <code>sizes</code> 再 <code>Wait</code> 也不行，因为循环靠 <code>close(sizes)</code> 结束。wait 和 close 必须和主循环<strong>并发</strong>进行。</li>
+</ul>
+<p>这套“worker + WaitGroup + closer goroutine”的结构是 Go 并发循环的标准写法。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>修改 <code>reverb2</code>，用 <code>sync.WaitGroup</code> 记录活跃的 echo goroutine；计数归零时关闭 TCP 连接的写方向（配合练习 8.3 的 <code>netcat3</code>）。</li>
+<li>把 3.2 节的曲面计算或 3.3 节的 Mandelbrot 主循环改成并发，测测多核上快了多少，几个 goroutine 最合适。</li>
+</ol></div></div>
+<h2 id="8-6-示例-并发的-web-爬虫" data-sec="1">8.6 示例：并发的 Web 爬虫 <a class="anchor" href="#8-6-示例-并发的-web-爬虫" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>把 5.6 节的广度优先爬虫并行化：每个 URL 的抓取是独立的 I/O 任务，可以同时进行。<code>crawl</code> 函数不变（打印 URL、提取链接）。主函数用 channel 当待抓队列：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	worklist := <span class="bi">make</span>(<span class="kw">chan</span> []<span class="typ">string</span>)
+
+	<span class="cmt">// 先把命令行参数作为初始任务发进去</span>
+	<span class="kw">go</span> <span class="kw">func</span>() { worklist &lt;- os.Args[<span class="num">1</span>:] }()
+
+	<span class="cmt">// 并发抓取</span>
+	seen := <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">bool</span>)
+	<span class="kw">for</span> list := <span class="kw">range</span> worklist {
+		<span class="kw">for</span> _, link := <span class="kw">range</span> list {
+			<span class="kw">if</span> !seen[link] {
+				seen[link] = <span class="lit">true</span>
+				<span class="kw">go</span> <span class="kw">func</span>(link <span class="typ">string</span>) {
+					worklist &lt;- crawl(link)
+				}(link)
+			}
+		}
+	}
+}</code></pre></div>
+<p>几个细节：</p>
+<ul>
+<li>初始参数放到单独的 goroutine 里发送，否则 main 一边想发送、一边想接收，可能<strong>死锁</strong>。</li>
+<li><code>link</code> 作为参数传入闭包，避免循环变量问题。</li>
+<li><code>seen</code> 只在 main goroutine 里被访问，所以不需要加锁（后面会反复利用这个“把数据限制在一个 goroutine 里”的技巧）。</li>
+</ul>
+<p>这个程序太“并发”了：很快就会报错</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">Get https://blog.golang.org: dial tcp: lookup blog.golang.org: no such host
+Get https://...: socket: too many open files</code></pre></div>
+<p>第二个错误说明了原因：同时建立的网络连接太多，超过了进程的文件描述符上限，连 DNS 查询都失败了。资源总是有限的（CPU 核数、磁盘 IO、网络带宽、对端服务容量），<strong>无穷地并发不是好事</strong>。</p>
+<h3 id="信号量限制并发数">信号量限制并发数 <a class="anchor" href="#信号量限制并发数" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>用一个容量为 20 的带缓冲 channel 当<strong>计数信号量</strong>：channel 里的每个空槽是一张“通行证”，要干活先拿一张，干完还回去。同一时刻最多有 20 个 goroutine 持有通行证：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// tokens 是计数信号量，限制同时最多 20 个请求。</span>
+<span class="kw">var</span> tokens = <span class="bi">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{}, <span class="num">20</span>)
+
+<span class="kw">func</span> crawl(url <span class="typ">string</span>) []<span class="typ">string</span> {
+	fmt.Println(url)
+	tokens &lt;- <span class="kw">struct</span>{}{} <span class="cmt">// 取通行证</span>
+	list, err := links.Extract(url)
+	&lt;-tokens <span class="cmt">// 归还通行证</span>
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Print(err)
+	}
+	<span class="kw">return</span> list
+}</code></pre></div>
+<h3 id="让程序正确终止">让程序正确终止 <a class="anchor" href="#让程序正确终止" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>上面的主循环 <code>for list := range worklist</code> 永远不会结束（channel 永远不会被关闭），即使所有页面都已经抓完。需要记录“还有多少条结果在路上”：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	worklist := <span class="bi">make</span>(<span class="kw">chan</span> []<span class="typ">string</span>)
+	<span class="kw">var</span> n <span class="typ">int</span> <span class="cmt">// 待接收的 worklist 发送次数</span>
+
+	<span class="cmt">// 初始参数</span>
+	n++
+	<span class="kw">go</span> <span class="kw">func</span>() { worklist &lt;- os.Args[<span class="num">1</span>:] }()
+
+	seen := <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">bool</span>)
+	<span class="kw">for</span> ; n &gt; <span class="num">0</span>; n-- {
+		list := &lt;-worklist
+		<span class="kw">for</span> _, link := <span class="kw">range</span> list {
+			<span class="kw">if</span> !seen[link] {
+				seen[link] = <span class="lit">true</span>
+				n++
+				<span class="kw">go</span> <span class="kw">func</span>(link <span class="typ">string</span>) {
+					worklist &lt;- crawl(link)
+				}(link)
+			}
+		}
+	}
+}</code></pre></div>
+<p>每启动一个 crawler 就 <code>n++</code>（表示马上会有一条结果发进 worklist），主循环每收到一条就 <code>n--</code>。<code>n</code> 归零说明没有在途任务了，循环结束。</p>
+<h3 id="另一种思路-固定-20-个-worker">另一种思路：固定 20 个 worker <a class="anchor" href="#另一种思路-固定-20-个-worker" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>不用信号量，而是常驻 20 个 crawler goroutine，从 <code>unseenLinks</code> 里领任务：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	worklist := <span class="bi">make</span>(<span class="kw">chan</span> []<span class="typ">string</span>)  <span class="cmt">// 待处理的 URL 列表，可能有重复</span>
+	unseenLinks := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">string</span>) <span class="cmt">// 去重后的 URL</span>
+
+	<span class="cmt">// 初始参数放进 worklist</span>
+	<span class="kw">go</span> <span class="kw">func</span>() { worklist &lt;- os.Args[<span class="num">1</span>:] }()
+
+	<span class="cmt">// 启动 20 个 crawler goroutine</span>
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; <span class="num">20</span>; i++ {
+		<span class="kw">go</span> <span class="kw">func</span>() {
+			<span class="kw">for</span> link := <span class="kw">range</span> unseenLinks {
+				foundLinks := crawl(link)
+				<span class="kw">go</span> <span class="kw">func</span>() { worklist &lt;- foundLinks }()
+			}
+		}()
+	}
+
+	<span class="cmt">// main goroutine 负责去重，把没见过的链接发给 crawler</span>
+	seen := <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">bool</span>)
+	<span class="kw">for</span> list := <span class="kw">range</span> worklist {
+		<span class="kw">for</span> _, link := <span class="kw">range</span> list {
+			<span class="kw">if</span> !seen[link] {
+				seen[link] = <span class="lit">true</span>
+				unseenLinks &lt;- link
+			}
+		}
+	}
+}</code></pre></div>
+<p><code>seen</code> map 依然只由 main goroutine 访问；crawler 抓完把新链接交给另一个 goroutine 发回 <code>worklist</code>，避免和 main 互相等待造成死锁。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>给并发爬虫加深度限制（<code>depth=3</code> 表示只抓三次跳转以内的页面）。</li>
+<li>写一个网站镜像工具：抓取某域名下所有可达页面存到本地，把页面里的链接改写成指向本地镜像。</li>
+</ol></div></div>
+<h2 id="8-7-基于-select-的多路复用" data-sec="1">8.7 基于 select 的多路复用 <a class="anchor" href="#8-7-基于-select-的多路复用" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>倒计时发射程序：<code>time.Tick(1s)</code> 返回一个 channel，每隔一秒往里发一个时间戳，像一个节拍器：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	fmt.Println(<span class="str">"Commencing countdown."</span>)
+	tick := time.Tick(<span class="num">1</span> * time.Second)
+	<span class="kw">for</span> countdown := <span class="num">10</span>; countdown &gt; <span class="num">0</span>; countdown-- {
+		fmt.Println(countdown)
+		&lt;-tick
+	}
+	launch()
+}</code></pre></div>
+<p>现在加一个功能：倒计时期间用户按回车键就中止发射。要同时等两个事件——每秒一次的 <code>tick</code> 和随时可能到来的 <code>abort</code>。如果先 <code>&lt;-tick</code> 再 <code>&lt;-abort</code>，第一步就会卡住，按键也没用。这时用 <strong><code>select</code></strong> 多路复用：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">select</span> {
+<span class="kw">case</span> &lt;-ch1:
+	<span class="cmt">// ...</span>
+<span class="kw">case</span> x := &lt;-ch2:
+	<span class="cmt">// 使用 x……</span>
+<span class="kw">case</span> ch3 &lt;- y:
+	<span class="cmt">// ...</span>
+<span class="kw">default</span>:
+	<span class="cmt">// ...</span>
+}</code></pre></div>
+<p><code>select</code> 的每个 <code>case</code> 是一次 channel 通信（接收或发送），可以带一段语句；它会<strong>等到某个 case 可以执行时</strong>，执行那个 case 并结束。不带任何 case 的 <code>select{}</code> 会永远阻塞。</p>
+<p>发射程序的完整写法：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	abort := <span class="bi">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{})
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		os.Stdin.Read(<span class="bi">make</span>([]<span class="typ">byte</span>, <span class="num">1</span>)) <span class="cmt">// 读一个字节</span>
+		abort &lt;- <span class="kw">struct</span>{}{}
+	}()
+
+	fmt.Println(<span class="str">"Commencing countdown.  Press return to abort."</span>)
+	<span class="kw">select</span> {
+	<span class="kw">case</span> &lt;-time.After(<span class="num">10</span> * time.Second):
+		<span class="cmt">// 10 秒到了，什么也不做</span>
+	<span class="kw">case</span> &lt;-abort:
+		fmt.Println(<span class="str">"Launch aborted!"</span>)
+		<span class="kw">return</span>
+	}
+	launch()
+}</code></pre></div>
+<p><code>time.After(10s)</code> 立即返回一个 channel，并在 10 秒后往里面发一个值（背后的定时器 goroutine 自己管理）。</p>
+<h3 id="select-的几个特性">select 的几个特性 <a class="anchor" href="#select-的几个特性" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p><strong>1. 多个 case 同时就绪时，随机选一个。</strong> 下面这个程序循环 10 次，因为 channel 缓冲为 1，每一轮只有一个 case 能执行，总是打印 0 2 4 6 8：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ch := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>, <span class="num">1</span>)
+<span class="kw">for</span> i := <span class="num">0</span>; i &lt; <span class="num">10</span>; i++ {
+	<span class="kw">select</span> {
+	<span class="kw">case</span> x := &lt;-ch:
+		fmt.Println(x) <span class="cmt">// 0 2 4 6 8</span>
+	<span class="kw">case</span> ch &lt;- i:
+	}
+}</code></pre></div>
+<p>如果把缓冲改成 2，队列有时半满，两个 case 可能同时就绪，输出就不确定了——<code>select</code> 会像掷硬币一样选一个。</p>
+<p><strong>2. 带 ticker 的倒计时和泄漏。</strong> 把倒计时打印和 <code>select</code> 结合：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">tick := time.Tick(<span class="num">1</span> * time.Second)
+<span class="kw">for</span> countdown := <span class="num">10</span>; countdown &gt; <span class="num">0</span>; countdown-- {
+	fmt.Println(countdown)
+	<span class="kw">select</span> {
+	<span class="kw">case</span> &lt;-tick:
+		<span class="cmt">// 什么也不做</span>
+	<span class="kw">case</span> &lt;-abort:
+		fmt.Println(<span class="str">"Launch aborted!"</span>)
+		<span class="kw">return</span>
+	}
+}
+launch()</code></pre></div>
+<p>在 Go 1.23 之前，<code>time.Tick</code> 创建的 ticker <strong>永远不会被回收</strong>：函数返回后没人再接收 <code>tick</code> 了，它还在徒劳地往 channel 里发值，造成定时器和 goroutine 泄漏。Go 1.23 起，垃圾回收器可以回收不再被引用的 <code>Tick</code>/<code>After</code> 定时器，底层问题有所缓解；但“生命周期明确、用完就停”仍是更好的习惯，尤其是长期运行的服务和循环里。需要自己控制生命周期时用：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ticker := time.NewTicker(<span class="num">1</span> * time.Second)
+&lt;-ticker.C        <span class="cmt">// 从 ticker 的 channel 接收</span>
+ticker.Stop()     <span class="cmt">// 停止 ticker，释放资源</span></code></pre></div>
+<p>同理，在每秒执行成千上万次的热循环里反复调用 <code>time.After</code> 会不断创建新定时器；即使较新的 Go 能回收它们，额外开销也不小。这种场景应复用 <code>time.NewTimer</code> 并 <code>Reset</code>，或者改用 <code>NewTicker</code>。</p>
+<p><strong>3. default：非阻塞操作。</strong> 当所有 case 都不能立即执行时执行 <code>default</code>。下面的 <code>select</code> 检查 <code>abort</code> 有没有值，没有就立刻走人：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">select</span> {
+<span class="kw">case</span> &lt;-abort:
+	fmt.Printf(<span class="str">"Launch aborted!\n"</span>)
+	<span class="kw">return</span>
+<span class="kw">default</span>:
+	<span class="cmt">// 什么也不做</span>
+}</code></pre></div>
+<p>反复执行这种非阻塞检查叫“轮询 channel”。</p>
+<p><strong>4. nil channel 永远不会被选中。</strong> 向 nil channel 发送、从 nil channel 接收都会永远阻塞，所以在 <code>select</code> 里，值为 nil 的 channel 对应的 case 等于被禁用了。这招可以动态地开关某些分支——8.8 节马上就会看到。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>改造 8.3 节的 echo 服务器：加入超时，客户端 10 秒没有任何输入就自动断开连接。</p></div></div>
+<h2 id="8-8-示例-并发的目录遍历" data-sec="1">8.8 示例：并发的目录遍历 <a class="anchor" href="#8-8-示例-并发的目录遍历" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>写一个类似 Unix <code>du</code> 的工具，报告目录占用的磁盘空间。第一版是<strong>顺序版</strong>：后台 goroutine 递归遍历目录、把每个文件的大小发进 channel，遍历完关闭 channel；主 goroutine 从 channel 累加并打印。完整程序如下：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Du1 递归统计目录占用的磁盘空间。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"flag"</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"io/fs"</span>
+	<span class="str">"os"</span>
+	<span class="str">"path/filepath"</span>
+)
+
+<span class="kw">func</span> main() {
+	flag.Parse()
+	roots := flag.Args()
+	<span class="kw">if</span> <span class="bi">len</span>(roots) == <span class="num">0</span> {
+		roots = []<span class="typ">string</span>{<span class="str">"."</span>}
+	}
+
+	<span class="cmt">// 遍历文件树</span>
+	fileSizes := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int64</span>)
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		<span class="kw">for</span> _, root := <span class="kw">range</span> roots {
+			walkDir(root, fileSizes)
+		}
+		<span class="bi">close</span>(fileSizes)
+	}()
+
+	<span class="cmt">// 打印结果</span>
+	<span class="kw">var</span> nfiles, nbytes <span class="typ">int64</span>
+	<span class="kw">for</span> size := <span class="kw">range</span> fileSizes {
+		nfiles++
+		nbytes += size
+	}
+	printDiskUsage(nfiles, nbytes)
+}
+
+<span class="cmt">// walkDir 递归遍历以 dir 为根的树，把每个文件的大小发到 fileSizes。</span>
+<span class="kw">func</span> walkDir(dir <span class="typ">string</span>, fileSizes <span class="kw">chan</span>&lt;- <span class="typ">int64</span>) {
+	<span class="kw">for</span> _, entry := <span class="kw">range</span> dirents(dir) {
+		<span class="kw">if</span> entry.IsDir() {
+			subdir := filepath.Join(dir, entry.Name())
+			walkDir(subdir, fileSizes)
+		} <span class="kw">else</span> <span class="kw">if</span> info, err := entry.Info(); err == <span class="lit">nil</span> {
+			fileSizes &lt;- info.Size()
+		}
+	}
+}
+
+<span class="cmt">// dirents 返回目录 dir 中的条目。</span>
+<span class="kw">func</span> dirents(dir <span class="typ">string</span>) []fs.DirEntry {
+	entries, err := os.ReadDir(dir)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		fmt.Fprintf(os.Stderr, <span class="str">"du1: %v\n"</span>, err)
+		<span class="kw">return</span> <span class="lit">nil</span>
+	}
+	<span class="kw">return</span> entries
+}
+
+<span class="kw">func</span> printDiskUsage(nfiles, nbytes <span class="typ">int64</span>) {
+	fmt.Printf(<span class="str">"%d files  %.1f GB\n"</span>, nfiles, <span class="typ">float64</span>(nbytes)/<span class="num">1e9</span>)
+}</code></pre></div>
+<div class="callout callout-note"><div class="callout-title">从 ioutil.ReadDir 到 os.ReadDir</div><div class="callout-body"><p>原书使用 <code>ioutil.ReadDir</code>，直接返回 <code>[]os.FileInfo</code>（每项有 <code>Name()</code>、<code>IsDir()</code>、<code>Size()</code>）。现代 Go 推荐 <code>os.ReadDir</code>，返回 <code>[]fs.DirEntry</code>，更省内存；但 <code>DirEntry</code> 不直接带大小，需要 <code>entry.Info()</code> 再取 <code>Size()</code>。本节的代码统一用 <code>os.ReadDir</code>，<code>dirents</code> 返回 <code>[]fs.DirEntry</code>。</p></div></div>
+<p>运行：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">$ ./du1 $HOME /usr /bin /etc
+213201 files  62.7 GB</code></pre></div>
+<p>运行期间没有任何进度显示。加一个 <code>-v</code> 选项，每 500 毫秒打印一次当前累计值。完整程序如下（<code>walkDir</code>、<code>dirents</code>、<code>printDiskUsage</code> 与 du1 相同，只是 <code>main</code> 变了）：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Du2 在 du1 基础上增加 -v 选项，周期性打印扫描进度。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"flag"</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"io/fs"</span>
+	<span class="str">"os"</span>
+	<span class="str">"path/filepath"</span>
+	<span class="str">"time"</span>
+)
+
+<span class="kw">var</span> verbose = flag.Bool(<span class="str">"v"</span>, <span class="lit">false</span>, <span class="str">"show verbose progress messages"</span>)
+
+<span class="kw">func</span> main() {
+	flag.Parse()
+	roots := flag.Args()
+	<span class="kw">if</span> <span class="bi">len</span>(roots) == <span class="num">0</span> {
+		roots = []<span class="typ">string</span>{<span class="str">"."</span>}
+	}
+
+	<span class="cmt">// 遍历文件树</span>
+	fileSizes := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int64</span>)
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		<span class="kw">for</span> _, root := <span class="kw">range</span> roots {
+			walkDir(root, fileSizes)
+		}
+		<span class="bi">close</span>(fileSizes)
+	}()
+
+	<span class="cmt">// 周期性打印进度</span>
+	<span class="kw">var</span> tick &lt;-<span class="kw">chan</span> time.Time
+	<span class="kw">if</span> *verbose {
+		tick = time.Tick(<span class="num">500</span> * time.Millisecond)
+	}
+	<span class="kw">var</span> nfiles, nbytes <span class="typ">int64</span>
+loop:
+	<span class="kw">for</span> {
+		<span class="kw">select</span> {
+		<span class="kw">case</span> size, ok := &lt;-fileSizes:
+			<span class="kw">if</span> !ok {
+				<span class="kw">break</span> loop <span class="cmt">// fileSizes 已关闭</span>
+			}
+			nfiles++
+			nbytes += size
+		<span class="kw">case</span> &lt;-tick:
+			printDiskUsage(nfiles, nbytes)
+		}
+	}
+	printDiskUsage(nfiles, nbytes) <span class="cmt">// 最终汇总</span>
+}
+
+<span class="kw">func</span> walkDir(dir <span class="typ">string</span>, fileSizes <span class="kw">chan</span>&lt;- <span class="typ">int64</span>) {
+	<span class="kw">for</span> _, entry := <span class="kw">range</span> dirents(dir) {
+		<span class="kw">if</span> entry.IsDir() {
+			subdir := filepath.Join(dir, entry.Name())
+			walkDir(subdir, fileSizes)
+		} <span class="kw">else</span> <span class="kw">if</span> info, err := entry.Info(); err == <span class="lit">nil</span> {
+			fileSizes &lt;- info.Size()
+		}
+	}
+}
+
+<span class="kw">func</span> dirents(dir <span class="typ">string</span>) []fs.DirEntry {
+	entries, err := os.ReadDir(dir)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		fmt.Fprintf(os.Stderr, <span class="str">"du2: %v\n"</span>, err)
+		<span class="kw">return</span> <span class="lit">nil</span>
+	}
+	<span class="kw">return</span> entries
+}
+
+<span class="kw">func</span> printDiskUsage(nfiles, nbytes <span class="typ">int64</span>) {
+	fmt.Printf(<span class="str">"%d files  %.1f GB\n"</span>, nfiles, <span class="typ">float64</span>(nbytes)/<span class="num">1e9</span>)
+}</code></pre></div>
+<p>两个关键点：</p>
+<ul>
+<li>没有 <code>-v</code> 时 <code>tick</code> 是 nil，<code>case &lt;-tick</code> 被禁用——不用写两套循环。</li>
+<li><code>break loop</code> 用了标签，一次跳出 <code>select</code> 和外面的 <code>for</code>。只写 <code>break</code> 只会跳出 <code>select</code>，外层循环会继续。</li>
+</ul>
+<h3 id="并发遍历">并发遍历 <a class="anchor" href="#并发遍历" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>顺序遍历很慢，因为每个目录一个接一个读。现在对每个子目录开一个 goroutine，用 <code>sync.WaitGroup</code> 计数，全部完成后再关闭 <code>fileSizes</code>。并发版会在高峰时创建几百上千个 goroutine、同时打开大量目录，所以再用一个容量为 20 的带缓冲 channel 当<strong>信号量</strong>，限制同时读取的目录数。完整程序：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Du3 并发遍历目录，并限制同时打开的目录数量。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"flag"</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"io/fs"</span>
+	<span class="str">"os"</span>
+	<span class="str">"path/filepath"</span>
+	<span class="str">"sync"</span>
+	<span class="str">"time"</span>
+)
+
+<span class="kw">var</span> verbose = flag.Bool(<span class="str">"v"</span>, <span class="lit">false</span>, <span class="str">"show verbose progress messages"</span>)
+
+<span class="cmt">// sema 是限制 dirents 并发数的计数信号量。</span>
+<span class="kw">var</span> sema = <span class="bi">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{}, <span class="num">20</span>)
+
+<span class="kw">func</span> main() {
+	flag.Parse()
+	roots := flag.Args()
+	<span class="kw">if</span> <span class="bi">len</span>(roots) == <span class="num">0</span> {
+		roots = []<span class="typ">string</span>{<span class="str">"."</span>}
+	}
+
+	<span class="cmt">// 对每个根目录并发遍历，全部完成后关闭 fileSizes</span>
+	fileSizes := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int64</span>)
+	<span class="kw">var</span> n sync.WaitGroup
+	<span class="kw">for</span> _, root := <span class="kw">range</span> roots {
+		n.Add(<span class="num">1</span>)
+		<span class="kw">go</span> walkDir(root, &amp;n, fileSizes)
+	}
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		n.Wait()
+		<span class="bi">close</span>(fileSizes)
+	}()
+
+	<span class="cmt">// 周期性打印进度</span>
+	<span class="kw">var</span> tick &lt;-<span class="kw">chan</span> time.Time
+	<span class="kw">if</span> *verbose {
+		tick = time.Tick(<span class="num">500</span> * time.Millisecond)
+	}
+	<span class="kw">var</span> nfiles, nbytes <span class="typ">int64</span>
+loop:
+	<span class="kw">for</span> {
+		<span class="kw">select</span> {
+		<span class="kw">case</span> size, ok := &lt;-fileSizes:
+			<span class="kw">if</span> !ok {
+				<span class="kw">break</span> loop
+			}
+			nfiles++
+			nbytes += size
+		<span class="kw">case</span> &lt;-tick:
+			printDiskUsage(nfiles, nbytes)
+		}
+	}
+	printDiskUsage(nfiles, nbytes)
+}
+
+<span class="kw">func</span> walkDir(dir <span class="typ">string</span>, n *sync.WaitGroup, fileSizes <span class="kw">chan</span>&lt;- <span class="typ">int64</span>) {
+	<span class="kw">defer</span> n.Done()
+	<span class="kw">for</span> _, entry := <span class="kw">range</span> dirents(dir) {
+		<span class="kw">if</span> entry.IsDir() {
+			n.Add(<span class="num">1</span>)
+			subdir := filepath.Join(dir, entry.Name())
+			<span class="kw">go</span> walkDir(subdir, n, fileSizes)
+		} <span class="kw">else</span> <span class="kw">if</span> info, err := entry.Info(); err == <span class="lit">nil</span> {
+			fileSizes &lt;- info.Size()
+		}
+	}
+}
+
+<span class="kw">func</span> dirents(dir <span class="typ">string</span>) []fs.DirEntry {
+	sema &lt;- <span class="kw">struct</span>{}{}        <span class="cmt">// 取通行证</span>
+	<span class="kw">defer</span> <span class="kw">func</span>() { &lt;-sema }() <span class="cmt">// 归还</span>
+	entries, err := os.ReadDir(dir)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		fmt.Fprintf(os.Stderr, <span class="str">"du3: %v\n"</span>, err)
+		<span class="kw">return</span> <span class="lit">nil</span>
+	}
+	<span class="kw">return</span> entries
+}
+
+<span class="kw">func</span> printDiskUsage(nfiles, nbytes <span class="typ">int64</span>) {
+	fmt.Printf(<span class="str">"%d files  %.1f GB\n"</span>, nfiles, <span class="typ">float64</span>(nbytes)/<span class="num">1e9</span>)
+}</code></pre></div>
+<p>几个容易写错的点：</p>
+<ul>
+<li><code>n.Add(1)</code> 必须在 <code>go walkDir(...)</code> <strong>之前</strong>调用，否则 <code>n.Wait()</code> 可能在子 goroutine 还没登记时就返回；</li>
+<li><code>walkDir</code> 用 <code>defer n.Done()</code>，保证任何返回路径都会计数减一，等待方的 <code>n.Wait()</code> 才能结束；</li>
+<li>计数器 <code>n</code> 是按<strong>指针</strong>传给 <code>walkDir</code> 的，所有 goroutine 操作的是同一个 <code>WaitGroup</code>；</li>
+<li><code>sema</code> 的获取和归还要配对，用 <code>defer</code> 归还最稳妥。</li>
+</ul>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>写一个 <code>du</code> 工具，每隔一段时间自动重新计算并显示 root 目录下的目录大小。</p></div></div>
+<h2 id="8-9-并发的退出" data-sec="1">8.9 并发的退出 <a class="anchor" href="#8-9-并发的退出" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>有时需要通知 goroutine 停下来：比如客户端已经断开，服务器还在替它计算。Go <strong>没有</strong>从外部杀死 goroutine 的方法——那样会让共享变量处于未定义状态。只能通过通信请它退出。</p>
+<p>8.7 节用一个 <code>abort</code> channel 通知了倒计时退出。如果要通知<strong>多个</strong> goroutine 呢？给每个 goroutine 发一个值不行：你不知道现在到底有多少个 goroutine（有的可能已经自己退出了，有的可能又创建了新的），而且一个值只能被一个接收者拿走。需要的是<strong>广播</strong>。</p>
+<p>答案巧妙地利用了 channel 的关闭语义：<strong>关闭一个 channel 后，所有接收者都会立即收到零值</strong>。所以“关闭 <code>done</code>”就是一次广播。</p>
+<p>在 du3 的基础上加上退出功能。首先定义 <code>done</code> channel 和检查函数：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> done = <span class="bi">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{})
+
+<span class="kw">func</span> cancelled() <span class="typ">bool</span> {
+	<span class="kw">select</span> {
+	<span class="kw">case</span> &lt;-done:
+		<span class="kw">return</span> <span class="lit">true</span>
+	<span class="kw">default</span>:
+		<span class="kw">return</span> <span class="lit">false</span>
+	}
+}</code></pre></div>
+<p>起一个 goroutine 监听键盘，一有输入就关闭 <code>done</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">go</span> <span class="kw">func</span>() {
+	os.Stdin.Read(<span class="bi">make</span>([]<span class="typ">byte</span>, <span class="num">1</span>)) <span class="cmt">// 读一个字节</span>
+	<span class="bi">close</span>(done)
+}()</code></pre></div>
+<p>主 goroutine 的 select 循环增加一个 <code>&lt;-done</code> 分支。收到取消信号后，要先把 <code>fileSizes</code> <strong>排空</strong>再返回，否则已经启动的 worker 会阻塞在发送上（没人接收了），goroutine 无法正常结束：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">for</span> {
+	<span class="kw">select</span> {
+	<span class="kw">case</span> &lt;-done:
+		<span class="cmt">// 排空 fileSizes，让已有的 goroutine 能结束</span>
+		<span class="kw">for</span> <span class="kw">range</span> fileSizes {
+			<span class="cmt">// 什么也不做</span>
+		}
+		<span class="kw">return</span>
+	<span class="kw">case</span> size, ok := &lt;-fileSizes:
+		<span class="kw">if</span> !ok {
+			<span class="kw">break</span> loop <span class="cmt">// fileSizes 已关闭</span>
+		}
+		nfiles++
+		nbytes += size
+	<span class="kw">case</span> &lt;-tick:
+		printDiskUsage(nfiles, nbytes)
+	}
+}</code></pre></div>
+<p><code>walkDir</code> 启动时先检查是否已取消，取消就直接返回，不再创建新的 goroutine：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> walkDir(dir <span class="typ">string</span>, n *sync.WaitGroup, fileSizes <span class="kw">chan</span>&lt;- <span class="typ">int64</span>) {
+	<span class="kw">defer</span> n.Done()
+	<span class="kw">if</span> cancelled() {
+		<span class="kw">return</span>
+	}
+	<span class="kw">for</span> _, entry := <span class="kw">range</span> dirents(dir) {
+		<span class="kw">if</span> entry.IsDir() {
+			n.Add(<span class="num">1</span>)
+			subdir := filepath.Join(dir, entry.Name())
+			<span class="kw">go</span> walkDir(subdir, n, fileSizes)
+		} <span class="kw">else</span> <span class="kw">if</span> info, err := entry.Info(); err == <span class="lit">nil</span> {
+			fileSizes &lt;- info.Size()
+		}
+	}
+}</code></pre></div>
+<p><code>dirents</code> 里等信号量时也可能卡住，所以把等待也放进 <code>select</code>，取消时立刻返回：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> dirents(dir <span class="typ">string</span>) []fs.DirEntry {
+	<span class="kw">select</span> {
+	<span class="kw">case</span> sema &lt;- <span class="kw">struct</span>{}{}: <span class="cmt">// 拿到通行证</span>
+	<span class="kw">case</span> &lt;-done:
+		<span class="kw">return</span> <span class="lit">nil</span> <span class="cmt">// 已取消</span>
+	}
+	<span class="kw">defer</span> <span class="kw">func</span>() { &lt;-sema }()
+	entries, err := os.ReadDir(dir)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		fmt.Fprintf(os.Stderr, <span class="str">"du: %v\n"</span>, err)
+		<span class="kw">return</span> <span class="lit">nil</span>
+	}
+	<span class="kw">return</span> entries
+}</code></pre></div>
+<p>这样取消发生时，后台 goroutine 会很快停下来，主函数返回，程序退出。</p>
+<div class="callout callout-note"><div class="callout-title">现代 Go：context 包</div><div class="callout-body"><p>原书成书时 Go 还没有 <code>context</code>。现在做取消、超时、跨 API 传递截止时间，标准做法是 <code>context.Context</code>：调用方创建 <code>ctx, cancel := context.WithCancel(context.Background())</code>，需要取消时调用 <code>cancel()</code>；被调用的 goroutine 通过 <code>&lt;-ctx.Done()</code> 感知，并用 <code>ctx.Err()</code> 查看原因。<code>net/http</code>、<code>database/sql</code> 等标准库接口都接受 <code>ctx</code>。理解本节“关闭 channel 广播退出”的机制，有助于你理解 <code>context</code> 内部就是这么做的。</p></div></div>
+<p>下面这个完整程序用 <code>context.WithTimeout</code> 给任务设 50 毫秒上限，任务本身要睡 200 毫秒，所以一定会走取消分支。<code>defer cancel()</code> 不能省：即使任务提前完成，它也负责释放 context 占用的定时器资源；<code>go vet</code> 会检查丢失 cancel 的情况。</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// ContextDemo 演示用 context 给任务设置超时。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"context"</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"time"</span>
+)
+
+<span class="cmt">// worker 把耗时任务的结果写进返回的 channel；取消时写入取消原因。</span>
+<span class="kw">func</span> worker(ctx context.Context) &lt;-<span class="kw">chan</span> <span class="typ">string</span> {
+	out := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">string</span>, <span class="num">1</span>)
+	<span class="kw">go</span> <span class="kw">func</span>() {
+		<span class="kw">select</span> {
+		<span class="kw">case</span> &lt;-time.After(<span class="num">200</span> * time.Millisecond):
+			out &lt;- <span class="str">"done"</span>
+		<span class="kw">case</span> &lt;-ctx.Done():
+			out &lt;- <span class="str">"cancelled: "</span> + ctx.Err().Error()
+		}
+	}()
+	<span class="kw">return</span> out
+}
+
+<span class="kw">func</span> main() {
+	ctx, cancel := context.WithTimeout(context.Background(), <span class="num">50</span>*time.Millisecond)
+	<span class="kw">defer</span> cancel()
+
+	fmt.Println(&lt;-worker(ctx)) <span class="cmt">// cancelled: context deadline exceeded</span>
+}</code></pre></div>
+<p>把 <code>worker</code> 里的 <code>ctx</code> 继续传给下一层函数（比如 <code>http.NewRequestWithContext</code> 发请求、<code>db.QueryContext</code> 查数据库），取消信号就会沿着调用链自动传播，不用自己维护一堆 <code>done</code> channel。这是 <code>context</code> 成为标准做法的主要原因。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>修改 8.6 节的并发爬虫，支持取消（提示：用 <code>http.NewRequest</code> 创建请求并设置 <code>ctx</code>，用 <code>http.DefaultClient.Do</code> 发送）。</li>
+<li>仿照 <code>mirroredQuery</code>，写一个并发 fetch：第一个请求返回后取消其余请求。</li>
+</ol></div></div>
+<h2 id="8-10-示例-聊天服务" data-sec="1">8.10 示例：聊天服务 <a class="anchor" href="#8-10-示例-聊天服务" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>最后用一个聊天服务器收尾：每个客户端连上来后可以发消息，服务器把消息广播给所有在线客户端。程序里主要有四种 goroutine：<code>main</code>、<code>broadcaster</code>，以及每个连接的 <code>handleConn</code> 和 <code>clientWriter</code>。完整程序如下：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Chat 是一个简单的 TCP 聊天服务器。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"bufio"</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"log"</span>
+	<span class="str">"net"</span>
+)
+
+<span class="kw">type</span> client <span class="kw">chan</span>&lt;- <span class="typ">string</span> <span class="cmt">// 发给客户端消息的 channel</span>
+
+<span class="kw">var</span> (
+	entering = <span class="bi">make</span>(<span class="kw">chan</span> client)
+	leaving  = <span class="bi">make</span>(<span class="kw">chan</span> client)
+	messages = <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">string</span>) <span class="cmt">// 所有客户端发来的消息</span>
+)
+
+<span class="kw">func</span> main() {
+	listener, err := net.Listen(<span class="str">"tcp"</span>, <span class="str">"localhost:8000"</span>)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+	<span class="kw">go</span> broadcaster()
+	<span class="kw">for</span> {
+		conn, err := listener.Accept()
+		<span class="kw">if</span> err != <span class="lit">nil</span> {
+			log.Print(err)
+			<span class="kw">continue</span>
+		}
+		<span class="kw">go</span> handleConn(conn)
+	}
+}
+
+<span class="cmt">// broadcaster 把消息广播给所有在线客户端，并维护客户端集合。</span>
+<span class="kw">func</span> broadcaster() {
+	clients := <span class="bi">make</span>(<span class="kw">map</span>[client]<span class="typ">bool</span>) <span class="cmt">// 所有已连接的客户端</span>
+	<span class="kw">for</span> {
+		<span class="kw">select</span> {
+		<span class="kw">case</span> msg := &lt;-messages:
+			<span class="cmt">// 把消息广播给所有客户端</span>
+			<span class="kw">for</span> cli := <span class="kw">range</span> clients {
+				cli &lt;- msg
+			}
+		<span class="kw">case</span> cli := &lt;-entering:
+			clients[cli] = <span class="lit">true</span>
+		<span class="kw">case</span> cli := &lt;-leaving:
+			<span class="bi">delete</span>(clients, cli)
+			<span class="bi">close</span>(cli)
+		}
+	}
+}
+
+<span class="cmt">// handleConn 处理一个客户端的全部会话。</span>
+<span class="kw">func</span> handleConn(conn net.Conn) {
+	ch := <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">string</span>) <span class="cmt">// 发给这个客户端的消息</span>
+	<span class="kw">go</span> clientWriter(conn, ch)
+
+	who := conn.RemoteAddr().String()
+	ch &lt;- <span class="str">"You are "</span> + who
+	messages &lt;- who + <span class="str">" has arrived"</span>
+	entering &lt;- ch
+
+	input := bufio.NewScanner(conn)
+	<span class="kw">for</span> input.Scan() {
+		messages &lt;- who + <span class="str">": "</span> + input.Text()
+	}
+
+	leaving &lt;- ch
+	messages &lt;- who + <span class="str">" has left"</span>
+	conn.Close()
+}
+
+<span class="cmt">// clientWriter 把 ch 里的消息逐行写回客户端。</span>
+<span class="kw">func</span> clientWriter(conn net.Conn, ch &lt;-<span class="kw">chan</span> <span class="typ">string</span>) {
+	<span class="kw">for</span> msg := <span class="kw">range</span> ch {
+		fmt.Fprintln(conn, msg) <span class="cmt">// 忽略网络错误</span>
+	}
+}</code></pre></div>
+<p><code>broadcaster</code> 维护在线客户端集合 <code>clients</code>，集合里存的是每个客户端的<strong>发送消息 channel</strong>。它的 <code>select</code> 同时处理三类事件：收到一条消息就转发给所有客户端；有客户端加入就登记；有客户端离开就删掉并关闭它的发送 channel。</p>
+<p><code>handleConn</code> 先创建发送 channel 并启动 <code>clientWriter</code> 把该 channel 里的消息写回连接；然后宣布自己到来、进入读取循环，把客户端发的每行加上前缀发给 <code>messages</code>；读完后通知 <code>leaving</code>、广播离开消息、关闭连接。<code>clientWriter</code> 的 <code>for range ch</code> 会在 <code>broadcaster</code> 关闭 <code>ch</code> 后自然结束。</p>
+<p>两个客户端聊天：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">$ ./chat &amp;
+$ ./netcat3
+You are 127.0.0.1:64208               $ ./netcat3
+127.0.0.1:64211 has arrived           You are 127.0.0.1:64211
+Hi!
+127.0.0.1:64208: Hi!                  127.0.0.1:64208: Hi!
+                                      Hi yourself.
+127.0.0.1:64211: Hi yourself.         127.0.0.1:64211: Hi yourself.
+^C
+                                      127.0.0.1:64208 has left</code></pre></div>
+<p>当有 n 个客户端时，程序里有 2n+2 个 goroutine，但<strong>一行锁都没有写</strong>。原因是关键数据 <code>clients</code> map <strong>只被 broadcaster 一个 goroutine 访问</strong>；多个 goroutine 共享的只有 channel 和 <code>net.Conn</code>，而它们是并发安全的。把可变数据限制在某一个 goroutine 里，是 Go 里避免数据竞争最有力的手段——下一章会正式讨论这件事。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>新客户端到来时，broadcaster 通知它当前在线的客户端名单。</li>
+<li>自动断开空闲超过 5 分钟的客户端（提示：在另一个 goroutine 里 <code>conn.Close()</code> 可以解除读阻塞）。</li>
+<li>改成客户端连接后先发送名字，消息前缀用名字代替网络地址。</li>
+<li>如果某个客户端迟迟不读数据，<code>broadcaster</code> 往它 channel 的发送会阻塞，拖住所有人。改用带缓冲 channel + 非阻塞发送，跳过来不及接收的消息。</li>
+</ol></div></div>
+<h2 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<ul>
+<li><code>go f()</code> 新建 goroutine 异步执行；<code>main</code> 返回会终止所有 goroutine；没有办法从外部杀死一个 goroutine，只能通过通信请它退出。</li>
+<li>channel 用 <code>make</code> 创建，<code>ch &lt;- x</code> 发送、<code>&lt;-ch</code> 接收、<code>close(ch)</code> 关闭；关闭后接收返回零值，可配合 <code>range</code> 或 <code>ok</code> 判断结束。</li>
+<li>无缓冲 channel 的发送和接收互相阻塞，也提供同步（happens-before）；带缓冲 channel 用队列解耦收发，容量决定阻塞时机。</li>
+<li>单向 channel <code>chan&lt;- T</code> / <code>&lt;-chan T</code> 在类型上约束使用方向。</li>
+<li>管道（pipeline）把多个 goroutine 串起来；发送方负责关闭 channel；nil channel、重复关闭、向已关闭 channel 发送都会 panic。</li>
+<li>并发循环要等所有 goroutine 结束：知道数量就用计数 channel，不知道就用 <code>sync.WaitGroup</code>（<code>Add</code> 在启动前，<code>defer Done</code>），并用 closer goroutine 关闭结果 channel。</li>
+<li>无限制并发会耗尽资源，用带缓冲 channel 做信号量或固定数量 worker 限制并发。</li>
+<li><code>select</code> 同时等待多个 channel，多个就绪时随机选择；<code>default</code> 实现非阻塞；nil channel 禁用分支；需要控制生命周期的定时器用 <code>time.NewTicker</code> + <code>Stop</code>（Go 1.23 起未引用的 <code>Tick</code> 可被回收，但显式停止仍是好习惯）。</li>
+<li>关闭 <code>done</code> channel 是广播退出信号；取消后记得排空 channel、避免泄漏 goroutine。现代 Go 用 <code>context.Context</code> 传递取消和超时，<code>ctx.Done()</code> 与关闭 channel 广播是同一套机制。</li>
+<li>把可变状态限制在单个 goroutine 里（如聊天室的 <code>clients</code> map），可以不用锁就保证安全。</li>
+</ul>
+<p>下一章进入另一套并发模型：<strong>共享变量</strong>下的并发——数据竞争、互斥锁、读写锁、内存同步、<code>sync.Once</code>、竞态检测器，以及并发安全缓存的设计演进。</p></div></article><div class="read-bar"><div class="read-card"><div class="read-copy"><strong>这一章读完了吗？</strong><span>标记已读后，侧栏、目录和首页都会记录你的进度。</span></div><button class="read-toggle" type="button" data-read-toggle="ch08" aria-pressed="false">标记本章已读</button></div></div><nav class="pager" aria-label="章节翻页"><a class="pager-card pager-prev" href="ch07.html"><span class="pager-dir"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>上一页</span><span class="pager-kicker">第 7 篇 · 抽象工具</span><strong>第 7 章 接口</strong></a><a class="pager-card pager-next" href="ch09.html"><span class="pager-dir">下一页<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span><span class="pager-kicker">第 9 篇 · 并发编程</span><strong>第 9 章 基于共享变量的并发</strong></a></nav><footer class="footer"><div class="footer-brand"><span class="brand-mark small">Go</span><div><p class="footer-title">《Go 语言圣经》通俗精读版</p><p>依据 gopl-zh.github.io 重新整理 · 原书 © Alan A. A. Donovan &amp; Brian W. Kernighan · CC-BY 3.0</p></div></div><div class="footer-links"><a href="index.html">首页</a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div></footer>
+  </main>
+<aside class="toc" aria-label="本页目录">
+<div class="toc-head"><span class="toc-title">本页目录</span><span class="toc-progress" data-toc-progress></span></div>
+<nav class="toc-nav">
+<a class="toc-link toc-l2" href="#8-1-goroutines" data-toc-id="8-1-goroutines">8.1 Goroutines</a>
+<a class="toc-link toc-l2" href="#8-2-示例-并发的-clock-服务" data-toc-id="8-2-示例-并发的-clock-服务">8.2 示例：并发的 Clock 服务</a>
+<a class="toc-link toc-l2" href="#8-3-示例-并发的-echo-服务" data-toc-id="8-3-示例-并发的-echo-服务">8.3 示例：并发的 Echo 服务</a>
+<a class="toc-link toc-l2" href="#8-4-channels" data-toc-id="8-4-channels">8.4 Channels</a>
+<a class="toc-link toc-l3" href="#8-4-1-无缓冲-channels" data-toc-id="8-4-1-无缓冲-channels">8.4.1 无缓冲 Channels</a>
+<a class="toc-link toc-l3" href="#8-4-2-串联的-channels-pipeline" data-toc-id="8-4-2-串联的-channels-pipeline">8.4.2 串联的 Channels（Pipeline）</a>
+<a class="toc-link toc-l3" href="#8-4-3-单向-channel" data-toc-id="8-4-3-单向-channel">8.4.3 单向 Channel</a>
+<a class="toc-link toc-l3" href="#8-4-4-带缓存的-channels" data-toc-id="8-4-4-带缓存的-channels">8.4.4 带缓存的 Channels</a>
+<a class="toc-link toc-l2" href="#8-5-并发的循环" data-toc-id="8-5-并发的循环">8.5 并发的循环</a>
+<a class="toc-link toc-l3" href="#返回错误" data-toc-id="返回错误">返回错误</a>
+<a class="toc-link toc-l3" href="#不知道任务数时-sync-waitgroup" data-toc-id="不知道任务数时-sync-waitgroup">不知道任务数时：sync.WaitGroup</a>
+<a class="toc-link toc-l2" href="#8-6-示例-并发的-web-爬虫" data-toc-id="8-6-示例-并发的-web-爬虫">8.6 示例：并发的 Web 爬虫</a>
+<a class="toc-link toc-l3" href="#信号量限制并发数" data-toc-id="信号量限制并发数">信号量限制并发数</a>
+<a class="toc-link toc-l3" href="#让程序正确终止" data-toc-id="让程序正确终止">让程序正确终止</a>
+<a class="toc-link toc-l3" href="#另一种思路-固定-20-个-worker" data-toc-id="另一种思路-固定-20-个-worker">另一种思路：固定 20 个 worker</a>
+<a class="toc-link toc-l2" href="#8-7-基于-select-的多路复用" data-toc-id="8-7-基于-select-的多路复用">8.7 基于 select 的多路复用</a>
+<a class="toc-link toc-l3" href="#select-的几个特性" data-toc-id="select-的几个特性">select 的几个特性</a>
+<a class="toc-link toc-l2" href="#8-8-示例-并发的目录遍历" data-toc-id="8-8-示例-并发的目录遍历">8.8 示例：并发的目录遍历</a>
+<a class="toc-link toc-l3" href="#并发遍历" data-toc-id="并发遍历">并发遍历</a>
+<a class="toc-link toc-l2" href="#8-9-并发的退出" data-toc-id="8-9-并发的退出">8.9 并发的退出</a>
+<a class="toc-link toc-l2" href="#8-10-示例-聊天服务" data-toc-id="8-10-示例-聊天服务">8.10 示例：聊天服务</a>
+<a class="toc-link toc-l2" href="#本章收束" data-toc-id="本章收束">本章收束</a>
+</nav></aside>
+</div>
+<button id="toTop" class="to-top" type="button" aria-label="回到顶部"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
+
+<div id="searchOverlay" class="search-overlay" hidden>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="搜索全书">
+    <div class="search-field">
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="searchInput" type="search" placeholder="输入关键词，多个词用空格分隔…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
+      <button id="searchClose" class="kbd-btn" type="button">Esc</button>
+    </div>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span>
+      <span class="search-foot-note">全文检索 · 收录 13 章全部内容</span>
+    </div>
+  </div>
+</div>
+
+<dialog id="diagramDialog" class="diagram-dialog" aria-label="图示预览">
+  <div class="diagram-dialog-head"><span id="diagramDialogTitle">图示预览</span><button id="diagramDialogClose" class="icon-btn" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div id="diagramDialogBody" class="diagram-dialog-body"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/site-data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="../assets/version-switch.js" defer></script>
+</body>
+</html>

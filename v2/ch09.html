@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-font="md">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="第 9 章 基于共享变量的并发：数据竞争与竞态条件、sync.Mutex 与 RWMutex、内存同步、sync.Once 惰性初始化、竞态检测器、并发非阻塞缓存设计演进，以及 goroutine 与线程的区别。">
+<meta name="theme-color" content="#0e7490">
+<title>第 9 章 基于共享变量的并发 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem("gopl2-theme");if(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.setAttribute("data-theme","dark");var f=localStorage.getItem("gopl2-font");if(f)document.documentElement.setAttribute("data-font",f);}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/css/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 9 章 基于共享变量的并发 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 9 章 基于共享变量的并发：数据竞争与竞态条件、sync.Mutex 与 RWMutex、内存同步、sync.Once 惰性初始化、竞态检测器、并发非阻塞缓存设计演进，以及 goroutine 与线程的区别。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch09.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 9 章 基于共享变量的并发 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 9 章 基于共享变量的并发：数据竞争与竞态条件、sync.Mutex 与 RWMutex、内存同步、sync.Once 惰性初始化、竞态检测器、并发非阻塞缓存设计演进，以及 goroutine 与线程的区别。">
+<link rel="stylesheet" href="../assets/version-switch.css">
+</head>
+<body data-page="ch09" data-chapter="ch09" class="page-chapter">
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.2 16.2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17l9 5 9-5"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L20 7"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v18H6a2 2 0 01-2-2V5z"/><path d="M4 17.5V19a2 2 0 002 2h13"/><path d="M8 7h7M8 11h5"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.2-1.2"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M20 15v5h-5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7L12 3z"/></symbol>
+</svg>
+<a class="skip-link" href="#content">跳到正文</a>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="index.html" aria-label="Go 语言圣经 通俗版 首页">
+    <span class="brand-mark">Go</span>
+    <span class="brand-text">Go 语言圣经 <em>通俗版</em></span>
+  </a>
+  <button id="searchTrigger" class="search-trigger" type="button" aria-label="搜索全书">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="search-trigger-text">搜索章节、概念或函数…</span>
+    <kbd>/</kbd>
+  </button>
+  <div class="topbar-actions">
+    <button id="fontBtn" class="icon-btn font-btn" type="button" aria-label="切换正文字号" title="切换字号（标准 / 大 / 特大）">Aa</button>
+    <button id="themeBtn" class="icon-btn" type="button" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+  </div>
+<nav class="ver-switch ver-inline" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch09.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch09.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+</header>
+<nav class="ver-switch ver-floating" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch09.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch09.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="站点目录">
+<nav class="side-nav">
+<div class="side-group"><span class="sg-title">开始</span></div>
+<a class="side-link" href="front.html"><span class="sl-no">序</span><span class="sl-body"><span class="sl-title">前言与译者序</span></span></a>
+<div class="side-group"><span class="sg-no">01</span><span class="sg-title">语法地基</span></div>
+<a class="side-link" href="ch01.html" data-chapter-link="ch01" data-total="7"><span class="sl-no">01</span><span class="sl-body"><span class="sl-title">入门</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch02.html" data-chapter-link="ch02" data-total="7"><span class="sl-no">02</span><span class="sl-body"><span class="sl-title">程序结构</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch03.html" data-chapter-link="ch03" data-total="6"><span class="sl-no">03</span><span class="sl-body"><span class="sl-title">基础数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch04.html" data-chapter-link="ch04" data-total="6"><span class="sl-no">04</span><span class="sl-body"><span class="sl-title">复合数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">02</span><span class="sg-title">抽象工具</span></div>
+<a class="side-link" href="ch05.html" data-chapter-link="ch05" data-total="10"><span class="sl-no">05</span><span class="sl-body"><span class="sl-title">函数</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch06.html" data-chapter-link="ch06" data-total="6"><span class="sl-no">06</span><span class="sl-body"><span class="sl-title">方法</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch07.html" data-chapter-link="ch07" data-total="15"><span class="sl-no">07</span><span class="sl-body"><span class="sl-title">接口</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">03</span><span class="sg-title">并发编程</span></div>
+<a class="side-link" href="ch08.html" data-chapter-link="ch08" data-total="10"><span class="sl-no">08</span><span class="sl-body"><span class="sl-title">Goroutines 和 Channels</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link active" href="ch09.html" aria-current="page" data-chapter-link="ch09" data-total="8"><span class="sl-no">09</span><span class="sl-body"><span class="sl-title">基于共享变量的并发</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-subs"><a href="#9-1-竞争条件" data-toc-id="9-1-竞争条件">9.1 竞争条件</a><a href="#9-2-sync-mutex-互斥锁" data-toc-id="9-2-sync-mutex-互斥锁">9.2 sync.Mutex 互斥锁</a><a href="#9-3-sync-rwmutex-读写锁" data-toc-id="9-3-sync-rwmutex-读写锁">9.3 sync.RWMutex 读写锁</a><a href="#9-4-内存同步" data-toc-id="9-4-内存同步">9.4 内存同步</a><a href="#9-5-sync-once-惰性初始化" data-toc-id="9-5-sync-once-惰性初始化">9.5 sync.Once 惰性初始化</a><a href="#9-6-竞争条件检测" data-toc-id="9-6-竞争条件检测">9.6 竞争条件检测</a><a href="#9-7-示例-并发的非阻塞缓存" data-toc-id="9-7-示例-并发的非阻塞缓存">9.7 示例：并发的非阻塞缓存</a><a href="#9-8-goroutines-和线程" data-toc-id="9-8-goroutines-和线程">9.8 Goroutines 和线程</a><a href="#本章收束" data-toc-id="本章收束">本章收束</a></div>
+<div class="side-group"><span class="sg-no">04</span><span class="sg-title">工程实践</span></div>
+<a class="side-link" href="ch10.html" data-chapter-link="ch10" data-total="7"><span class="sl-no">10</span><span class="sl-body"><span class="sl-title">包和工具</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch11.html" data-chapter-link="ch11" data-total="6"><span class="sl-no">11</span><span class="sl-body"><span class="sl-title">测试</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch12.html" data-chapter-link="ch12" data-total="9"><span class="sl-no">12</span><span class="sl-body"><span class="sl-title">反射</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch13.html" data-chapter-link="ch13" data-total="5"><span class="sl-no">13</span><span class="sl-body"><span class="sl-title">底层编程</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-title">附录</span></div>
+<a class="side-link" href="appendix.html"><span class="sl-no">附</span><span class="sl-body"><span class="sl-title">附录</span></span></a>
+</nav>
+<div class="side-foot"><a href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>返回首页</span></a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span>GitHub</span></a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>原中文版</span></a></div>
+</aside>
+  <main class="main" id="content">
+<article class="article chapter-article"><header class="chapter-cover"><div class="cover-eyebrow"><a class="pill pill-part" href="index.html#part-p3">第 9 篇 · 并发编程</a><span class="pill pill-level level-advanced">高阶</span></div><div class="cover-row"><div class="cover-copy"><h1>第 9 章 基于共享变量的并发</h1><div class="chapter-lead"><p>上一章用 channel 在 goroutine 之间传递数据，回避了“多个 goroutine 同时读写同一块内存”的问题。这一章正面处理它：什么是数据竞争、为什么它会悄悄吞掉你的钱、互斥锁和读写锁怎么用、内存同步到底保证什么、<code>sync.Once</code> 怎么做一次性初始化、<code>-race</code> 怎么找 bug，最后通过一个并发缓存的设计演进，把锁、channel、条件变量这些手段放在一起比较。这章的概念密度很高，读的时候慢一点。</p></div><div class="meta-row"><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 27 分钟</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>8 节</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>29 段代码</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>4 处动手练</span><span class="chip chip-progress" data-chapter-chip="ch09">已学 0 / 8 节</span></div></div><div class="cover-num" aria-hidden="true">09</div></div><div class="goals-card"><div class="goals-head"><span class="goals-icon"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></span><h2>本章目标</h2></div><ul class="goals-list"><li>识别数据竞争与竞态条件，理解“没有良性竞争”</li><li>熟练使用 Mutex、RWMutex 与 defer 解锁</li><li>理解 happens-before 与内存同步，正确使用 sync.Once</li><li>会用 -race 检测竞争，并从零设计并发缓存</li></ul><div class="goals-prereq"><span>读前建议</span><a href="ch08.html">第 8 章 Goroutines 和 Channels</a></div></div><details class="toc-inline"><summary><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>本页目录</span><em>9 节</em></summary><div class="toc-inline-list"><a href="#9-1-竞争条件" data-toc-id="9-1-竞争条件">9.1 竞争条件</a><a href="#9-2-sync-mutex-互斥锁" data-toc-id="9-2-sync-mutex-互斥锁">9.2 sync.Mutex 互斥锁</a><a href="#9-3-sync-rwmutex-读写锁" data-toc-id="9-3-sync-rwmutex-读写锁">9.3 sync.RWMutex 读写锁</a><a href="#9-4-内存同步" data-toc-id="9-4-内存同步">9.4 内存同步</a><a href="#9-5-sync-once-惰性初始化" data-toc-id="9-5-sync-once-惰性初始化">9.5 sync.Once 惰性初始化</a><a href="#9-6-竞争条件检测" data-toc-id="9-6-竞争条件检测">9.6 竞争条件检测</a><a href="#9-7-示例-并发的非阻塞缓存" data-toc-id="9-7-示例-并发的非阻塞缓存">9.7 示例：并发的非阻塞缓存</a><a href="#9-8-goroutines-和线程" data-toc-id="9-8-goroutines-和线程">9.8 Goroutines 和线程</a><a href="#本章收束" data-toc-id="本章收束">本章收束</a></div></details></header><div class="prose"><h2 id="9-1-竞争条件" data-sec="1">9.1 竞争条件 <a class="anchor" href="#9-1-竞争条件" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>只有一个 goroutine 时，语句按写的顺序一条条执行。有多个 goroutine 时，<strong>每个 goroutine 内部的顺序有保证，但两个 goroutine 之间的事件先后无法确定</strong>——无法判断 x 发生在 y 之前、之后还是“同时”，这样的事件叫<strong>并发</strong>的。</p>
+<p>如果一段代码在顺序执行时正确，在并发调用时依然正确，就说它是<strong>并发安全</strong>的，不需要额外同步。一个类型的所有可访问方法和操作都并发安全，这个类型就是并发安全的。但注意：<strong>并发安全是例外而不是默认规则</strong>——除非文档明确说明，不要假设一个类型可以被多个 goroutine 同时访问。</p>
+<p><strong>竞争条件</strong>（race condition）指程序在多个 goroutine 交叉执行时得不到正确结果。它恶劣在于平时潜伏，高负载、换编译器、换平台时才发作，极难复现和诊断。</p>
+<h3 id="银行账户-丢钱的存款">银行账户：丢钱的存款 <a class="anchor" href="#银行账户-丢钱的存款" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Package bank 实现只有一个账户的银行。</span>
+<span class="kw">package</span> bank
+
+<span class="kw">var</span> balance <span class="typ">int</span>
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) { balance = balance + amount }
+<span class="kw">func</span> Balance() <span class="typ">int</span>       { <span class="kw">return</span> balance }</code></pre></div>
+<p>顺序调用时显然正确。并发地看两笔交易：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Alice：</span>
+<span class="kw">go</span> <span class="kw">func</span>() {
+	bank.Deposit(<span class="num">200</span>)                <span class="cmt">// A1</span>
+	fmt.Println(<span class="str">"="</span>, bank.Balance()) <span class="cmt">// A2</span>
+}()
+
+<span class="cmt">// Bob：</span>
+<span class="kw">go</span> bank.Deposit(<span class="num">100</span>)                 <span class="cmt">// B</span></code></pre></div>
+<p>直观上只有三种交错方式，最终都是 300：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">Alice first        Bob first        Alice/Bob/Alice
+          0                0                      0
+  A1    200        B     100             A1     200
+  A2 "= 200"       A1    300             B      300
+  A2 "= 300"            A2 "= 300"
+  B     300</code></pre></div>
+<p>但还有第四种：<code>balance = balance + amount</code> 其实是<strong>读</strong>（算 <code>balance+amount</code>）和<strong>写</strong>（存回 <code>balance</code>）两个操作，Bob 的存款可能插在中间：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">数据竞争
+0
+A1r      0     ... = balance + amount   // 读出 0，算出 200
+B      100                              // 存入 100
+A1w    200     balance = ...            // 把 200 写回去，覆盖了 Bob 的 100
+A2  "= 200"</code></pre></div>
+<p>最终余额是 200，Bob 的 100 块凭空消失了。这就是<strong>数据竞争</strong>（data race）：<strong>两个 goroutine 并发访问同一个变量，并且至少有一个是写操作</strong>。</p>
+<h3 id="更糟的情况-撕裂的宽值">更糟的情况：撕裂的宽值 <a class="anchor" href="#更糟的情况-撕裂的宽值" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>如果被竞争的是比一个机器字大的类型（interface、string、slice），后果更可怕：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x []<span class="typ">int</span>
+<span class="kw">go</span> <span class="kw">func</span>() { x = <span class="bi">make</span>([]<span class="typ">int</span>, <span class="num">10</span>) }()
+<span class="kw">go</span> <span class="kw">func</span>() { x = <span class="bi">make</span>([]<span class="typ">int</span>, <span class="num">1000000</span>) }()
+x[<span class="num">999999</span>] = <span class="num">1</span> <span class="cmt">// 未定义行为：可能破坏内存！</span></code></pre></div>
+<p>slice 由指针、长度、容量三部分组成。两个赋值并发进行，<code>x</code> 可能变成“指针来自第一个 make、长度来自第二个 make”的<strong>混合体</strong>——声称有 100 万个元素，实际底层只有 10 个，<code>x[999999]</code> 会写到无关的内存上。这种未定义行为比丢钱更难查。</p>
+<p>不要相信“良性数据竞争”：“锁太贵”“只是打日志”“丢几条消息没关系”都是借口。<strong>不存在良性的数据竞争</strong>。</p>
+<h3 id="避免数据竞争的三种方式">避免数据竞争的三种方式 <a class="anchor" href="#避免数据竞争的三种方式" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>按定义出发，只有三条路：</p>
+<p><strong>方法一：不要写。</strong> 数据只读或从不修改，就是并发安全的。下面的 <code>Icon</code> 懒加载 map 有竞争：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> icons = <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]image.Image)
+
+<span class="kw">func</span> loadIcon(name <span class="typ">string</span>) image.Image { <span class="cmt">/* ... */</span> }
+
+<span class="cmt">// 注意：不是并发安全的！</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image {
+	icon, ok := icons[name]
+	<span class="kw">if</span> !ok {
+		icon = loadIcon(name)
+		icons[name] = icon
+	}
+	<span class="kw">return</span> icon
+}</code></pre></div>
+<p>如果改成在包初始化阶段（<code>main</code> 开始之前）一次性填满，之后再也不写，就安全了：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> icons = <span class="kw">map</span>[<span class="typ">string</span>]image.Image{
+	<span class="str">"spades.png"</span>:   loadIcon(<span class="str">"spades.png"</span>),
+	<span class="str">"hearts.png"</span>:   loadIcon(<span class="str">"hearts.png"</span>),
+	<span class="str">"diamonds.png"</span>: loadIcon(<span class="str">"diamonds.png"</span>),
+	<span class="str">"clubs.png"</span>:    loadIcon(<span class="str">"clubs.png"</span>),
+}
+
+<span class="cmt">// 并发安全。</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image { <span class="kw">return</span> icons[name] }</code></pre></div>
+<p>银行账户必须修改余额，用不了这招，但初始化一次的配置、图标、查找表都适用。</p>
+<p><strong>方法二：把变量限定在一个 goroutine 里。</strong> 其他 goroutine 只能通过 channel 发请求给那个 goroutine 来查询或修改，这个 goroutine 叫变量的 <strong>monitor</strong>。这就是“不要用共享内存来通信，而要用通信来共享内存”。用 <code>teller</code> goroutine 重写银行：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Package bank 提供并发安全的单账户银行。</span>
+<span class="kw">package</span> bank
+
+<span class="kw">var</span> deposits = <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>) <span class="cmt">// 把存款金额发进来</span>
+<span class="kw">var</span> balances = <span class="bi">make</span>(<span class="kw">chan</span> <span class="typ">int</span>) <span class="cmt">// 从里面接收余额</span>
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) { deposits &lt;- amount }
+<span class="kw">func</span> Balance() <span class="typ">int</span>       { <span class="kw">return</span> &lt;-balances }
+
+<span class="kw">func</span> teller() {
+	<span class="kw">var</span> balance <span class="typ">int</span> <span class="cmt">// balance 被限制在 teller goroutine 里</span>
+	<span class="kw">for</span> {
+		<span class="kw">select</span> {
+		<span class="kw">case</span> amount := &lt;-deposits:
+			balance += amount
+		<span class="kw">case</span> balances &lt;- balance:
+		}
+	}
+}
+
+<span class="kw">func</span> init() {
+	<span class="kw">go</span> teller() <span class="cmt">// 启动监控 goroutine</span>
+}</code></pre></div>
+<p>变量不一定非要从头到尾属于同一个 goroutine。在流水线里，可以通过 channel 把变量的<strong>指针</strong>传到下一阶段，条件是<strong>传出去之后上一阶段不再碰它</strong>——变量依次只属于一个 goroutine，这叫串行绑定：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Cake <span class="kw">struct</span>{ state <span class="typ">string</span> }
+
+<span class="kw">func</span> baker(cooked <span class="kw">chan</span>&lt;- *Cake) {
+	<span class="kw">for</span> {
+		cake := <span class="bi">new</span>(Cake)
+		cake.state = <span class="str">"cooked"</span>
+		cooked &lt;- cake <span class="cmt">// baker 之后不再碰这块蛋糕</span>
+	}
+}
+
+<span class="kw">func</span> icer(iced <span class="kw">chan</span>&lt;- *Cake, cooked &lt;-<span class="kw">chan</span> *Cake) {
+	<span class="kw">for</span> cake := <span class="kw">range</span> cooked {
+		cake.state = <span class="str">"iced"</span>
+		iced &lt;- cake <span class="cmt">// icer 之后不再碰它</span>
+	}
+}</code></pre></div>
+<p><strong>方法三：互斥。</strong> 允许多个 goroutine 访问，但同一时刻最多只有一个能访问——下一节的锁。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>给 <code>bank1</code> 添加 <code>Withdraw(amount int) bool</code>：取款成功返回 true，余额不足返回 false。请求消息里要带上金额和一个新的 channel，由 teller 把布尔结果发回给调用者。</p></div></div>
+<h2 id="9-2-sync-mutex-互斥锁" data-sec="1">9.2 sync.Mutex 互斥锁 <a class="anchor" href="#9-2-sync-mutex-互斥锁" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>8.6 节用带缓冲 channel 做计数信号量。容量为 1 的信号量（二元信号量）保证同一时刻只有一个 goroutine 进入：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> (
+	sema    = <span class="bi">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{}, <span class="num">1</span>) <span class="cmt">// 保护 balance 的二元信号量</span>
+	balance <span class="typ">int</span>
+)
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) {
+	sema &lt;- <span class="kw">struct</span>{}{} <span class="cmt">// 获取令牌</span>
+	balance = balance + amount
+	&lt;-sema <span class="cmt">// 释放令牌</span>
+}
+
+<span class="kw">func</span> Balance() <span class="typ">int</span> {
+	sema &lt;- <span class="kw">struct</span>{}{}
+	b := balance
+	&lt;-sema
+	<span class="kw">return</span> b
+}</code></pre></div>
+<p>标准库把这种模式封装成了 <code>sync.Mutex</code>：<code>Lock()</code> 获取锁（拿不到就阻塞），<code>Unlock()</code> 释放锁：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">"sync"</span>
+
+<span class="kw">var</span> (
+	mu      sync.Mutex <span class="cmt">// 保护 balance</span>
+	balance <span class="typ">int</span>
+)
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) {
+	mu.Lock()
+	balance = balance + amount
+	mu.Unlock()
+}
+
+<span class="kw">func</span> Balance() <span class="typ">int</span> {
+	mu.Lock()
+	b := balance
+	mu.Unlock()
+	<span class="kw">return</span> b
+}</code></pre></div>
+<ul>
+<li>被锁保护的变量，习惯上紧跟在 <code>mu</code> 声明之后定义，让人一眼看出谁保护谁。</li>
+<li><code>Lock</code> 和 <code>Unlock</code> 之间的代码叫<strong>临界区</strong>（critical section）。</li>
+<li>导出函数在一开始 <code>Lock</code>、结束前 <code>Unlock</code>，把所有对共享变量的访问都包起来，这种结构叫 <strong>monitor</strong>（和 9.1 的 monitor goroutine 是同一个思想：由一个代理保证顺序访问）。</li>
+<li><strong>所有路径上都必须 Unlock</strong>，包括提前 <code>return</code> 和 <code>panic</code> 的路径。所以几乎总是用 <code>defer</code>：</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Balance() <span class="typ">int</span> {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	<span class="kw">return</span> balance
+}</code></pre></div>
+<p><code>defer</code> 会在 <code>return</code> 读完 <code>balance</code> 之后执行，所以是安全的；连本地变量 <code>b</code> 都不需要了；临界区发生 panic 时锁也会释放。<code>defer</code> 比显式 <code>Unlock</code> 只多一点点开销，换来的是不可能漏解锁。</p>
+<h3 id="不可重入-别在一个已加锁的函数里再调用会加锁的函数">不可重入：别在一个已加锁的函数里再调用会加锁的函数 <a class="anchor" href="#不可重入-别在一个已加锁的函数里再调用会加锁的函数" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>想写一个原子的 <code>Withdraw</code>：先扣款，发现余额为负就补回来、返回 false：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// 注意：不是原子操作！</span>
+<span class="kw">func</span> Withdraw(amount <span class="typ">int</span>) <span class="typ">bool</span> {
+	Deposit(-amount)
+	<span class="kw">if</span> Balance() &lt; <span class="num">0</span> {
+		Deposit(amount)
+		<span class="kw">return</span> <span class="lit">false</span> <span class="cmt">// 余额不足</span>
+	}
+	<span class="kw">return</span> <span class="lit">true</span>
+}</code></pre></div>
+<p>正确性没问题，但并发时余额会短暂变成负数，可能让另一个本该成功的取款被拒绝。原因是取款由三个分别加锁的步骤组成，<strong>整个流程不是原子的</strong>。</p>
+<p>那把整个函数锁起来？这是错的：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// 注意：会死锁！</span>
+<span class="kw">func</span> Withdraw(amount <span class="typ">int</span>) <span class="typ">bool</span> {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	Deposit(-amount) <span class="cmt">// Deposit 里又调用 mu.Lock()</span>
+	<span class="kw">if</span> Balance() &lt; <span class="num">0</span> {
+		Deposit(amount)
+		<span class="kw">return</span> <span class="lit">false</span>
+	}
+	<span class="kw">return</span> <span class="lit">true</span>
+}</code></pre></div>
+<p><code>Deposit</code> 会第二次获取同一把锁，而 <strong>Go 的 <code>sync.Mutex</code> 不可重入</strong>——已经锁上的锁再次 <code>Lock</code> 会死锁。为什么故意不做可重入锁？锁的意义不仅是“没有别的 goroutine 在访问”，还在于“<strong>持有锁的这段代码里，受保护变量的不变量始终成立</strong>”。可重入锁允许内层函数再次进入，此时不变量处于什么样的中间状态只有内层函数自己知道，锁的承诺就被破坏了。</p>
+<p>正确做法是把逻辑拆成“<strong>加锁的包装函数</strong>”和“<strong>假设锁已持有的内部函数</strong>”：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Withdraw(amount <span class="typ">int</span>) <span class="typ">bool</span> {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	deposit(-amount)
+	<span class="kw">if</span> balance &lt; <span class="num">0</span> {
+		deposit(amount)
+		<span class="kw">return</span> <span class="lit">false</span> <span class="cmt">// 余额不足</span>
+	}
+	<span class="kw">return</span> <span class="lit">true</span>
+}
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	deposit(amount)
+}
+
+<span class="kw">func</span> Balance() <span class="typ">int</span> {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	<span class="kw">return</span> balance
+}
+
+<span class="cmt">// deposit 要求调用方已经持有锁。</span>
+<span class="kw">func</span> deposit(amount <span class="typ">int</span>) { balance += amount }</code></pre></div>
+<p>最后一条工程原则：<strong><code>mu</code> 和被它保护的变量都不要导出</strong>（小写，别被包外代码直接碰），把加锁逻辑全部封在包内。</p>
+<p>完整可运行程序：100 个 goroutine 各存 100 次，每次 1 元，最终余额应为 10000。把 <code>Deposit</code> 里的加锁去掉再跑几次，或者加上 <code>-race</code>（<code>go run -race main.go</code>），就能看到结果小于 10000 或者竞态报告：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Bank 演示用互斥锁保护共享余额。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"sync"</span>
+)
+
+<span class="kw">var</span> (
+	mu      sync.Mutex <span class="cmt">// 保护 balance</span>
+	balance <span class="typ">int</span>
+)
+
+<span class="kw">func</span> Deposit(amount <span class="typ">int</span>) {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock() <span class="cmt">// 不管从哪条路径返回，锁都会释放</span>
+	balance += amount
+}
+
+<span class="kw">func</span> Balance() <span class="typ">int</span> {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	<span class="kw">return</span> balance
+}
+
+<span class="kw">func</span> main() {
+	<span class="kw">var</span> wg sync.WaitGroup
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; <span class="num">100</span>; i++ {
+		wg.Add(<span class="num">1</span>)
+		<span class="kw">go</span> <span class="kw">func</span>() {
+			<span class="kw">defer</span> wg.Done()
+			<span class="kw">for</span> j := <span class="num">0</span>; j &lt; <span class="num">100</span>; j++ {
+				Deposit(<span class="num">1</span>)
+			}
+		}()
+	}
+	wg.Wait()
+	fmt.Println(Balance()) <span class="cmt">// 10000</span>
+}</code></pre></div>
+<div class="callout callout-warn"><div class="callout-title">锁不能被复制</div><div class="callout-body"><p><code>sync.Mutex</code> 一旦使用就不能再按值复制：把带锁的结构体按值传给函数、按值返回、放进 <code>interface{}</code>、<code>append</code> 进切片，都会复制出一把<strong>独立的锁</strong>。两个副本各锁各的，互斥瞬间失效，而且这种 bug 极难排查。含锁的结构体应该用指针传递、用指针接收者定义方法；<code>go vet</code> 的 <code>copylocks</code> 检查会报告“passes lock by value”。<code>sync.RWMutex</code>、<code>sync.WaitGroup</code>、<code>sync.Once</code> 同样不能复制。</p></div></div>
+<h3 id="9-2-1-补充-简单计数可以用-sync-atomic">9.2.1 补充：简单计数可以用 sync/atomic <a class="anchor" href="#9-2-1-补充-简单计数可以用-sync-atomic" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>互斥锁保护的是<strong>不变量</strong>（比如“余额不能为负”），往往涉及多个步骤或多个变量。但如果共享状态只是一个<strong>整数计数器、布尔标志或指针</strong>，每次更新都是独立的读—改—写，可以用 <code>sync/atomic</code> 的无锁原子操作，避免锁竞争。Go 1.19 起提供了 <code>atomic.Int64</code>、<code>atomic.Bool</code>、<code>atomic.Pointer[T]</code> 等类型化包装，零值即可使用：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// AtomicCounter 演示用 atomic.Int64 做并发安全计数。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"sync"</span>
+	<span class="str">"sync/atomic"</span>
+)
+
+<span class="kw">func</span> main() {
+	<span class="kw">var</span> hits atomic.Int64
+	<span class="kw">var</span> wg sync.WaitGroup
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; <span class="num">100</span>; i++ {
+		wg.Add(<span class="num">1</span>)
+		<span class="kw">go</span> <span class="kw">func</span>() {
+			<span class="kw">defer</span> wg.Done()
+			<span class="kw">for</span> j := <span class="num">0</span>; j &lt; <span class="num">100</span>; j++ {
+				hits.Add(<span class="num">1</span>) <span class="cmt">// 原子的“读—加一—写回”</span>
+			}
+		}()
+	}
+	wg.Wait()
+	fmt.Println(hits.Load()) <span class="cmt">// 10000</span>
+}</code></pre></div>
+<p><code>atomic.Int64</code> 的常用方法：<code>Add(n)</code> 加并返回新值，<code>Load()</code> 读，<code>Store(v)</code> 写，<code>CompareAndSwap(old, new)</code> 条件更新，<code>Swap(v)</code> 交换。几条边界：</p>
+<ul>
+<li><strong>它只保证“单个变量的一次原子操作”</strong>，不能替代锁来维护多变量不变量。比如“余额不足就不能扣款”包含检查与修改两步，仍然必须用 <code>Mutex</code>。</li>
+<li>同一个变量不能一部分代码用原子方法、另一部分代码用普通读写，否则仍算数据竞争；所有访问都要走原子方法。</li>
+<li><code>atomic.Int64</code> 等类型也不能复制：结构体里嵌了它，方法要用指针接收者，别按值传递。</li>
+<li>原子操作同样具有同步语义，<code>-race</code> 能识别；但高并发下大量 goroutine 争抢同一个计数器仍然会串行化，极热路径可以按分片计数后再汇总。</li>
+</ul>
+<h2 id="9-3-sync-rwmutex-读写锁" data-sec="1">9.3 sync.RWMutex 读写锁 <a class="anchor" href="#9-3-sync-rwmutex-读写锁" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>如果 Bob 每秒查几百次余额，每次 <code>Balance</code> 都要独占锁，存款取款就得排队。但多个只读操作<strong>同时执行</strong>是安全的，只要没有写操作在旁边。<code>sync.RWMutex</code> 提供“多读单写”锁：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> mu sync.RWMutex
+<span class="kw">var</span> balance <span class="typ">int</span>
+
+<span class="kw">func</span> Balance() <span class="typ">int</span> {
+	mu.RLock() <span class="cmt">// 读锁（共享锁）</span>
+	<span class="kw">defer</span> mu.RUnlock()
+	<span class="kw">return</span> balance
+}</code></pre></div>
+<p><code>Deposit</code>、<code>Withdraw</code> 照旧用 <code>mu.Lock()</code> / <code>mu.Unlock()</code>（写锁）。这样多个 <code>Balance</code> 可以并行。</p>
+<p>用 <code>RLock</code> 的前提是：<strong>临界区内真的没有写操作</strong>。不要凭“这个方法叫 Get，应该只读”就假设它不写——它可能偷偷给访问计数器加一或者更新缓存。拿不准就用 <code>Mutex</code>。<code>RWMutex</code> 内部记录更复杂，只有在<strong>读远多于写且锁竞争明显</strong>时才有优势；没有竞争时它比普通 <code>Mutex</code> 还慢一点。</p>
+<h2 id="9-4-内存同步" data-sec="1">9.4 内存同步 <a class="anchor" href="#9-4-内存同步" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>你可能会问：<code>Balance</code> 只做一次读，为什么也要加锁？两个原因：</p>
+<ol>
+<li>防止读到 <code>Withdraw</code> 执行到一半的中间状态；</li>
+<li>更重要：<strong>同步不仅是“执行顺序”，还涉及内存的可见性</strong>。</li>
+</ol>
+<p>现代 CPU 有缓存，写内存通常先写进每个核心的本地缓存，之后再刷回主存；还可能在刷回时重排顺序。channel 通信、互斥锁这些原语的作用是<strong>把之前的所有写入刷出、提交</strong>，让其他 CPU 上的 goroutine 能看到。</p>
+<p>看下面这段无同步的代码可能输出什么：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x, y <span class="typ">int</span>
+
+<span class="kw">go</span> <span class="kw">func</span>() {
+	x = <span class="num">1</span>                   <span class="cmt">// A1</span>
+	fmt.Print(<span class="str">"y:"</span>, y, <span class="str">" "</span>) <span class="cmt">// A2</span>
+}()
+
+<span class="kw">go</span> <span class="kw">func</span>() {
+	y = <span class="num">1</span>                   <span class="cmt">// B1</span>
+	fmt.Print(<span class="str">"x:"</span>, x, <span class="str">" "</span>) <span class="cmt">// B2</span>
+}()</code></pre></div>
+<p>按“语句交错”的直觉，可能会打印这四种之一：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">y:0 x:1    x:0 y:1    x:1 y:1    y:1 x:1</code></pre></div>
+<p>但实际还可能出现：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">x:0 y:0    y:0 x:0</code></pre></div>
+<p>为什么两个都读到了 0？每个 goroutine 内部顺序是连贯的，但没有显式同步时，编译器可能认为 A1 和 A2、B1 和 B2 互不影响而<strong>重排</strong>它们；两个 goroutine 在不同 CPU 上运行时，一个的写入对另一个的读取也未必可见。</p>
+<p>所以<strong>不要用“语句怎么交错”来理解并发程序</strong>。可行的规则很简单：</p>
+<ul>
+<li>能限定在一个 goroutine 里的变量，就限定住；</li>
+<li>多个 goroutine 要访问的共享变量，用互斥锁或 channel 同步访问。</li>
+</ul>
+<h2 id="9-5-sync-once-惰性初始化" data-sec="1">9.5 sync.Once 惰性初始化 <a class="anchor" href="#9-5-sync-once-惰性初始化" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>如果初始化很贵、而且不一定用得上，就<strong>惰性初始化</strong>——第一次需要时再做。<code>icons</code> 懒加载的写法在并发下不安全（9.1 节）：不仅可能重复加载，还有更深的问题。直觉上“最坏就是 <code>loadIcons</code> 被调用两次”，但回忆 9.4 节：编译器/CPU 可能把 <code>loadIcons</code> 重排成先给 <code>icons</code> 赋一个空 map，再逐个填值：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> loadIcons() {
+	icons = <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]image.Image)
+	icons[<span class="str">"spades.png"</span>] = loadIcon(<span class="str">"spades.png"</span>)
+	icons[<span class="str">"hearts.png"</span>] = loadIcon(<span class="str">"hearts.png"</span>)
+	icons[<span class="str">"diamonds.png"</span>] = loadIcon(<span class="str">"diamonds.png"</span>)
+	icons[<span class="str">"clubs.png"</span>] = loadIcon(<span class="str">"clubs.png"</span>)
+}</code></pre></div>
+<p>于是另一个 goroutine 看到 <code>icons != nil</code> 时，可能里面的条目还没填完。</p>
+<p><strong>加<code>Mutex</code></strong> 能修好：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> mu sync.Mutex <span class="cmt">// 保护 icons</span>
+<span class="kw">var</span> icons <span class="kw">map</span>[<span class="typ">string</span>]image.Image
+
+<span class="cmt">// 并发安全。</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image {
+	mu.Lock()
+	<span class="kw">defer</span> mu.Unlock()
+	<span class="kw">if</span> icons == <span class="lit">nil</span> {
+		loadIcons()
+	}
+	<span class="kw">return</span> icons[name]
+}</code></pre></div>
+<p>但每次 <code>Icon</code> 都要抢锁，即使初始化早就完成、之后只读。换成 <code>RWMutex</code> 做双重检查：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> mu sync.RWMutex
+<span class="kw">var</span> icons <span class="kw">map</span>[<span class="typ">string</span>]image.Image
+
+<span class="cmt">// 并发安全。</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image {
+	mu.RLock()
+	<span class="kw">if</span> icons != <span class="lit">nil</span> {
+		icon := icons[name]
+		mu.RUnlock()
+		<span class="kw">return</span> icon
+	}
+	mu.RUnlock()
+
+	<span class="cmt">// 获取写锁</span>
+	mu.Lock()
+	<span class="kw">if</span> icons == <span class="lit">nil</span> { <span class="cmt">// 注意：必须再检查一次</span>
+		loadIcons()
+	}
+	icon := icons[name]
+	mu.Unlock()
+	<span class="kw">return</span> icon
+}</code></pre></div>
+<p>读锁不能直接升级为写锁，所以释放读锁后拿到写锁时必须<strong>重新检查</strong>，因为在你释放读锁、等待写锁的间隙，别的 goroutine 可能已经把 icons 初始化好了。代码复杂、容易写错。</p>
+<p>标准库的 <strong><code>sync.Once</code></strong> 专门解决“多 goroutine 下恰好执行一次”：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> loadIconsOnce sync.Once
+<span class="kw">var</span> icons <span class="kw">map</span>[<span class="typ">string</span>]image.Image
+
+<span class="cmt">// 并发安全。</span>
+<span class="kw">func</span> Icon(name <span class="typ">string</span>) image.Image {
+	loadIconsOnce.Do(loadIcons)
+	<span class="kw">return</span> icons[name]
+}</code></pre></div>
+<p><code>Do(f)</code> 保证 <code>f</code> 只执行一次，而且<strong>并发调用 <code>Do</code> 的多个 goroutine 都会等第一次执行完、并能看到它的结果</strong>（内存同步由 Once 内部保证）。实现上只需一个互斥量、一个布尔标记和一次快路径检查。用 Once 还能避免在初始化完成前把变量暴露给别的 goroutine。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>用 <code>sync.Once</code> 重写 2.6.2 节的 <code>PopCount</code>，让查找表只在第一次用到时初始化（不过这么小、这么热的函数加同步可能得不偿失）。</p></div></div>
+<h2 id="9-6-竞争条件检测" data-sec="1">9.6 竞争条件检测 <a class="anchor" href="#9-6-竞争条件检测" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>并发程序再小心也可能出错。Go 的运行时和工具链带了一个动态分析工具——<strong>竞态检测器</strong>（race detector）：给 <code>go build</code>、<code>go run</code>、<code>go test</code> 加 <code>-race</code> 参数即可。</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="bash">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">go test -race ./...
+go run -race main.go</code></pre></div>
+<p>它的原理是：编译出一个“修改版”程序，记录每个 goroutine 对共享变量的读写以及所有同步事件（<code>go</code> 语句、channel 操作、<code>Mutex.Lock</code>、<code>WaitGroup.Wait</code> 等），检查是否存在“一个 goroutine 写了某个变量，另一个 goroutine 读写它时没有同步事件干预”的情况。发现就打印报告，包括<strong>冲突的内存地址、读写两边的 goroutine 和调用栈</strong>——定位问题非常直接。</p>
+<p>局限：</p>
+<ul>
+<li>只能报告<strong>运行时真正发生</strong>的竞争。没执行到的分支、没触发的并发交错，它发现不了；它不能证明程序没有竞争。所以测试要尽量并发地覆盖代码路径。</li>
+<li>开启 <code>-race</code> 的程序更慢、更占内存，但生产环境很多情况下也能接受；开发测试阶段一定要开。</li>
+<li>检测到竞争后程序默认继续运行（只打印警告），在 CI 里通常按失败处理。</li>
+</ul>
+<h2 id="9-7-示例-并发的非阻塞缓存" data-sec="1">9.7 示例：并发的非阻塞缓存 <a class="anchor" href="#9-7-示例-并发的非阻塞缓存" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>这一节做一个并发安全、而且<strong>不会因为一把大锁把所有请求串行化</strong>的<strong>记忆化</strong>（memoization）缓存：缓存函数的返回值，第二次调用同一个参数直接给结果。被缓存的函数以 <code>httpGetBody</code> 为例（很慢的 I/O）：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> httpGetBody(url <span class="typ">string</span>) (<span class="kw">interface</span>{}, <span class="typ">error</span>) {
+	resp, err := http.Get(url)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		<span class="kw">return</span> <span class="lit">nil</span>, err
+	}
+	<span class="kw">defer</span> resp.Body.Close()
+	<span class="kw">return</span> io.ReadAll(resp.Body)
+}</code></pre></div>
+<p><code>io.ReadAll</code> 返回 <code>([]byte, error)</code>，可以直接赋给 <code>(interface{}, error)</code> 的返回值。下面按六个版本演进，每一步都解决一个问题。</p>
+<h3 id="版本-0-草稿-并发不安全">版本 0：草稿（并发不安全） <a class="anchor" href="#版本-0-草稿-并发不安全" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Package memo 提供并发不安全的函数记忆化。</span>
+<span class="kw">package</span> memo
+
+<span class="cmt">// Memo 缓存对 Func 的调用结果。</span>
+<span class="kw">type</span> Memo <span class="kw">struct</span> {
+	f     Func
+	cache <span class="kw">map</span>[<span class="typ">string</span>]result
+}
+
+<span class="cmt">// Func 是要记忆化的函数类型。</span>
+<span class="kw">type</span> Func <span class="kw">func</span>(key <span class="typ">string</span>) (<span class="kw">interface</span>{}, <span class="typ">error</span>)
+
+<span class="kw">type</span> result <span class="kw">struct</span> {
+	value <span class="kw">interface</span>{}
+	err   <span class="typ">error</span>
+}
+
+<span class="kw">func</span> New(f Func) *Memo {
+	<span class="kw">return</span> &amp;Memo{f: f, cache: <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]result)}
+}
+
+<span class="cmt">// 注意：不是并发安全的！</span>
+<span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (<span class="kw">interface</span>{}, <span class="typ">error</span>) {
+	res, ok := memo.cache[key]
+	<span class="kw">if</span> !ok {
+		res.value, res.err = memo.f(key)
+		memo.cache[key] = res
+	}
+	<span class="kw">return</span> res.value, res.err
+}</code></pre></div>
+<p>顺序使用：第一次每个 URL 要几百毫秒，第二次只要几百纳秒——缓存生效：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">https://golang.org, 175.026418ms, 7537 bytes
+https://godoc.org, 172.686825ms, 6878 bytes
+https://play.golang.org, 115.762377ms, 5767 bytes
+http://gopl.io, 749.887242ms, 2856 bytes
+https://golang.org, 721ns, 7537 bytes
+...</code></pre></div>
+<p>改成并发测试（每个 URL 一个 goroutine，<code>sync.WaitGroup</code> 等待）后：时而正常，时而缓存 miss、返回错误值，甚至崩溃。开 <code>-race</code>：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">WARNING: DATA RACE
+Write by goroutine 36:
+  runtime.mapassign1()
+  gopl.io/ch9/memo1.(*Memo).Get()
+      .../memo.go:32
+Previous write by goroutine 35:
+  runtime.mapassign1()
+  gopl.io/ch9/memo1.(*Memo).Get()
+      .../memo.go:32</code></pre></div>
+<p>两个 goroutine 无同步地写 <code>cache</code> map——<code>Get</code> 不是并发安全的。</p>
+<h3 id="版本-1-一把大锁-安全但串行">版本 1：一把大锁（安全但串行） <a class="anchor" href="#版本-1-一把大锁-安全但串行" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>给 <code>Memo</code> 加 <code>sync.Mutex</code>，<code>Get</code> 一开头加锁、结束时解锁：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Memo <span class="kw">struct</span> {
+	f     Func
+	mu    sync.Mutex <span class="cmt">// 保护 cache</span>
+	cache <span class="kw">map</span>[<span class="typ">string</span>]result
+}
+
+<span class="cmt">// Get 是并发安全的。</span>
+<span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (value <span class="kw">interface</span>{}, err <span class="typ">error</span>) {
+	memo.mu.Lock()
+	<span class="kw">defer</span> memo.mu.Unlock()
+	res, ok := memo.cache[key]
+	<span class="kw">if</span> !ok {
+		res.value, res.err = memo.f(key)
+		memo.cache[key] = res
+	}
+	<span class="kw">return</span> res.value, res.err
+}</code></pre></div>
+<p>竞争消失了，但<strong>并发的意义也没了</strong>：<code>memo.f(key)</code>（最慢的 HTTP 请求）是在持锁期间调用的，所有请求被排成一队。</p>
+<h3 id="版本-2-两段锁-并发-但可能重复计算">版本 2：两段锁（并发，但可能重复计算） <a class="anchor" href="#版本-2-两段锁-并发-但可能重复计算" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>查找时锁一次，没命中就解锁去调用 <code>f</code>，算完再锁一次写回：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (value <span class="kw">interface</span>{}, err <span class="typ">error</span>) {
+	memo.mu.Lock()
+	res, ok := memo.cache[key]
+	memo.mu.Unlock()
+	<span class="kw">if</span> !ok {
+		res.value, res.err = memo.f(key)
+		<span class="cmt">// 两个临界区之间，可能有多个 goroutine 同时算 f(key) 并写 map</span>
+		memo.mu.Lock()
+		memo.cache[key] = res
+		memo.mu.Unlock()
+	}
+	<span class="kw">return</span> res.value, res.err
+}</code></pre></div>
+<p>并发了，但同一个 URL 若被多个 goroutine 同时请求，它们都会发现没缓存，然后各自调用一次 <code>f</code>，浪费工作。</p>
+<h3 id="版本-3-ready-channel-抑制重复-推荐">版本 3：ready channel 抑制重复（推荐） <a class="anchor" href="#版本-3-ready-channel-抑制重复-推荐" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>缓存里存的不是结果本身，而是指向 <code>entry</code> 的指针；每个 <code>entry</code> 除了结果还有一个 <code>ready</code> channel。<strong>第一个请求某个 key 的 goroutine</strong> 负责计算，算完把结果写进 entry 并 <code>close(e.ready)</code> 广播；后来者拿到同一个 entry，等 <code>&lt;-e.ready</code> 结束后直接读结果：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> entry <span class="kw">struct</span> {
+	res   result
+	ready <span class="kw">chan</span> <span class="kw">struct</span>{} <span class="cmt">// res 就绪后关闭</span>
+}
+
+<span class="kw">func</span> New(f Func) *Memo {
+	<span class="kw">return</span> &amp;Memo{f: f, cache: <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]*entry)}
+}
+
+<span class="kw">type</span> Memo <span class="kw">struct</span> {
+	f     Func
+	mu    sync.Mutex <span class="cmt">// 保护 cache</span>
+	cache <span class="kw">map</span>[<span class="typ">string</span>]*entry
+}
+
+<span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (value <span class="kw">interface</span>{}, err <span class="typ">error</span>) {
+	memo.mu.Lock()
+	e := memo.cache[key]
+	<span class="kw">if</span> e == <span class="lit">nil</span> {
+		<span class="cmt">// 第一个请求这个 key 的 goroutine：</span>
+		<span class="cmt">// 负责计算结果并广播 ready。</span>
+		e = &amp;entry{ready: <span class="bi">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{})}
+		memo.cache[key] = e
+		memo.mu.Unlock()
+
+		e.res.value, e.res.err = memo.f(key)
+
+		<span class="bi">close</span>(e.ready) <span class="cmt">// 广播 ready</span>
+	} <span class="kw">else</span> {
+		<span class="cmt">// 重复请求：等 ready 后直接读结果</span>
+		memo.mu.Unlock()
+
+		&lt;-e.ready <span class="cmt">// 阻塞直到 ready 关闭</span>
+	}
+	<span class="kw">return</span> e.res.value, e.res.err
+}</code></pre></div>
+<p>为什么读 <code>e.res</code> 不需要加锁？<code>close(e.ready)</code> <strong>一定发生在</strong>所有等待者 <code>&lt;-e.ready</code> 返回之前（happens-before），所以第一个 goroutine 对 <code>e.res</code> 的写入对后来者是可见的。这就是“最后一个问题”5.4 节说的：<strong>同步事件建立内存顺序</strong>。这里还注意 <code>else</code> 分支在解锁后等 <code>ready</code>，并不阻塞其他人访问 map。</p>
+<figure class="diagram" data-diagram="ch09-memo"><svg viewBox="0 0 780 292" role="img" aria-label="ready channel 让第一个请求者计算、后来者等待的时间线">
+  <defs>
+    <marker id="arr9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" class="arrhead"/>
+    </marker>
+  </defs>
+
+  <rect x="8" y="12" width="280" height="34" rx="7" class="box"/>
+  <text x="148" y="34" class="txt" text-anchor="middle">G1：第一个请求 key</text>
+  <rect x="492" y="12" width="280" height="34" rx="7" class="box"/>
+  <text x="632" y="34" class="txt" text-anchor="middle">G2：后来的请求</text>
+
+  <rect x="8" y="62" width="280" height="46" rx="7" class="box"/>
+  <text x="148" y="81" class="muted" text-anchor="middle">Lock → 没命中 → 新建 entry 放进 cache</text>
+  <text x="148" y="98" class="muted" text-anchor="middle">→ Unlock</text>
+  <rect x="8" y="124" width="280" height="42" rx="7" class="box"/>
+  <text x="148" y="150" class="muted" text-anchor="middle">调用 f(key)（慢操作，不持锁）</text>
+  <rect x="8" y="182" width="280" height="46" rx="7" class="hl2"/>
+  <text x="148" y="201" class="muted" text-anchor="middle">把结果写进 e.res</text>
+  <text x="148" y="218" class="muted" text-anchor="middle">close(e.ready) 广播</text>
+
+  <line x1="148" y1="108" x2="148" y2="122" class="arr" marker-end="url(#arr9a)"/>
+  <line x1="148" y1="166" x2="148" y2="180" class="arr" marker-end="url(#arr9a)"/>
+
+  <rect x="492" y="62" width="280" height="46" rx="7" class="box"/>
+  <text x="632" y="81" class="muted" text-anchor="middle">Lock → 查到同一个 entry</text>
+  <text x="632" y="98" class="muted" text-anchor="middle">→ Unlock</text>
+  <rect x="492" y="124" width="280" height="42" rx="7" class="box"/>
+  <text x="632" y="150" class="muted" text-anchor="middle">阻塞在 &lt;-e.ready</text>
+  <rect x="492" y="202" width="280" height="46" rx="7" class="hl"/>
+  <text x="632" y="221" class="muted" text-anchor="middle">被唤醒，读取 e.res.value / err</text>
+  <text x="632" y="238" class="muted" text-anchor="middle">直接返回结果</text>
+
+  <line x1="632" y1="108" x2="632" y2="122" class="arr" marker-end="url(#arr9a)"/>
+  <line x1="632" y1="166" x2="632" y2="198" class="arr" marker-end="url(#arr9a)"/>
+
+  <line x1="290" y1="214" x2="486" y2="214" class="arr" marker-end="url(#arr9a)"/>
+  <text x="388" y="204" class="muted" text-anchor="middle">close(e.ready) 唤醒等待者</text>
+
+  <text x="8" y="272" class="muted">happens-before：G1 写 e.res 发生在 close(e.ready) 之前，后者又发生在 G2 的 &lt;-e.ready 返回之前，</text>
+  <text x="8" y="288" class="muted">所以 G2 不需要加锁就能安全读到完整结果；同一个 key 也只计算一次。</text>
+</svg><button class="diagram-zoom" type="button" aria-label="放大查看图示"><svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg><span>放大查看</span></button><figcaption>图 9-1　memo 版本 3：第一个请求者计算并关闭 ready，后来者等待同一个 channel</figcaption></figure>
+<h3 id="版本-4-monitor-goroutine-用通信代替锁">版本 4：monitor goroutine（用通信代替锁） <a class="anchor" href="#版本-4-monitor-goroutine-用通信代替锁" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>也可以把 <code>cache</code> map 限制在一个专门的 goroutine 里，<code>Get</code> 通过 channel 发请求：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// request 是请求对 key 应用 Func 的消息。</span>
+<span class="kw">type</span> request <span class="kw">struct</span> {
+	key      <span class="typ">string</span>
+	response <span class="kw">chan</span>&lt;- result <span class="cmt">// 客户端只要一个结果</span>
+}
+
+<span class="kw">type</span> Memo <span class="kw">struct</span>{ requests <span class="kw">chan</span> request }
+
+<span class="cmt">// New 返回 f 的记忆化版本。调用者之后必须调用 Close。</span>
+<span class="kw">func</span> New(f Func) *Memo {
+	memo := &amp;Memo{requests: <span class="bi">make</span>(<span class="kw">chan</span> request)}
+	<span class="kw">go</span> memo.server(f)
+	<span class="kw">return</span> memo
+}
+
+<span class="kw">func</span> (memo *Memo) Get(key <span class="typ">string</span>) (<span class="kw">interface</span>{}, <span class="typ">error</span>) {
+	response := <span class="bi">make</span>(<span class="kw">chan</span> result)
+	memo.requests &lt;- request{key, response}
+	res := &lt;-response
+	<span class="kw">return</span> res.value, res.err
+}
+
+<span class="kw">func</span> (memo *Memo) Close() { <span class="bi">close</span>(memo.requests) }
+
+<span class="kw">func</span> (memo *Memo) server(f Func) {
+	cache := <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]*entry)
+	<span class="kw">for</span> req := <span class="kw">range</span> memo.requests {
+		e := cache[req.key]
+		<span class="kw">if</span> e == <span class="lit">nil</span> {
+			<span class="cmt">// 第一个请求这个 key</span>
+			e = &amp;entry{ready: <span class="bi">make</span>(<span class="kw">chan</span> <span class="kw">struct</span>{})}
+			cache[req.key] = e
+			<span class="kw">go</span> e.call(f, req.key) <span class="cmt">// 调用 f(key)</span>
+		}
+		<span class="kw">go</span> e.deliver(req.response)
+	}
+}
+
+<span class="kw">func</span> (e *entry) call(f Func, key <span class="typ">string</span>) {
+	<span class="cmt">// 计算函数</span>
+	e.res.value, e.res.err = f(key)
+	<span class="cmt">// 广播 ready</span>
+	<span class="bi">close</span>(e.ready)
+}
+
+<span class="kw">func</span> (e *entry) deliver(response <span class="kw">chan</span>&lt;- result) {
+	<span class="cmt">// 等待 ready</span>
+	&lt;-e.ready
+	<span class="cmt">// 把结果发给客户端</span>
+	response &lt;- e.res
+}</code></pre></div>
+<p><code>cache</code> 只被 <code>server</code> goroutine 访问；<code>call</code> 和 <code>deliver</code> 都放到新 goroutine 里，避免阻塞 <code>server</code> 接收新请求。这个版本和版本 3 都正确，没有绝对的优劣：有时换一种方式代码更简单。到这里，你已经见过两套并发工具——<strong>锁 + 条件变量式的等待（ready channel）</strong>和<strong>goroutine + channel</strong>——并且能用它们写出同一个功能的两种实现。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>扩展 <code>Func</code> 和 <code>Get</code>，支持调用方传入一个可选的 <code>done</code> channel 来取消整个操作（8.9 节）；被取消的调用结果不应被缓存。</p></div></div>
+<h2 id="9-8-goroutines-和线程" data-sec="1">9.8 Goroutines 和线程 <a class="anchor" href="#9-8-goroutines-和线程" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>goroutine 和 OS 线程的差别不只是“量”的差别，量变引起质变。</p>
+<h3 id="9-8-1-动态栈">9.8.1 动态栈 <a class="anchor" href="#9-8-1-动态栈" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<ul>
+<li>每个 OS 线程有一个<strong>固定大小</strong>的栈（常见 2MB），用来存当前调用链上各函数的局部变量。2MB 对一个只干一点活的小 goroutine 是浪费，对很深层的递归又可能不够。</li>
+<li>每个 goroutine 从一个<strong>很小的栈</strong>开始（约 2KB），<strong>按需增长和收缩</strong>，上限可达 1GB（现代 Go 在 64 位平台上默认最大 1GB）。所以写几十万个 goroutine 没问题，递归深一点也不用担心固定栈溢出。</li>
+</ul>
+<h3 id="9-8-2-goroutine-调度">9.8.2 Goroutine 调度 <a class="anchor" href="#9-8-2-goroutine-调度" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<ul>
+<li>OS 线程由内核调度：时钟中断 → 保存寄存器 → 选下一个线程 → 恢复现场，一次上下文切换很贵。</li>
+<li>Go 运行时自带调度器，采用 <strong>m:n 调度</strong>：在 n 个 OS 线程上多路复用 m 个 goroutine。goroutine 在 <code>time.Sleep</code>、channel 阻塞、mutex 阻塞时，从语言层面主动让出，调度器换另一个 goroutine 上去——不需要进内核，切换代价低得多。</li>
+</ul>
+<h3 id="9-8-3-gomaxprocs">9.8.3 GOMAXPROCS <a class="anchor" href="#9-8-3-gomaxprocs" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p><code>GOMAXPROCS</code> 决定<strong>同时执行 Go 代码的 OS 线程数</strong>，默认等于机器 CPU 核数。阻塞在 channel 通信或休眠中的 goroutine 不占线程；正在进行系统调用或调用了 C 代码（非 Go 代码）的 goroutine 会占一个线程，但这部分不计入 <code>GOMAXPROCS</code>。</p>
+<p>用环境变量或 <code>runtime.GOMAXPROCS</code> 可以设置。下面这个程序无限打印 0 和 1：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">for</span> {
+	<span class="kw">go</span> fmt.Print(<span class="num">0</span>)
+	fmt.Print(<span class="num">1</span>)
+}</code></pre></div>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">$ GOMAXPROCS=1 go run main.go
+111111111111111111110000000000000000000011111...
+
+$ GOMAXPROCS=2 go run main.go
+010101010101010101011001100101011010010100110...</code></pre></div>
+<p>只有一个线程时，先运行的 main goroutine 打印一大串 1，过一阵调度器才切到另一个 goroutine 打印一串 0；两个线程时，两个 goroutine 真正并行，交替得均匀多了。具体结果受运行时版本和很多因素影响，不必纠结数字。</p>
+<h3 id="9-8-4-goroutine-没有-id">9.8.4 Goroutine 没有 ID <a class="anchor" href="#9-8-4-goroutine-没有-id" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>大多数语言/系统里的线程有一个可获取的 ID，可以拿来做一个按线程 id 索引的 <code>map</code> 实现线程本地存储（TLS）。<strong>Go 没有给 goroutine 暴露 ID</strong>，这是故意的：TLS 极易被滥用——很多函数会偷偷从 TLS 里取“当前请求的信息”，函数的输出就不再只由参数决定，而是取决于它跑在哪个线程上；线程换了（比如被调度到 worker 线程），行为就变了。这种“靠运行环境起作用”的隐式依赖让程序难懂、难重构。</p>
+<p>Go 鼓励<strong>显式参数</strong>：函数需要什么就传什么，不依赖“它在哪个 goroutine 里跑”。这样读代码的人一眼看清依赖，把子任务丢给别的 goroutine 时也不用担心行为变化。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>写一条 chan 管道，连接任意多个 goroutine 阶段，看看内存耗尽前能插多少级、一个数据穿过整条流水线要多久。</li>
+<li>写两个 goroutine 通过两个无缓冲 channel 来回“打乒乓”，测一测每秒能通信多少次。</li>
+<li>把 8.5 节的计算密集型并发程序在不同 <code>GOMAXPROCS</code> 下跑一跑，看看最佳值是多少、CPU 有几个核。</li>
+</ol></div></div>
+<h2 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<ul>
+<li><strong>数据竞争</strong>：两个 goroutine 并发访问同一变量且至少一个是写。没有“良性竞争”。</li>
+<li>避免竞争的三条路：<strong>不写</strong>（初始化后只读）、<strong>限定在一个 goroutine 里</strong>（monitor goroutine / 串行绑定）、<strong>加锁互斥</strong>。</li>
+<li><code>sync.Mutex</code>：<code>Lock</code>/<code>Unlock</code>，临界区用 <code>defer mu.Unlock()</code>；<strong>不可重入</strong>，把“加锁的导出函数”和“假设已加锁的内部函数”分开；受保护的变量和锁不要导出；锁一旦使用就不能复制（<code>go vet</code> 的 <code>copylocks</code> 会检查）。</li>
+<li><code>sync/atomic</code>：单个计数器、标志或指针的原子读写改，用 <code>atomic.Int64</code> 等类型化包装；只能保护单个变量，不能替代锁维护多变量不变量。</li>
+<li><code>sync.RWMutex</code>：读多写少且竞争激烈时用 <code>RLock</code>/<code>RUnlock</code>，读临界区里绝不能有写。</li>
+<li><strong>内存同步</strong>：无同步的并发程序不能按“语句交错”来推理；CPU 缓存和编译器重排可能让结果出乎意料。</li>
+<li><code>sync.Once.Do(f)</code> 保证一次性初始化，简单又并发安全。</li>
+<li><code>-race</code> 竞态检测器：打印冲突地址和调用栈，只能发现实际执行到的竞争。</li>
+<li>并发缓存演进：不安全 → 大锁串行 → 两段锁重复计算 → <strong>ready channel 抑制重复</strong> → monitor goroutine；两种并发风格可以互相转换。</li>
+<li>goroutine 栈小且动态伸缩；m:n 调度；<code>GOMAXPROCS</code> 控制并行度；goroutine 没有 ID，依赖用显式参数传递。</li>
+</ul>
+<p>到这里，Go 的语言特性已经讲完。最后四章转向<strong>工程实践</strong>：包与工具、测试、反射和底层编程。</p></div></article><div class="read-bar"><div class="read-card"><div class="read-copy"><strong>这一章读完了吗？</strong><span>标记已读后，侧栏、目录和首页都会记录你的进度。</span></div><button class="read-toggle" type="button" data-read-toggle="ch09" aria-pressed="false">标记本章已读</button></div></div><nav class="pager" aria-label="章节翻页"><a class="pager-card pager-prev" href="ch08.html"><span class="pager-dir"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>上一页</span><span class="pager-kicker">第 8 篇 · 并发编程</span><strong>第 8 章 Goroutines 和 Channels</strong></a><a class="pager-card pager-next" href="ch10.html"><span class="pager-dir">下一页<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span><span class="pager-kicker">第 10 篇 · 工程实践</span><strong>第 10 章 包和工具</strong></a></nav><footer class="footer"><div class="footer-brand"><span class="brand-mark small">Go</span><div><p class="footer-title">《Go 语言圣经》通俗精读版</p><p>依据 gopl-zh.github.io 重新整理 · 原书 © Alan A. A. Donovan &amp; Brian W. Kernighan · CC-BY 3.0</p></div></div><div class="footer-links"><a href="index.html">首页</a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div></footer>
+  </main>
+<aside class="toc" aria-label="本页目录">
+<div class="toc-head"><span class="toc-title">本页目录</span><span class="toc-progress" data-toc-progress></span></div>
+<nav class="toc-nav">
+<a class="toc-link toc-l2" href="#9-1-竞争条件" data-toc-id="9-1-竞争条件">9.1 竞争条件</a>
+<a class="toc-link toc-l3" href="#银行账户-丢钱的存款" data-toc-id="银行账户-丢钱的存款">银行账户：丢钱的存款</a>
+<a class="toc-link toc-l3" href="#更糟的情况-撕裂的宽值" data-toc-id="更糟的情况-撕裂的宽值">更糟的情况：撕裂的宽值</a>
+<a class="toc-link toc-l3" href="#避免数据竞争的三种方式" data-toc-id="避免数据竞争的三种方式">避免数据竞争的三种方式</a>
+<a class="toc-link toc-l2" href="#9-2-sync-mutex-互斥锁" data-toc-id="9-2-sync-mutex-互斥锁">9.2 sync.Mutex 互斥锁</a>
+<a class="toc-link toc-l3" href="#不可重入-别在一个已加锁的函数里再调用会加锁的函数" data-toc-id="不可重入-别在一个已加锁的函数里再调用会加锁的函数">不可重入：别在一个已加锁的函数里再调用会加锁的函数</a>
+<a class="toc-link toc-l3" href="#9-2-1-补充-简单计数可以用-sync-atomic" data-toc-id="9-2-1-补充-简单计数可以用-sync-atomic">9.2.1 补充：简单计数可以用 sync/atomic</a>
+<a class="toc-link toc-l2" href="#9-3-sync-rwmutex-读写锁" data-toc-id="9-3-sync-rwmutex-读写锁">9.3 sync.RWMutex 读写锁</a>
+<a class="toc-link toc-l2" href="#9-4-内存同步" data-toc-id="9-4-内存同步">9.4 内存同步</a>
+<a class="toc-link toc-l2" href="#9-5-sync-once-惰性初始化" data-toc-id="9-5-sync-once-惰性初始化">9.5 sync.Once 惰性初始化</a>
+<a class="toc-link toc-l2" href="#9-6-竞争条件检测" data-toc-id="9-6-竞争条件检测">9.6 竞争条件检测</a>
+<a class="toc-link toc-l2" href="#9-7-示例-并发的非阻塞缓存" data-toc-id="9-7-示例-并发的非阻塞缓存">9.7 示例：并发的非阻塞缓存</a>
+<a class="toc-link toc-l3" href="#版本-0-草稿-并发不安全" data-toc-id="版本-0-草稿-并发不安全">版本 0：草稿（并发不安全）</a>
+<a class="toc-link toc-l3" href="#版本-1-一把大锁-安全但串行" data-toc-id="版本-1-一把大锁-安全但串行">版本 1：一把大锁（安全但串行）</a>
+<a class="toc-link toc-l3" href="#版本-2-两段锁-并发-但可能重复计算" data-toc-id="版本-2-两段锁-并发-但可能重复计算">版本 2：两段锁（并发，但可能重复计算）</a>
+<a class="toc-link toc-l3" href="#版本-3-ready-channel-抑制重复-推荐" data-toc-id="版本-3-ready-channel-抑制重复-推荐">版本 3：ready channel 抑制重复（推荐）</a>
+<a class="toc-link toc-l3" href="#版本-4-monitor-goroutine-用通信代替锁" data-toc-id="版本-4-monitor-goroutine-用通信代替锁">版本 4：monitor goroutine（用通信代替锁）</a>
+<a class="toc-link toc-l2" href="#9-8-goroutines-和线程" data-toc-id="9-8-goroutines-和线程">9.8 Goroutines 和线程</a>
+<a class="toc-link toc-l3" href="#9-8-1-动态栈" data-toc-id="9-8-1-动态栈">9.8.1 动态栈</a>
+<a class="toc-link toc-l3" href="#9-8-2-goroutine-调度" data-toc-id="9-8-2-goroutine-调度">9.8.2 Goroutine 调度</a>
+<a class="toc-link toc-l3" href="#9-8-3-gomaxprocs" data-toc-id="9-8-3-gomaxprocs">9.8.3 GOMAXPROCS</a>
+<a class="toc-link toc-l3" href="#9-8-4-goroutine-没有-id" data-toc-id="9-8-4-goroutine-没有-id">9.8.4 Goroutine 没有 ID</a>
+<a class="toc-link toc-l2" href="#本章收束" data-toc-id="本章收束">本章收束</a>
+</nav></aside>
+</div>
+<button id="toTop" class="to-top" type="button" aria-label="回到顶部"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
+
+<div id="searchOverlay" class="search-overlay" hidden>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="搜索全书">
+    <div class="search-field">
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="searchInput" type="search" placeholder="输入关键词，多个词用空格分隔…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
+      <button id="searchClose" class="kbd-btn" type="button">Esc</button>
+    </div>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span>
+      <span class="search-foot-note">全文检索 · 收录 13 章全部内容</span>
+    </div>
+  </div>
+</div>
+
+<dialog id="diagramDialog" class="diagram-dialog" aria-label="图示预览">
+  <div class="diagram-dialog-head"><span id="diagramDialogTitle">图示预览</span><button id="diagramDialogClose" class="icon-btn" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div id="diagramDialogBody" class="diagram-dialog-body"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/site-data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="../assets/version-switch.js" defer></script>
+</body>
+</html>

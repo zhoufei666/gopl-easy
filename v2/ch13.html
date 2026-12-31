@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-font="md">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="第 13 章 底层编程：unsafe.Sizeof/Alignof/Offsetof、unsafe.Pointer 与 uintptr 的转换陷阱、深度相等判断的实现，以及通过 cgo 调用 C 库，最后是使用 unsafe 的忠告。">
+<meta name="theme-color" content="#0e7490">
+<title>第 13 章 底层编程 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem("gopl2-theme");if(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.setAttribute("data-theme","dark");var f=localStorage.getItem("gopl2-font");if(f)document.documentElement.setAttribute("data-font",f);}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/css/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 13 章 底层编程 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 13 章 底层编程：unsafe.Sizeof/Alignof/Offsetof、unsafe.Pointer 与 uintptr 的转换陷阱、深度相等判断的实现，以及通过 cgo 调用 C 库，最后是使用 unsafe 的忠告。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch13.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 13 章 底层编程 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 13 章 底层编程：unsafe.Sizeof/Alignof/Offsetof、unsafe.Pointer 与 uintptr 的转换陷阱、深度相等判断的实现，以及通过 cgo 调用 C 库，最后是使用 unsafe 的忠告。">
+<link rel="stylesheet" href="../assets/version-switch.css">
+</head>
+<body data-page="ch13" data-chapter="ch13" class="page-chapter">
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.2 16.2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17l9 5 9-5"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L20 7"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v18H6a2 2 0 01-2-2V5z"/><path d="M4 17.5V19a2 2 0 002 2h13"/><path d="M8 7h7M8 11h5"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.2-1.2"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M20 15v5h-5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7L12 3z"/></symbol>
+</svg>
+<a class="skip-link" href="#content">跳到正文</a>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="index.html" aria-label="Go 语言圣经 通俗版 首页">
+    <span class="brand-mark">Go</span>
+    <span class="brand-text">Go 语言圣经 <em>通俗版</em></span>
+  </a>
+  <button id="searchTrigger" class="search-trigger" type="button" aria-label="搜索全书">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="search-trigger-text">搜索章节、概念或函数…</span>
+    <kbd>/</kbd>
+  </button>
+  <div class="topbar-actions">
+    <button id="fontBtn" class="icon-btn font-btn" type="button" aria-label="切换正文字号" title="切换字号（标准 / 大 / 特大）">Aa</button>
+    <button id="themeBtn" class="icon-btn" type="button" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+  </div>
+<nav class="ver-switch ver-inline" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch13.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch13.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+</header>
+<nav class="ver-switch ver-floating" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch13.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch13.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="站点目录">
+<nav class="side-nav">
+<div class="side-group"><span class="sg-title">开始</span></div>
+<a class="side-link" href="front.html"><span class="sl-no">序</span><span class="sl-body"><span class="sl-title">前言与译者序</span></span></a>
+<div class="side-group"><span class="sg-no">01</span><span class="sg-title">语法地基</span></div>
+<a class="side-link" href="ch01.html" data-chapter-link="ch01" data-total="7"><span class="sl-no">01</span><span class="sl-body"><span class="sl-title">入门</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch02.html" data-chapter-link="ch02" data-total="7"><span class="sl-no">02</span><span class="sl-body"><span class="sl-title">程序结构</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch03.html" data-chapter-link="ch03" data-total="6"><span class="sl-no">03</span><span class="sl-body"><span class="sl-title">基础数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch04.html" data-chapter-link="ch04" data-total="6"><span class="sl-no">04</span><span class="sl-body"><span class="sl-title">复合数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">02</span><span class="sg-title">抽象工具</span></div>
+<a class="side-link" href="ch05.html" data-chapter-link="ch05" data-total="10"><span class="sl-no">05</span><span class="sl-body"><span class="sl-title">函数</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch06.html" data-chapter-link="ch06" data-total="6"><span class="sl-no">06</span><span class="sl-body"><span class="sl-title">方法</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch07.html" data-chapter-link="ch07" data-total="15"><span class="sl-no">07</span><span class="sl-body"><span class="sl-title">接口</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">03</span><span class="sg-title">并发编程</span></div>
+<a class="side-link" href="ch08.html" data-chapter-link="ch08" data-total="10"><span class="sl-no">08</span><span class="sl-body"><span class="sl-title">Goroutines 和 Channels</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch09.html" data-chapter-link="ch09" data-total="8"><span class="sl-no">09</span><span class="sl-body"><span class="sl-title">基于共享变量的并发</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">04</span><span class="sg-title">工程实践</span></div>
+<a class="side-link" href="ch10.html" data-chapter-link="ch10" data-total="7"><span class="sl-no">10</span><span class="sl-body"><span class="sl-title">包和工具</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch11.html" data-chapter-link="ch11" data-total="6"><span class="sl-no">11</span><span class="sl-body"><span class="sl-title">测试</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch12.html" data-chapter-link="ch12" data-total="9"><span class="sl-no">12</span><span class="sl-body"><span class="sl-title">反射</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link active" href="ch13.html" aria-current="page" data-chapter-link="ch13" data-total="5"><span class="sl-no">13</span><span class="sl-body"><span class="sl-title">底层编程</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-subs"><a href="#13-1-unsafe-sizeof-alignof-和-offsetof" data-toc-id="13-1-unsafe-sizeof-alignof-和-offsetof">13.1 unsafe.Sizeof、Alignof 和 Offsetof</a><a href="#13-2-unsafe-pointer" data-toc-id="13-2-unsafe-pointer">13.2 unsafe.Pointer</a><a href="#13-3-示例-深度相等判断" data-toc-id="13-3-示例-深度相等判断">13.3 示例：深度相等判断</a><a href="#13-4-通过-cgo-调用-c-代码" data-toc-id="13-4-通过-cgo-调用-c-代码">13.4 通过 cgo 调用 C 代码</a><a href="#13-5-几点忠告" data-toc-id="13-5-几点忠告">13.5 几点忠告</a><a href="#本章收束" data-toc-id="本章收束">本章收束</a></div>
+<div class="side-group"><span class="sg-title">附录</span></div>
+<a class="side-link" href="appendix.html"><span class="sl-no">附</span><span class="sl-body"><span class="sl-title">附录</span></span></a>
+</nav>
+<div class="side-foot"><a href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>返回首页</span></a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span>GitHub</span></a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>原中文版</span></a></div>
+</aside>
+  <main class="main" id="content">
+<article class="article chapter-article"><header class="chapter-cover"><div class="cover-eyebrow"><a class="pill pill-part" href="index.html#part-p4">第 13 篇 · 工程实践</a><span class="pill pill-level level-advanced">高阶</span></div><div class="cover-row"><div class="cover-copy"><h1>第 13 章 底层编程</h1><div class="chapter-lead"><p>Go 用类型系统、边界检查、垃圾回收和运行时调度把底层细节藏了起来，让你写出的程序安全、可移植、好理解。但少数时候，你需要绕开这层保护：精确知道结构体内存布局、把指针当字节来读、直接调用一个 C 语言库。<code>unsafe</code> 包和 <code>cgo</code> 就是干这个的。它们能力很大，代价是<strong>放弃可移植性和安全性</strong>——这一章的内容“知道怎么用”比“经常用”更重要。</p></div><div class="meta-row"><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 20 分钟</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>5 节</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>19 段代码</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>2 处动手练</span><span class="chip chip-progress" data-chapter-chip="ch13">已学 0 / 5 节</span></div></div><div class="cover-num" aria-hidden="true">13</div></div><div class="goals-card"><div class="goals-head"><span class="goals-icon"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></span><h2>本章目标</h2></div><ul class="goals-list"><li>理解结构体内存布局、对齐与字段顺序的影响</li><li>掌握 unsafe.Pointer 的合法转换规则与 uintptr 陷阱</li><li>用反射 + unsafe 实现支持环检测的深度相等</li><li>了解 cgo 的调用方式、指针规则与适用场景</li></ul><div class="goals-prereq"><span>读前建议</span><a href="ch12.html">第 12 章 反射</a></div></div><details class="toc-inline"><summary><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>本页目录</span><em>6 节</em></summary><div class="toc-inline-list"><a href="#13-1-unsafe-sizeof-alignof-和-offsetof" data-toc-id="13-1-unsafe-sizeof-alignof-和-offsetof">13.1 unsafe.Sizeof、Alignof 和 Offsetof</a><a href="#13-2-unsafe-pointer" data-toc-id="13-2-unsafe-pointer">13.2 unsafe.Pointer</a><a href="#13-3-示例-深度相等判断" data-toc-id="13-3-示例-深度相等判断">13.3 示例：深度相等判断</a><a href="#13-4-通过-cgo-调用-c-代码" data-toc-id="13-4-通过-cgo-调用-c-代码">13.4 通过 cgo 调用 C 代码</a><a href="#13-5-几点忠告" data-toc-id="13-5-几点忠告">13.5 几点忠告</a><a href="#本章收束" data-toc-id="本章收束">本章收束</a></div></details></header><div class="prose"><h2 id="13-1-unsafe-sizeof-alignof-和-offsetof" data-sec="1">13.1 unsafe.Sizeof、Alignof 和 Offsetof <a class="anchor" href="#13-1-unsafe-sizeof-alignof-和-offsetof" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p><code>unsafe.Sizeof</code> 返回操作数在内存中的字节大小。它<strong>不会对表达式求值</strong>，结果是一个常量表达式，可以直接用来定义数组长度或计算其他常量：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">"unsafe"</span>
+
+fmt.Println(unsafe.Sizeof(<span class="typ">float64</span>(<span class="num">0</span>))) <span class="cmt">// 8</span></code></pre></div>
+<p><code>Sizeof</code> 返回的是数据结构的<strong>固定部分</strong>：例如字符串，它返回的是“指针 + 长度”两个机器字，不包括指针指向的字符内容；slice 有 data、len、cap 三个机器字。各类型的大小（机器字在 32 位平台是 4 字节，64 位是 8 字节）：</p>
+<div class="table-wrap"><table><thead><tr><th>类型</th><th>大小</th></tr></thead><tbody><tr><td><code>bool</code></td><td>1 字节</td></tr><tr><td><code>intN</code>、<code>uintN</code>、<code>floatN</code>、<code>complexN</code></td><td>N/8 字节（如 <code>float64</code> 8 字节）</td></tr><tr><td><code>int</code>、<code>uint</code>、<code>uintptr</code></td><td>1 个机器字</td></tr><tr><td><code>*T</code></td><td>1 个机器字</td></tr><tr><td><code>string</code></td><td>2 个机器字（data、len）</td></tr><tr><td><code>[]T</code></td><td>3 个机器字（data、len、cap）</td></tr><tr><td><code>map</code></td><td>1 个机器字</td></tr><tr><td><code>func</code></td><td>1 个机器字</td></tr><tr><td><code>chan</code></td><td>1 个机器字</td></tr><tr><td><code>interface</code></td><td>2 个机器字（type、value）</td></tr></tbody></table></div>
+<h3 id="对齐与内存空洞">对齐与内存空洞 <a class="anchor" href="#对齐与内存空洞" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>数据在内存里的地址如果是对齐的，CPU 读写效率更高：2 字节的 <code>int16</code> 地址应是偶数，4 字节的 <code>rune</code> 地址应是 4 的倍数，8 字节的 <code>float64</code>、<code>uint64</code>、64 位指针地址应是 8 的倍数。再大就不需要了，<code>complex128</code> 最多也对齐到 8 字节。</p>
+<p>对齐带来了<strong>内存空洞</strong>：编译器会在字段之间自动插入不使用的空间，保证后面的字段地址满足对齐要求。所以聚合类型（结构体、数组）的大小 = 各字段大小之和 + 可能的空洞。下面三个结构体字段完全相同，但第一种多占 50% 的内存：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">                               <span class="cmt">// 64 位     32 位</span>
+<span class="kw">struct</span>{ <span class="typ">bool</span>; <span class="typ">float64</span>; <span class="typ">int16</span> } <span class="cmt">// 3 words   4 words</span>
+<span class="kw">struct</span>{ <span class="typ">float64</span>; <span class="typ">int16</span>; <span class="typ">bool</span> } <span class="cmt">// 2 words   3 words</span>
+<span class="kw">struct</span>{ <span class="typ">bool</span>; <span class="typ">int16</span>; <span class="typ">float64</span> } <span class="cmt">// 2 words   3 words</span></code></pre></div>
+<p>原因：<code>float64</code> 必须 8 字节对齐。第一种里 <code>bool</code> 后要补 7 字节空洞才能放 <code>float64</code>，后面还要给 <code>int16</code> 补尾部空洞；把最大的字段排在前面，空洞最少。这不是每个结构体都要操心的问题，但<strong>字段多、实例数量大的数据结构</strong>（缓存、海量节点），调整字段顺序能让内存更紧凑，性能和内存占用都可能受益。</p>
+<p><code>unsafe.Alignof</code> 返回类型需要对齐的倍数：布尔和数字类型通常对齐到自身大小（最多 8），其他类型对齐到机器字大小。</p>
+<p><code>unsafe.Offsetof</code> 的参数必须是字段表达式 <code>x.f</code>，返回字段 <code>f</code> 相对 <code>x</code> 起始地址的偏移量（包含前面的空洞）。</p>
+<h3 id="一个具体例子">一个具体例子 <a class="anchor" href="#一个具体例子" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x <span class="kw">struct</span> {
+	a <span class="typ">bool</span>
+	b <span class="typ">int16</span>
+	c []<span class="typ">int</span>
+}</code></pre></div>
+<p>32 位和 64 位系统上的结果：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">32 位：
+Sizeof(x)   = 16  Alignof(x)   = 4
+Sizeof(x.a) = 1   Alignof(x.a) = 1  Offsetof(x.a) = 0
+Sizeof(x.b) = 2   Alignof(x.b) = 2  Offsetof(x.b) = 2
+Sizeof(x.c) = 12  Alignof(x.c) = 4  Offsetof(x.c) = 4
+
+64 位：
+Sizeof(x)   = 32  Alignof(x)   = 8
+Sizeof(x.a) = 1   Alignof(x.a) = 1  Offsetof(x.a) = 0
+Sizeof(x.b) = 2   Alignof(x.b) = 2  Offsetof(x.b) = 2
+Sizeof(x.c) = 24  Alignof(x.c) = 8  Offsetof(x.c) = 8</code></pre></div>
+<p>看 64 位的布局就明白了：<code>a</code> 占 0；偏移 1 不是偶数，所以 <code>b</code> 放在偏移 2 处，占 2、3；<code>c</code> 要求 8 字节对齐，下一个满足条件的偏移是 8，于是 4~7 是空洞；<code>c</code> 占 8~31，总共 32 字节。这几个函数虽然住在 <code>unsafe</code> 包里，但调用本身并不危险——它们正是理解内存布局的工具。</p>
+<figure class="diagram" data-diagram="ch13-layout"><svg viewBox="0 0 780 248" role="img" aria-label="64 位平台上结构体 x 的字段布局与内存空洞">
+  <text x="8" y="24" class="muted">64 位平台：Sizeof(x) = 32 字节，Alignof(x) = 8（每个方格 = 1 字节）</text>
+  <text x="556" y="48" class="muted" text-anchor="middle">c.data（指针，偏移 8–15）</text>
+
+  <rect x="52" y="58" width="42" height="40" class="hl"/><text x="73" y="73" class="muted" text-anchor="middle">0</text><text x="73" y="91" class="txt" text-anchor="middle">a</text>
+  <rect x="94" y="58" width="42" height="40" class="pad"/><text x="115" y="73" class="muted" text-anchor="middle">1</text><text x="115" y="91" class="muted" text-anchor="middle">空洞</text>
+  <rect x="136" y="58" width="42" height="40" class="hl2"/><text x="157" y="73" class="muted" text-anchor="middle">2</text><text x="157" y="91" class="txt" text-anchor="middle">b</text>
+  <rect x="178" y="58" width="42" height="40" class="hl2"/><text x="199" y="73" class="muted" text-anchor="middle">3</text><text x="199" y="91" class="txt" text-anchor="middle">b</text>
+  <rect x="220" y="58" width="42" height="40" class="pad"/><text x="241" y="73" class="muted" text-anchor="middle">4</text><text x="241" y="91" class="muted" text-anchor="middle">空洞</text>
+  <rect x="262" y="58" width="42" height="40" class="pad"/><text x="283" y="73" class="muted" text-anchor="middle">5</text><text x="283" y="91" class="muted" text-anchor="middle">空洞</text>
+  <rect x="304" y="58" width="42" height="40" class="pad"/><text x="325" y="73" class="muted" text-anchor="middle">6</text><text x="325" y="91" class="muted" text-anchor="middle">空洞</text>
+  <rect x="346" y="58" width="42" height="40" class="pad"/><text x="367" y="73" class="muted" text-anchor="middle">7</text><text x="367" y="91" class="muted" text-anchor="middle">空洞</text>
+  <rect x="388" y="58" width="42" height="40" class="hl"/><text x="409" y="73" class="muted" text-anchor="middle">8</text><text x="409" y="91" class="txt" text-anchor="middle">c</text>
+  <rect x="430" y="58" width="42" height="40" class="hl"/><text x="451" y="73" class="muted" text-anchor="middle">9</text><text x="451" y="91" class="txt" text-anchor="middle">c</text>
+  <rect x="472" y="58" width="42" height="40" class="hl"/><text x="493" y="73" class="muted" text-anchor="middle">10</text><text x="493" y="91" class="txt" text-anchor="middle">c</text>
+  <rect x="514" y="58" width="42" height="40" class="hl"/><text x="535" y="73" class="muted" text-anchor="middle">11</text><text x="535" y="91" class="txt" text-anchor="middle">c</text>
+  <rect x="556" y="58" width="42" height="40" class="hl"/><text x="577" y="73" class="muted" text-anchor="middle">12</text><text x="577" y="91" class="txt" text-anchor="middle">c</text>
+  <rect x="598" y="58" width="42" height="40" class="hl"/><text x="619" y="73" class="muted" text-anchor="middle">13</text><text x="619" y="91" class="txt" text-anchor="middle">c</text>
+  <rect x="640" y="58" width="42" height="40" class="hl"/><text x="661" y="73" class="muted" text-anchor="middle">14</text><text x="661" y="91" class="txt" text-anchor="middle">c</text>
+  <rect x="682" y="58" width="42" height="40" class="hl"/><text x="703" y="73" class="muted" text-anchor="middle">15</text><text x="703" y="91" class="txt" text-anchor="middle">c</text>
+
+  <rect x="52" y="116" width="42" height="40" class="hbox"/><text x="73" y="131" class="muted" text-anchor="middle">16</text><text x="73" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="94" y="116" width="42" height="40" class="hbox"/><text x="115" y="131" class="muted" text-anchor="middle">17</text><text x="115" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="136" y="116" width="42" height="40" class="hbox"/><text x="157" y="131" class="muted" text-anchor="middle">18</text><text x="157" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="178" y="116" width="42" height="40" class="hbox"/><text x="199" y="131" class="muted" text-anchor="middle">19</text><text x="199" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="220" y="116" width="42" height="40" class="hbox"/><text x="241" y="131" class="muted" text-anchor="middle">20</text><text x="241" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="262" y="116" width="42" height="40" class="hbox"/><text x="283" y="131" class="muted" text-anchor="middle">21</text><text x="283" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="304" y="116" width="42" height="40" class="hbox"/><text x="325" y="131" class="muted" text-anchor="middle">22</text><text x="325" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="346" y="116" width="42" height="40" class="hbox"/><text x="367" y="131" class="muted" text-anchor="middle">23</text><text x="367" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="388" y="116" width="42" height="40" class="hbox"/><text x="409" y="131" class="muted" text-anchor="middle">24</text><text x="409" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="430" y="116" width="42" height="40" class="hbox"/><text x="451" y="131" class="muted" text-anchor="middle">25</text><text x="451" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="472" y="116" width="42" height="40" class="hbox"/><text x="493" y="131" class="muted" text-anchor="middle">26</text><text x="493" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="514" y="116" width="42" height="40" class="hbox"/><text x="535" y="131" class="muted" text-anchor="middle">27</text><text x="535" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="556" y="116" width="42" height="40" class="hbox"/><text x="577" y="131" class="muted" text-anchor="middle">28</text><text x="577" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="598" y="116" width="42" height="40" class="hbox"/><text x="619" y="131" class="muted" text-anchor="middle">29</text><text x="619" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="640" y="116" width="42" height="40" class="hbox"/><text x="661" y="131" class="muted" text-anchor="middle">30</text><text x="661" y="149" class="txt" text-anchor="middle">c</text>
+  <rect x="682" y="116" width="42" height="40" class="hbox"/><text x="703" y="131" class="muted" text-anchor="middle">31</text><text x="703" y="149" class="txt" text-anchor="middle">c</text>
+
+  <text x="220" y="176" class="muted" text-anchor="middle">c.len（偏移 16–23）</text>
+  <text x="556" y="176" class="muted" text-anchor="middle">c.cap（偏移 24–31）</text>
+  <text x="8" y="212" class="muted">a（bool，1 字节，对齐 1）→ 偏移 0；b（int16，2 字节，对齐 2）→ 偏移 2；c（[]int，24 字节，对齐 8）→ 偏移 8。</text>
+  <text x="8" y="234" class="muted">偏移 1 与 4–7 是为对齐补的空洞；结构体本身按最大字段对齐（8），所以总大小是 32。</text>
+</svg><button class="diagram-zoom" type="button" aria-label="放大查看图示"><svg class="icon" aria-hidden="true"><use href="#i-zoom"/></svg><span>放大查看</span></button><figcaption>图 13-1　64 位平台上 struct{ a bool; b int16; c []int } 的字段偏移与内存空洞</figcaption></figure>
+<p>不依赖图示，也可以让程序自己把布局打印出来。下面这个完整程序在 64 位平台上运行，对比两种字段顺序：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Layout 打印结构体字段的大小、对齐倍数和偏移量。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"unsafe"</span>
+)
+
+<span class="kw">type</span> X <span class="kw">struct</span> {
+	a <span class="typ">bool</span>
+	b <span class="typ">int16</span>
+	c []<span class="typ">int</span>
+}
+
+<span class="kw">type</span> BadOrder <span class="kw">struct</span> {
+	flag  <span class="typ">bool</span>
+	value <span class="typ">float64</span>
+	short <span class="typ">int16</span>
+}
+
+<span class="kw">type</span> GoodOrder <span class="kw">struct</span> {
+	value <span class="typ">float64</span>
+	short <span class="typ">int16</span>
+	flag  <span class="typ">bool</span>
+}
+
+<span class="kw">func</span> main() {
+	<span class="kw">var</span> x X
+	fmt.Println(<span class="str">"X 的大小:"</span>, unsafe.Sizeof(x), <span class="str">"对齐:"</span>, unsafe.Alignof(x))
+	fmt.Println(<span class="str">"a: size"</span>, unsafe.Sizeof(x.a), <span class="str">"align"</span>, unsafe.Alignof(x.a), <span class="str">"offset"</span>, unsafe.Offsetof(x.a))
+	fmt.Println(<span class="str">"b: size"</span>, unsafe.Sizeof(x.b), <span class="str">"align"</span>, unsafe.Alignof(x.b), <span class="str">"offset"</span>, unsafe.Offsetof(x.b))
+	fmt.Println(<span class="str">"c: size"</span>, unsafe.Sizeof(x.c), <span class="str">"align"</span>, unsafe.Alignof(x.c), <span class="str">"offset"</span>, unsafe.Offsetof(x.c))
+
+	fmt.Println(<span class="str">"BadOrder :"</span>, unsafe.Sizeof(BadOrder{}))  <span class="cmt">// 24</span>
+	fmt.Println(<span class="str">"GoodOrder:"</span>, unsafe.Sizeof(GoodOrder{})) <span class="cmt">// 16</span>
+}</code></pre></div>
+<p>在 64 位平台（amd64 / arm64）上的输出：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">X 的大小: 32 对齐: 8
+a: size 1 align 1 offset 0
+b: size 2 align 2 offset 2
+c: size 24 align 8 offset 8
+BadOrder : 24
+GoodOrder: 16</code></pre></div>
+<p>字段顺序不同，<code>BadOrder</code> 比 <code>GoodOrder</code> 多占 8 字节（50%）。<code>unsafe.Sizeof</code>、<code>Alignof</code>、<code>Offsetof</code> 都是<strong>编译期常量</strong>，不涉及运行时开销，也不受字段顺序优化影响——它们在写系统库、序列化器、性能敏感的数据结构时才真正有意义。</p>
+<h2 id="13-2-unsafe-pointer" data-sec="1">13.2 unsafe.Pointer <a class="anchor" href="#13-2-unsafe-pointer" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>普通指针写成 <code>*T</code>，表示“指向 T 的指针”；<code>unsafe.Pointer</code> 是<strong>可以装任意类型变量地址的特殊指针</strong>（类似 C 的 <code>void*</code>）。不能直接对 <code>unsafe.Pointer</code> 解引用（不知道类型），但可以比较、可以和 <code>nil</code> 比较。</p>
+<p><code>unsafe.Pointer</code> 和普通指针可以互相转换，转回来的类型<strong>不必和原来相同</strong>。比如查看一个 <code>float64</code> 的位模式：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> math
+
+<span class="kw">func</span> Float64bits(f <span class="typ">float64</span>) <span class="typ">uint64</span> { <span class="kw">return</span> *(*<span class="typ">uint64</span>)(unsafe.Pointer(&amp;f)) }
+
+fmt.Printf(<span class="str">"%#016x\n"</span>, Float64bits(<span class="num">1.0</span>)) <span class="cmt">// 0x3ff0000000000000</span></code></pre></div>
+<p>同样也能反过来<strong>改写</strong>位模式。这种转换语法让我们在不破坏类型系统整体规则的前提下合法地“重新解释”一块内存。</p>
+<h3 id="uintptr-指针数值用于运算-但很危险">uintptr：指针数值用于运算，但很危险 <a class="anchor" href="#uintptr-指针数值用于运算-但很危险" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p><code>unsafe.Pointer</code> 还能转成 <code>uintptr</code>（足以装下一个地址的无符号整数），拿来做地址加减。要用这个办法改 <code>x.b</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// 等价于 pb := &amp;x.b</span>
+pb := (*<span class="typ">int16</span>)(unsafe.Pointer(
+	<span class="typ">uintptr</span>(unsafe.Pointer(&amp;x)) + unsafe.Offsetof(x.b)))
+*pb = <span class="num">42</span>
+fmt.Println(x.b) <span class="cmt">// 42</span></code></pre></div>
+<p>写法看起来啰嗦，但这里必须这样：<strong>全部计算放在同一个表达式里完成</strong>。千万不要把 <code>uintptr</code> 存进临时变量：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// 注意：这是错误代码！</span>
+tmp := <span class="typ">uintptr</span>(unsafe.Pointer(&amp;x)) + unsafe.Offsetof(x.b)
+pb := (*<span class="typ">int16</span>)(unsafe.Pointer(tmp))
+*pb = <span class="num">42</span></code></pre></div>
+<p>原因很微妙：垃圾回收器（或者 goroutine 栈动态增长时）可能<strong>移动变量</strong>的地址，并同步更新所有指向它的指针——从 GC 的视角看，<code>unsafe.Pointer</code> 是指针，会被更新；而 <code>uintptr</code> 只是一个普通数字，不会被更新。上面 <code>tmp</code> 存的是旧地址，等第二句执行时 <code>x</code> 可能已经被搬走了，<code>*pb = 42</code> 就写到了无效内存，程序可能彻底崩溃。Go 的变量地址并不是在整个生命周期内固定不变的，当前实现里 goroutine 栈就能动态增长并搬移栈上的变量。</p>
+<p>同样危险的还有：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">pT := <span class="typ">uintptr</span>(unsafe.Pointer(<span class="bi">new</span>(T))) <span class="cmt">// 错误：new 出来的对象没人引用，GC 随时可能回收它</span></code></pre></div>
+<p>执行完这句，新对象就没有任何指针引用它了，GC 有权立刻回收，<code>pT</code> 随即变成无效地址。</p>
+<p>原则很简单：</p>
+<ol>
+<li><strong>任何保存变量地址的 <code>uintptr</code> 临时变量都当成 bug</strong>；</li>
+<li><code>unsafe.Pointer → uintptr → unsafe.Pointer</code> 的转换放在<strong>同一个表达式</strong>里，中间不保存；</li>
+<li>库函数（如 <code>reflect.Value.Pointer()</code>、<code>UnsafeAddr()</code> 返回 <code>uintptr</code>）返回的地址，要<strong>立刻</strong>转成 <code>unsafe.Pointer</code> 使用。</li>
+</ol>
+<div class="callout callout-note"><div class="callout-title">Go 语言规范对 unsafe.Pointer 转换的规定</div><div class="callout-body"><ul>
+<li><code>*T1 → unsafe.Pointer → *T2</code>：规范允许这种转换来重新解释内存，前提是 <code>T2</code> 不大于 <code>T1</code> 且两者内存布局等价；最典型的例子就是 <code>math.Float64bits</code>。转换合法不等于结果有意义，是否读得对仍取决于你是否理解两边的位布局。</li>
+<li><code>unsafe.Pointer → uintptr</code> 得到的是一个没有指针语义的普通整数：GC 不会因为你保存了这个整数就保留对象，也不会在对象移动时更新它；一般情况下把 <code>uintptr</code> 转回 <code>unsafe.Pointer</code> <strong>不合法</strong>。</li>
+<li>只有“指针算术”模式可以在同一个表达式里完成转换：<code>(*T)(unsafe.Pointer(uintptr(p) + offset))</code>。前提是 <code>p</code> 指向一个已分配对象，运算结果仍落在该对象内部（不能越过对象末尾，nil 指针也不能参与运算）；把中间的 <code>uintptr</code> 存进变量、跨语句使用，就违反规则。</li>
+<li>调用 <code>syscall.Syscall</code> 时把 <code>uintptr</code> 直接作为参数是特例。</li>
+<li><code>reflect.Value.Pointer()</code>、<code>UnsafeAddr()</code> 返回的 <code>uintptr</code> 必须在<strong>同一个表达式</strong>里立刻转回 <code>unsafe.Pointer</code>；不要用 <code>reflect.SliceHeader</code>、<code>reflect.StringHeader</code> 的 <code>Data</code> 字段做转换，改用 <code>unsafe.Slice</code>、<code>unsafe.String</code> 等新 API。</li>
+</ul></div></div>
+<p>下面是一个完整可运行的例子，把 <code>x.b</code> 改成 42：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// UnsafePtr 演示在同一个表达式里完成指针运算。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"unsafe"</span>
+)
+
+<span class="kw">type</span> X <span class="kw">struct</span> {
+	a <span class="typ">bool</span>
+	b <span class="typ">int16</span>
+	c []<span class="typ">int</span>
+}
+
+<span class="kw">func</span> main() {
+	<span class="kw">var</span> x X
+
+	<span class="cmt">// 等价于 pb := &amp;x.b，但通过偏移量计算字段地址</span>
+	pb := (*<span class="typ">int16</span>)(unsafe.Pointer(
+		<span class="typ">uintptr</span>(unsafe.Pointer(&amp;x)) + unsafe.Offsetof(x.b)))
+	*pb = <span class="num">42</span>
+	fmt.Println(x.b) <span class="cmt">// 42</span>
+}</code></pre></div>
+<div class="callout callout-tip"><div class="callout-title">现代 Go：更安全的替代品</div><div class="callout-body"><p>为了减少手写 <code>uintptr</code> 运算，Go 1.17 增加了 <code>unsafe.Add(ptr, len)</code> 和 <code>unsafe.Slice(ptr, len)</code>；Go 1.20 又增加了 <code>unsafe.String</code>、<code>unsafe.StringData</code>、<code>unsafe.SliceData</code>。能用这些函数就用它们，不要自己拼 <code>uintptr</code> 算术。另外 <code>go vet</code> 内置了 <code>checkptr</code> 检查器（<code>go test -race</code> 会自动开启），能抓住不少违规的指针转换。</p></div></div>
+<h2 id="13-3-示例-深度相等判断" data-sec="1">13.3 示例：深度相等判断 <a class="anchor" href="#13-3-示例-深度相等判断" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p><code>reflect.DeepEqual</code> 可以对任意值做深度比较：基础类型用 <code>==</code>，复合类型递归比较每个元素。所以测试代码里很常用——即使 <code>[]string</code> 这种不能直接用 <code>==</code> 的类型也能比：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> TestSplit(t *testing.T) {
+	got := strings.Split(<span class="str">"a:b:c"</span>, <span class="str">":"</span>)
+	want := []<span class="typ">string</span>{<span class="str">"a"</span>, <span class="str">"b"</span>, <span class="str">"c"</span>}
+	<span class="kw">if</span> !reflect.DeepEqual(got, want) { <span class="cmt">/* ... */</span> }
+}</code></pre></div>
+<p>但 <code>DeepEqual</code> 有个常被吐槽的细节：<strong>nil 的 map/slice 和空但非 nil 的 map/slice 被认为不相等</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> a, b []<span class="typ">string</span> = <span class="lit">nil</span>, []<span class="typ">string</span>{}
+fmt.Println(reflect.DeepEqual(a, b)) <span class="cmt">// false</span>
+
+<span class="kw">var</span> c, d <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span> = <span class="lit">nil</span>, <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>)
+fmt.Println(reflect.DeepEqual(c, d)) <span class="cmt">// false</span></code></pre></div>
+<p>现在自己写一个 <code>Equal</code>：递归比较每个元素，但<strong>把 nil 的 slice 和空 slice 视为相等</strong>（map 同理），并且能正确处理带环的数据结构。</p>
+<p>思路和 <code>Display</code> 一样按 <code>Kind</code> 分支，但要多做几件事：</p>
+<ul>
+<li>先检查两个值都有效、类型相同；</li>
+<li>布尔、字符串、各数值类型直接比较；指针和接口递归比较 <code>Elem()</code>；</li>
+<li>数组、slice、结构体、map 逐元素递归；nil slice/map 的长度是 0，和空 slice/map 走同一条“长度为 0”的路径，所以自然相等；</li>
+<li>带环的数据结构用一张 <code>seen</code> 表记录“已经比较过的变量对”，避免无限递归。</li>
+</ul>
+<p>下面是完整可运行的程序（保存为 <code>equal.go</code>，运行 <code>go run equal.go</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Equal 比较两个值是否深度相等：nil slice 与空 slice、nil map 与空 map 视为相等。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"reflect"</span>
+	<span class="str">"unsafe"</span>
+)
+
+<span class="kw">type</span> comparison <span class="kw">struct</span> {
+	x, y unsafe.Pointer
+	t    reflect.Type
+}
+
+<span class="kw">func</span> equal(x, y reflect.Value, seen <span class="kw">map</span>[comparison]<span class="typ">bool</span>) <span class="typ">bool</span> {
+	<span class="kw">if</span> !x.IsValid() || !y.IsValid() {
+		<span class="kw">return</span> x.IsValid() == y.IsValid()
+	}
+	<span class="kw">if</span> x.Type() != y.Type() {
+		<span class="kw">return</span> <span class="lit">false</span>
+	}
+
+	<span class="cmt">// 环检查：同一对变量只比较一次</span>
+	<span class="kw">if</span> x.CanAddr() &amp;&amp; y.CanAddr() {
+		xptr := unsafe.Pointer(x.UnsafeAddr())
+		yptr := unsafe.Pointer(y.UnsafeAddr())
+		<span class="kw">if</span> xptr == yptr {
+			<span class="kw">return</span> <span class="lit">true</span> <span class="cmt">// 同一个引用</span>
+		}
+		c := comparison{xptr, yptr, x.Type()}
+		<span class="kw">if</span> seen[c] {
+			<span class="kw">return</span> <span class="lit">true</span> <span class="cmt">// 已经比较过</span>
+		}
+		seen[c] = <span class="lit">true</span>
+	}
+
+	<span class="kw">switch</span> x.Kind() {
+	<span class="kw">case</span> reflect.Bool:
+		<span class="kw">return</span> x.Bool() == y.Bool()
+	<span class="kw">case</span> reflect.String:
+		<span class="kw">return</span> x.String() == y.String()
+	<span class="kw">case</span> reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		<span class="kw">return</span> x.Int() == y.Int()
+	<span class="kw">case</span> reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		<span class="kw">return</span> x.Uint() == y.Uint()
+	<span class="kw">case</span> reflect.Float32, reflect.Float64:
+		<span class="kw">return</span> x.Float() == y.Float()
+	<span class="kw">case</span> reflect.Complex64, reflect.Complex128:
+		<span class="kw">return</span> x.Complex() == y.Complex()
+	<span class="kw">case</span> reflect.Chan, reflect.UnsafePointer:
+		<span class="kw">return</span> x.Pointer() == y.Pointer()
+	<span class="kw">case</span> reflect.Func:
+		<span class="kw">return</span> x.IsNil() &amp;&amp; y.IsNil() <span class="cmt">// 非 nil 函数无法比较，只把“都为 nil”视为相等</span>
+	<span class="kw">case</span> reflect.Ptr, reflect.Interface:
+		<span class="kw">return</span> equal(x.Elem(), y.Elem(), seen)
+	<span class="kw">case</span> reflect.Array, reflect.Slice:
+		<span class="kw">if</span> x.Len() != y.Len() {
+			<span class="kw">return</span> <span class="lit">false</span>
+		}
+		<span class="kw">for</span> i := <span class="num">0</span>; i &lt; x.Len(); i++ {
+			<span class="kw">if</span> !equal(x.Index(i), y.Index(i), seen) {
+				<span class="kw">return</span> <span class="lit">false</span>
+			}
+		}
+		<span class="kw">return</span> <span class="lit">true</span>
+	<span class="kw">case</span> reflect.Struct:
+		<span class="kw">for</span> i := <span class="num">0</span>; i &lt; x.NumField(); i++ {
+			<span class="kw">if</span> !equal(x.Field(i), y.Field(i), seen) {
+				<span class="kw">return</span> <span class="lit">false</span>
+			}
+		}
+		<span class="kw">return</span> <span class="lit">true</span>
+	<span class="kw">case</span> reflect.Map:
+		<span class="kw">if</span> x.Len() != y.Len() {
+			<span class="kw">return</span> <span class="lit">false</span>
+		}
+		<span class="kw">for</span> _, k := <span class="kw">range</span> x.MapKeys() {
+			yval := y.MapIndex(k)
+			<span class="kw">if</span> !yval.IsValid() || !equal(x.MapIndex(k), yval, seen) {
+				<span class="kw">return</span> <span class="lit">false</span>
+			}
+		}
+		<span class="kw">return</span> <span class="lit">true</span>
+	}
+	<span class="kw">return</span> <span class="lit">false</span>
+}
+
+<span class="cmt">// Equal 报告 x 和 y 是否深度相等。</span>
+<span class="kw">func</span> Equal(x, y <span class="kw">interface</span>{}) <span class="typ">bool</span> {
+	seen := <span class="bi">make</span>(<span class="kw">map</span>[comparison]<span class="typ">bool</span>)
+	<span class="kw">return</span> equal(reflect.ValueOf(x), reflect.ValueOf(y), seen)
+}
+
+<span class="kw">type</span> link <span class="kw">struct</span> {
+	value <span class="typ">string</span>
+	tail  *link
+}
+
+<span class="kw">func</span> main() {
+	fmt.Println(Equal([]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>}, []<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>}))        <span class="cmt">// true</span>
+	fmt.Println(Equal([]<span class="typ">string</span>{<span class="str">"foo"</span>}, []<span class="typ">string</span>{<span class="str">"bar"</span>}))      <span class="cmt">// false</span>
+	fmt.Println(Equal([]<span class="typ">string</span>(<span class="lit">nil</span>), []<span class="typ">string</span>{}))             <span class="cmt">// true</span>
+	fmt.Println(Equal(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>(<span class="lit">nil</span>), <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>{})) <span class="cmt">// true</span>
+
+	<span class="cmt">// 带环的链表：a -&gt; b -&gt; a，c -&gt; c</span>
+	a, b, c := &amp;link{value: <span class="str">"a"</span>}, &amp;link{value: <span class="str">"b"</span>}, &amp;link{value: <span class="str">"c"</span>}
+	a.tail, b.tail, c.tail = b, a, c
+	fmt.Println(Equal(a, a)) <span class="cmt">// true</span>
+	fmt.Println(Equal(a, b)) <span class="cmt">// false</span>
+	fmt.Println(Equal(a, c)) <span class="cmt">// false</span>
+}</code></pre></div>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">true
+false
+true
+true
+true
+false
+false</code></pre></div>
+<p>几个关键点：</p>
+<ul>
+<li><strong>类型必须完全相同</strong>：<code>Equal(int(3), int64(3))</code> 返回 false，即使数值一样（练习 13.1 会让你实现忽略类型差异的版本）。</li>
+<li><strong>nil 与空集合</strong>：<code>[]string(nil)</code> 和 <code>[]string{}</code> 的 <code>Len()</code> 都是 0，循环一次也不执行就返回 true；map 同理。这是和 <code>reflect.DeepEqual</code> 的主要区别。</li>
+<li><strong>函数值</strong>：Go 的函数值除了和 nil 比较外不能比较，所以只把“两个都是 nil”视为相等；<code>reflect.DeepEqual</code> 也采用同样的约定。</li>
+<li><strong>对外只暴露 <code>Equal(interface{}, interface{})</code></strong>：<code>reflect.Value</code> 和 <code>unsafe.Pointer</code> 都封在内部，不把反射类型泄漏到 API 上。</li>
+</ul>
+<h3 id="环检查">环检查 <a class="anchor" href="#环检查" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>带环的数据结构（比如 <code>a</code> 指向 <code>b</code>、<code>b</code> 又指回 <code>a</code>）会让递归永不结束。完整程序里的环检查片段如下：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">if</span> x.CanAddr() &amp;&amp; y.CanAddr() {
+	xptr := unsafe.Pointer(x.UnsafeAddr())
+	yptr := unsafe.Pointer(y.UnsafeAddr())
+	<span class="kw">if</span> xptr == yptr {
+		<span class="kw">return</span> <span class="lit">true</span> <span class="cmt">// 同一个引用</span>
+	}
+	c := comparison{xptr, yptr, x.Type()}
+	<span class="kw">if</span> seen[c] {
+		<span class="kw">return</span> <span class="lit">true</span> <span class="cmt">// 已经比较过</span>
+	}
+	seen[c] = <span class="lit">true</span>
+}</code></pre></div>
+<ul>
+<li>用 <code>UnsafeAddr()</code> 拿到变量地址（<code>uintptr</code>），<strong>立刻</strong>转成 <code>unsafe.Pointer</code> 存起来，绝不把 <code>uintptr</code> 留到下一行；</li>
+<li>key 里还要带 <code>reflect.Type</code>：因为不同变量可能地址相同（比如数组 <code>x</code> 和它的首元素 <code>x[0]</code> 地址一样），用类型把“x 对 y”和“x[0] 对 y[0]”区分开；</li>
+<li>同一对变量再次出现，就视为相等（已经假设/比较过了），直接返回。</li>
+</ul>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>写一个深比较函数：对于十亿以内的数字，忽略类型差异（比如 <code>int(3)</code> 和 <code>int64(3)</code> 相等）。</li>
+<li>写一个函数，报告它的参数里是否存在环。</li>
+</ol></div></div>
+<h2 id="13-4-通过-cgo-调用-c-代码" data-sec="1">13.4 通过 cgo 调用 C 代码 <a class="anchor" href="#13-4-通过-cgo-调用-c-代码" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>有些时候需要用到纯 Go 暂时没有的东西：某硬件的驱动接口、某个 C++ 写的嵌入式数据库、某个 Fortran 写的线性代数库。这类需求的标准做法是 <strong>cgo</strong>，外加一个 C 语言包装层。</p>
+<p>先权衡：<strong>小型的 C 库完全可以考虑用纯 Go 重写</strong>；性能要求不高的话，也可以用 <code>os/exec</code> 把 C 程序当子进程调用（运行时依赖那个程序）。只有需要复杂、高性能的底层 C 接口时，才轮到 cgo。</p>
+<h3 id="最小可运行例子">最小可运行例子 <a class="anchor" href="#最小可运行例子" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>先不碰 bzip2，写一个最小的 cgo 程序看看它是怎么工作的。把下面代码保存为 <code>hello.go</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// HelloCgo 调用 C 标准库的 puts，并调用一个写在注释里的 C 函数。</span>
+<span class="kw">package</span> main
+
+<span class="cmt">/*
+#include &lt;stdio.h&gt;
+
+static int add(int a, int b) { return a + b; }
+*/</span>
+<span class="kw">import</span> <span class="str">"C"</span>
+
+<span class="kw">import</span> <span class="str">"fmt"</span>
+
+<span class="kw">func</span> main() {
+	C.puts(C.CString(<span class="str">"hello from C"</span>))
+	fmt.Println(<span class="str">"2 + 3 ="</span>, <span class="typ">int</span>(C.add(<span class="num">2</span>, <span class="num">3</span>)))
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="bash">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go run hello.go
+hello from C
+2 + 3 = 5</code></pre></div>
+<p>运行前提：机器上装了 C 编译器（Linux/macOS 的 gcc/clang，Windows 的 MinGW-w64 等），并且 <code>CGO_ENABLED=1</code>（默认值）。如果报 <code>cgo: C compiler "gcc" not found</code>，先装 C 编译器或设置 <code>CC</code> 环境变量。</p>
+<p>要点：</p>
+<ul>
+<li><code>import "C"</code> 前面的注释是<strong>序言</strong>（preamble），里面可以写 <code>#include</code> 和 C 函数定义/声明，cgo 会把它们交给 C 编译器；</li>
+<li>通过 <code>C.xxx</code> 访问 C 的函数、类型和变量；Go 的 <code>int</code> 和 <code>C.int</code> 是不同类型，需要显式转换；</li>
+<li><code>C.CString(s)</code> 会在 C 堆上分配一块以 <code>\0</code> 结尾的字符串，用完应当 <code>defer C.free(unsafe.Pointer(p))</code> 释放；这里只是演示，所以没写释放。真实程序里每一笔 C 分配都要有对应的释放。</li>
+</ul>
+<h3 id="例子-用-libbzip2-做压缩">例子：用 libbzip2 做压缩 <a class="anchor" href="#例子-用-libbzip2-做压缩" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<p>标准库 <code>compress/gzip</code> 和 <code>compress/bzip2</code> 提供了解码接口，但没有 bzip2 的<strong>编码</strong>实现。bzip2 官网有现成的 C 库 libbzip2，我们给它写一个 Go 绑定，做一个和 <code>gzip.NewWriter</code> 用法一样的 <code>bzip.NewWriter</code>。</p>
+<p>libbzip2 的用法：用 <code>bz_stream</code> 结构体保存输入输出缓冲；<code>BZ2_bzCompressInit</code> 初始化，<code>BZ2_bzCompress</code> 压缩一块数据，<code>BZ2_bzCompressEnd</code> 释放。先写 C 包装函数（单独的文件 <code>bzip2.c</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="c">C</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-c">/* gopl.io/ch13/bzip/bzip2.c：给 cgo 用的 libbzip2 简单包装 */
+#include &lt;bzlib.h&gt;
+
+int bz2compress(bz_stream *s, int action,
+                char *in, unsigned *inlen, char *out, unsigned *outlen) {
+	s-&gt;next_in = in;
+	s-&gt;avail_in = *inlen;
+	s-&gt;next_out = out;
+	s-&gt;avail_out = *outlen;
+	int r = BZ2_bzCompress(s, action);
+	*inlen -= s-&gt;avail_in;
+	*outlen -= s-&gt;avail_out;
+	s-&gt;next_in = s-&gt;next_out = NULL;
+	return r;
+}</code></pre></div>
+<p>Go 这边，导入语句 <code>import "C"</code> 很特别：并不存在叫 C 的包，它告诉编译器先用 cgo 处理这个文件。紧挨着 <code>import "C"</code> <strong>上方</strong>的注释是 cgo 的特殊语法：里面的 <code>#include</code> 和 C 函数会被编译，<code>#cgo</code> 指令给 C 工具链传参数：</p>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Package bzip 提供使用 bzip2 压缩的 writer（bzip.org）。</span>
+<span class="kw">package</span> bzip
+
+<span class="cmt">/*
+#cgo CFLAGS: -I/usr/include
+#cgo LDFLAGS: -L/usr/lib -lbz2
+#include &lt;bzlib.h&gt;
+#include &lt;stdlib.h&gt;
+bz_stream* bz2alloc() { return calloc(1, sizeof(bz_stream)); }
+int bz2compress(bz_stream *s, int action,
+                char *in, unsigned *inlen, char *out, unsigned *outlen);
+void bz2free(bz_stream* s) { free(s); }
+*/</span>
+<span class="kw">import</span> <span class="str">"C"</span>
+
+<span class="kw">import</span> (
+	<span class="str">"io"</span>
+	<span class="str">"unsafe"</span>
+)
+
+<span class="kw">type</span> writer <span class="kw">struct</span> {
+	w      io.Writer          <span class="cmt">// 底层输出流</span>
+	stream *C.bz_stream       <span class="cmt">// C 结构体</span>
+	outbuf [<span class="num">64</span> * <span class="num">1024</span>]<span class="typ">byte</span>    <span class="cmt">// 输出缓冲</span>
+}
+
+<span class="cmt">// NewWriter 返回一个把 bzip2 压缩数据写入 out 的 writer。</span>
+<span class="kw">func</span> NewWriter(out io.Writer) io.WriteCloser {
+	<span class="kw">const</span> blockSize = <span class="num">9</span>
+	<span class="kw">const</span> verbosity = <span class="num">0</span>
+	<span class="kw">const</span> workFactor = <span class="num">30</span>
+	w := &amp;writer{w: out, stream: C.bz2alloc()}
+	C.BZ2_bzCompressInit(w.stream, blockSize, verbosity, workFactor)
+	<span class="kw">return</span> w
+}</code></pre></div>
+<ul>
+<li><code>#cgo CFLAGS</code> / <code>LDFLAGS</code> 让 C 编译器找到头文件 <code>bzlib.h</code> 和库 <code>libbz2</code>（假设装在 <code>/usr</code> 下，不同环境要改）；</li>
+<li>cgo 为注释里出现的 C 符号生成 Go 侧的名字：<code>C.bz_stream</code>、<code>C.bz2alloc</code>、<code>C.BZ2_bzCompressInit</code>……连 <code>BZ_RUN</code> 这种宏都能以 <code>C.BZ_RUN</code> 访问；</li>
+<li><code>C.uint</code> 和 Go 的 <code>uint</code> 即使大小一样，也是<strong>不同类型</strong>；</li>
+<li>为什么 <code>bz_stream</code> 要在 C 侧用 <code>calloc</code> 分配（<code>bz2alloc</code>）？因为它在压缩过程中会<strong>临时保存指向 Go 变量的指针</strong>，而 cgo 规则不允许 C 代码长期持有 Go 指针。C 分配的结构体里记录 Go 指针，只要函数返回前清掉就合规；<code>bz2compress</code> 最后把 <code>next_in</code>/<code>next_out</code> 置为 NULL 就是为了这个。C 分配的结构体最终由 <code>bz2free</code> 释放。</li>
+</ul>
+<h3 id="write-与-close">Write 与 Close <a class="anchor" href="#write-与-close" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (w *writer) Write(data []<span class="typ">byte</span>) (<span class="typ">int</span>, <span class="typ">error</span>) {
+	<span class="kw">if</span> w.stream == <span class="lit">nil</span> {
+		<span class="bi">panic</span>(<span class="str">"closed"</span>)
+	}
+	<span class="kw">var</span> total <span class="typ">int</span> <span class="cmt">// 已处理的未压缩字节数</span>
+
+	<span class="kw">for</span> <span class="bi">len</span>(data) &gt; <span class="num">0</span> {
+		inlen, outlen := C.<span class="typ">uint</span>(<span class="bi">len</span>(data)), C.<span class="typ">uint</span>(<span class="bi">cap</span>(w.outbuf))
+		C.bz2compress(w.stream, C.BZ_RUN,
+			(*C.char)(unsafe.Pointer(&amp;data[<span class="num">0</span>])), &amp;inlen,
+			(*C.char)(unsafe.Pointer(&amp;w.outbuf)), &amp;outlen)
+		total += <span class="typ">int</span>(inlen)
+		data = data[inlen:]
+		<span class="kw">if</span> _, err := w.w.Write(w.outbuf[:outlen]); err != <span class="lit">nil</span> {
+			<span class="kw">return</span> total, err
+		}
+	}
+	<span class="kw">return</span> total, <span class="lit">nil</span>
+}
+
+<span class="cmt">// Close 刷新压缩数据并关闭流，但不关闭底层 io.Writer。</span>
+<span class="kw">func</span> (w *writer) Close() <span class="typ">error</span> {
+	<span class="kw">if</span> w.stream == <span class="lit">nil</span> {
+		<span class="bi">panic</span>(<span class="str">"closed"</span>)
+	}
+	<span class="kw">defer</span> <span class="kw">func</span>() {
+		C.BZ2_bzCompressEnd(w.stream)
+		C.bz2free(w.stream)
+		w.stream = <span class="lit">nil</span>
+	}()
+	<span class="kw">for</span> {
+		inlen, outlen := C.<span class="typ">uint</span>(<span class="num">0</span>), C.<span class="typ">uint</span>(<span class="bi">cap</span>(w.outbuf))
+		r := C.bz2compress(w.stream, C.BZ_FINISH, <span class="lit">nil</span>, &amp;inlen,
+			(*C.char)(unsafe.Pointer(&amp;w.outbuf)), &amp;outlen)
+		<span class="kw">if</span> _, err := w.w.Write(w.outbuf[:outlen]); err != <span class="lit">nil</span> {
+			<span class="kw">return</span> err
+		}
+		<span class="kw">if</span> r == C.BZ_STREAM_END {
+			<span class="kw">return</span> <span class="lit">nil</span>
+		}
+	}
+}</code></pre></div>
+<p><code>Write</code> 的要点：拿 <code>&amp;data[0]</code> 和 <code>&amp;w.outbuf</code> 的地址（Go 指针转成 <code>unsafe.Pointer</code> 再转成 <code>*C.char</code>）传给 C；<code>inlen</code>、<code>outlen</code> 按<strong>地址</strong>传入，因为 C 函数会更新它们，告诉我们实际消耗了多少输入、产生了多少输出。<code>Close</code> 循环用 <code>BZ_FINISH</code> 把剩余数据榨干，<code>defer</code> 里释放 C 资源并把 <code>stream</code> 置 nil，防重复关闭。</p>
+<p>这个实现<strong>不是并发安全的</strong>：多个 goroutine 同时调用 <code>Write</code>/<code>Close</code> 可能崩溃（练习 13.3）。</p>
+<h3 id="bzipper-命令">bzipper 命令 <a class="anchor" href="#bzipper-命令" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<div class="code-block"><div class="code-head"><span class="lang" data-lang="go">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Bzipper 从标准输入读数据，bzip2 压缩后写到标准输出。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"io"</span>
+	<span class="str">"log"</span>
+	<span class="str">"os"</span>
+
+	<span class="str">"gopl.io/ch13/bzip"</span>
+)
+
+<span class="kw">func</span> main() {
+	w := bzip.NewWriter(os.Stdout)
+	<span class="kw">if</span> _, err := io.Copy(w, os.Stdin); err != <span class="lit">nil</span> {
+		log.Fatalf(<span class="str">"bzipper: %v\n"</span>, err)
+	}
+	<span class="kw">if</span> err := w.Close(); err != <span class="lit">nil</span> {
+		log.Fatalf(<span class="str">"bzipper: close: %v\n"</span>, err)
+	}
+}</code></pre></div>
+<p>用系统词典验证（约 939KB 压到 335KB，约三分之一；解压后 SHA256 和原文件一致）：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang" data-lang="text">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">$ go build gopl.io/ch13/bzipper
+$ wc -c &lt; /usr/share/dict/words
+938848
+$ sha256sum &lt; /usr/share/dict/words
+126a4ef38493313edc50b86f90dfdaf7c59ec6c948451eac228f2f3a8ab1a6ed -
+$ ./bzipper &lt; /usr/share/dict/words | wc -c
+335405
+$ ./bzipper &lt; /usr/share/dict/words | bunzip2 | sha256sum
+126a4ef38493313edc50b86f90dfdaf7c59ec6c948451eac228f2f3a8ab1a6ed -</code></pre></div>
+<p>反过来，把 Go 代码编译成静态库或动态库供 C 程序调用也是可行的（<code>go build -buildmode=c-archive</code> / <code>c-shared</code>）。cgo 的更多话题——内存管理、回调、信号、<code>errno</code>、Go 指针传入 C 的规则——细节很多，可以从 <code>go doc cmd/cgo</code> 查起。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>用 <code>sync.Mutex</code> 让 <code>bzip.writer</code> 可以被多个 goroutine 并发调用。</li>
+<li>用 <code>os/exec</code> 启动 <code>/bin/bzip2</code> 子进程，写一个纯 Go 的 <code>bzip.NewWriter</code> 替代实现。</li>
+</ol></div></div>
+<h2 id="13-5-几点忠告" data-sec="1">13.5 几点忠告 <a class="anchor" href="#13-5-几点忠告" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>上一章对 <code>reflect</code> 的警告同样适用于 <code>unsafe</code>，甚至更重：</p>
+<ul>
+<li>高级语言提供的抽象层让我们写出安全、健壮、可移植的程序。<code>unsafe</code> 让我们穿过这层保护，代价是<strong>放弃可移植性和安全性</strong>，并且依赖 Go 的内部实现细节——这些细节未来版本随时可能改变（Go 1 兼容性承诺不覆盖 <code>unsafe</code> 的某些用法）。</li>
+<li>大多数 Go 程序员可能永远不需要直接用 <code>unsafe</code>。确实有些场景用它更简单，那就<strong>把它限制在尽可能小的范围内</strong>（一个文件、一个包内部），让其他代码不受影响。</li>
+<li>离开这两章，把精力放回真正的应用上：需要反射就用反射，但别滥用；<code>unsafe</code> 和 cgo 除非确有必要，否则远离。</li>
+</ul>
+<h2 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<ul>
+<li><code>unsafe.Sizeof</code> / <code>Alignof</code> / <code>Offsetof</code> 是编译期常量，用来理解和对齐内存布局；调整结构体字段顺序可以减少空洞。</li>
+<li><code>unsafe.Pointer</code> 是任意指针，可以与 <code>*T</code> 互转（<code>*T1 → unsafe.Pointer → *T2</code>）；与 <code>uintptr</code> 的转换必须在一个表达式内完成，永远不要把地址存进 <code>uintptr</code> 变量。</li>
+<li>深度比较 <code>Equal</code>：按 <code>Kind</code> 递归、nil 与空集合视为相等、用 <code>(地址对, 类型)</code> 集合记忆已比较对象来处理环。</li>
+<li>cgo：<code>import "C"</code> 上方的注释写 C 代码和 <code>#cgo</code> 指令；C 侧分配跨调用存活的结构体，Go 指针传入 C 要遵守规则；分发和收尾用 <code>defer</code> 释放 C 资源。</li>
+<li><code>unsafe</code> 用在小范围、必要时；现代 Go 优先用 <code>unsafe.Add</code>、<code>unsafe.Slice</code>、<code>unsafe.String</code> 等安全封装。</li>
+</ul>
+<p>全书正文到此结束。附录里有勘误、译者信息和资源链接——最重要的是，去写点真正想写的程序。</p></div></article><div class="read-bar"><div class="read-card"><div class="read-copy"><strong>这一章读完了吗？</strong><span>标记已读后，侧栏、目录和首页都会记录你的进度。</span></div><button class="read-toggle" type="button" data-read-toggle="ch13" aria-pressed="false">标记本章已读</button></div></div><nav class="pager" aria-label="章节翻页"><a class="pager-card pager-prev" href="ch12.html"><span class="pager-dir"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>上一页</span><span class="pager-kicker">第 12 篇 · 工程实践</span><strong>第 12 章 反射</strong></a><a class="pager-card pager-next" href="appendix.html"><span class="pager-dir">下一页<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span><span class="pager-kicker">附录</span><strong>附录</strong></a></nav><footer class="footer"><div class="footer-brand"><span class="brand-mark small">Go</span><div><p class="footer-title">《Go 语言圣经》通俗精读版</p><p>依据 gopl-zh.github.io 重新整理 · 原书 © Alan A. A. Donovan &amp; Brian W. Kernighan · CC-BY 3.0</p></div></div><div class="footer-links"><a href="index.html">首页</a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div></footer>
+  </main>
+<aside class="toc" aria-label="本页目录">
+<div class="toc-head"><span class="toc-title">本页目录</span><span class="toc-progress" data-toc-progress></span></div>
+<nav class="toc-nav">
+<a class="toc-link toc-l2" href="#13-1-unsafe-sizeof-alignof-和-offsetof" data-toc-id="13-1-unsafe-sizeof-alignof-和-offsetof">13.1 unsafe.Sizeof、Alignof 和 Offsetof</a>
+<a class="toc-link toc-l3" href="#对齐与内存空洞" data-toc-id="对齐与内存空洞">对齐与内存空洞</a>
+<a class="toc-link toc-l3" href="#一个具体例子" data-toc-id="一个具体例子">一个具体例子</a>
+<a class="toc-link toc-l2" href="#13-2-unsafe-pointer" data-toc-id="13-2-unsafe-pointer">13.2 unsafe.Pointer</a>
+<a class="toc-link toc-l3" href="#uintptr-指针数值用于运算-但很危险" data-toc-id="uintptr-指针数值用于运算-但很危险">uintptr：指针数值用于运算，但很危险</a>
+<a class="toc-link toc-l2" href="#13-3-示例-深度相等判断" data-toc-id="13-3-示例-深度相等判断">13.3 示例：深度相等判断</a>
+<a class="toc-link toc-l3" href="#环检查" data-toc-id="环检查">环检查</a>
+<a class="toc-link toc-l2" href="#13-4-通过-cgo-调用-c-代码" data-toc-id="13-4-通过-cgo-调用-c-代码">13.4 通过 cgo 调用 C 代码</a>
+<a class="toc-link toc-l3" href="#最小可运行例子" data-toc-id="最小可运行例子">最小可运行例子</a>
+<a class="toc-link toc-l3" href="#例子-用-libbzip2-做压缩" data-toc-id="例子-用-libbzip2-做压缩">例子：用 libbzip2 做压缩</a>
+<a class="toc-link toc-l3" href="#write-与-close" data-toc-id="write-与-close">Write 与 Close</a>
+<a class="toc-link toc-l3" href="#bzipper-命令" data-toc-id="bzipper-命令">bzipper 命令</a>
+<a class="toc-link toc-l2" href="#13-5-几点忠告" data-toc-id="13-5-几点忠告">13.5 几点忠告</a>
+<a class="toc-link toc-l2" href="#本章收束" data-toc-id="本章收束">本章收束</a>
+</nav></aside>
+</div>
+<button id="toTop" class="to-top" type="button" aria-label="回到顶部"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
+
+<div id="searchOverlay" class="search-overlay" hidden>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="搜索全书">
+    <div class="search-field">
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="searchInput" type="search" placeholder="输入关键词，多个词用空格分隔…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
+      <button id="searchClose" class="kbd-btn" type="button">Esc</button>
+    </div>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span>
+      <span class="search-foot-note">全文检索 · 收录 13 章全部内容</span>
+    </div>
+  </div>
+</div>
+
+<dialog id="diagramDialog" class="diagram-dialog" aria-label="图示预览">
+  <div class="diagram-dialog-head"><span id="diagramDialogTitle">图示预览</span><button id="diagramDialogClose" class="icon-btn" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div id="diagramDialogBody" class="diagram-dialog-body"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/site-data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="../assets/version-switch.js" defer></script>
+</body>
+</html>

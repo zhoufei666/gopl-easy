@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-font="md">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="《Go 语言圣经》通俗精读版：把晦涩的长句讲直白，把跳过的概念补完整，每个核心示例都能直接运行，按篇循序渐进。">
+<meta name="theme-color" content="#0e7490">
+<title>Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem("gopl2-theme");if(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.setAttribute("data-theme","dark");var f=localStorage.getItem("gopl2-font");if(f)document.documentElement.setAttribute("data-font",f);}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/css/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="Go 语言圣经 · 通俗版">
+<meta property="og:description" content="《Go 语言圣经》通俗精读版：把晦涩的长句讲直白，把跳过的概念补完整，每个核心示例都能直接运行，按篇循序渐进。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="《Go 语言圣经》通俗精读版：把晦涩的长句讲直白，把跳过的概念补完整，每个核心示例都能直接运行，按篇循序渐进。">
+<link rel="stylesheet" href="../assets/version-switch.css">
+</head>
+<body data-page="index" data-chapter="" class="page-home">
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.2 16.2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17l9 5 9-5"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L20 7"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v18H6a2 2 0 01-2-2V5z"/><path d="M4 17.5V19a2 2 0 002 2h13"/><path d="M8 7h7M8 11h5"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.2-1.2"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M20 15v5h-5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7L12 3z"/></symbol>
+</svg>
+<a class="skip-link" href="#content">跳到正文</a>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="index.html" aria-label="Go 语言圣经 通俗版 首页">
+    <span class="brand-mark">Go</span>
+    <span class="brand-text">Go 语言圣经 <em>通俗版</em></span>
+  </a>
+  <button id="searchTrigger" class="search-trigger" type="button" aria-label="搜索全书">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="search-trigger-text">搜索章节、概念或函数…</span>
+    <kbd>/</kbd>
+  </button>
+  <div class="topbar-actions">
+    <button id="fontBtn" class="icon-btn font-btn" type="button" aria-label="切换正文字号" title="切换字号（标准 / 大 / 特大）">Aa</button>
+    <button id="themeBtn" class="icon-btn" type="button" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+  </div>
+<nav class="ver-switch ver-inline" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/index.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/index.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+</header>
+<nav class="ver-switch ver-floating" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/index.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/index.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="站点目录">
+<nav class="side-nav">
+<div class="side-group"><span class="sg-title">开始</span></div>
+<a class="side-link" href="front.html"><span class="sl-no">序</span><span class="sl-body"><span class="sl-title">前言与译者序</span></span></a>
+<div class="side-group"><span class="sg-no">01</span><span class="sg-title">语法地基</span></div>
+<a class="side-link" href="ch01.html" data-chapter-link="ch01" data-total="7"><span class="sl-no">01</span><span class="sl-body"><span class="sl-title">入门</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch02.html" data-chapter-link="ch02" data-total="7"><span class="sl-no">02</span><span class="sl-body"><span class="sl-title">程序结构</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch03.html" data-chapter-link="ch03" data-total="6"><span class="sl-no">03</span><span class="sl-body"><span class="sl-title">基础数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch04.html" data-chapter-link="ch04" data-total="6"><span class="sl-no">04</span><span class="sl-body"><span class="sl-title">复合数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">02</span><span class="sg-title">抽象工具</span></div>
+<a class="side-link" href="ch05.html" data-chapter-link="ch05" data-total="10"><span class="sl-no">05</span><span class="sl-body"><span class="sl-title">函数</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch06.html" data-chapter-link="ch06" data-total="6"><span class="sl-no">06</span><span class="sl-body"><span class="sl-title">方法</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch07.html" data-chapter-link="ch07" data-total="15"><span class="sl-no">07</span><span class="sl-body"><span class="sl-title">接口</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">03</span><span class="sg-title">并发编程</span></div>
+<a class="side-link" href="ch08.html" data-chapter-link="ch08" data-total="10"><span class="sl-no">08</span><span class="sl-body"><span class="sl-title">Goroutines 和 Channels</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch09.html" data-chapter-link="ch09" data-total="8"><span class="sl-no">09</span><span class="sl-body"><span class="sl-title">基于共享变量的并发</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">04</span><span class="sg-title">工程实践</span></div>
+<a class="side-link" href="ch10.html" data-chapter-link="ch10" data-total="7"><span class="sl-no">10</span><span class="sl-body"><span class="sl-title">包和工具</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch11.html" data-chapter-link="ch11" data-total="6"><span class="sl-no">11</span><span class="sl-body"><span class="sl-title">测试</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch12.html" data-chapter-link="ch12" data-total="9"><span class="sl-no">12</span><span class="sl-body"><span class="sl-title">反射</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch13.html" data-chapter-link="ch13" data-total="5"><span class="sl-no">13</span><span class="sl-body"><span class="sl-title">底层编程</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-title">附录</span></div>
+<a class="side-link" href="appendix.html"><span class="sl-no">附</span><span class="sl-body"><span class="sl-title">附录</span></span></a>
+</nav>
+<div class="side-foot"><a href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>返回首页</span></a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span>GitHub</span></a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>原中文版</span></a></div>
+</aside>
+  <main class="main" id="content">
+<article class="home">
+<section class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>THE GO PROGRAMMING LANGUAGE · 通俗精读版</div>
+    <h1>Go 语言圣经<span>通俗版</span></h1>
+    <p class="hero-lead">把晦涩的长句讲直白，把跳过的概念补完整，把断掉的上下文接起来。每一节都有能直接运行的程序、清晰的输出和趁手的练习。</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" id="resumeBtn" href="ch01.html"><span id="resumeLabel">从第 1 章开始</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a class="btn btn-ghost" href="front.html"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>阅读指南</a>
+    </div>
+    <div class="hero-stats">
+      <div><strong>13</strong><span>章</span></div>
+      <div><strong>111</strong><span>节</span></div>
+      <div><strong>597</strong><span>段示例代码</span></div>
+      <div><strong>15</strong><span>幅概念图示</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="book-cover" aria-hidden="true">
+      <div class="bc-spine"></div>
+      <div class="bc-top">THE GO PROGRAMMING LANGUAGE</div>
+      <div class="bc-big">Go</div>
+      <div class="bc-title">语言圣经 <span>通俗版</span></div>
+      <div class="bc-line"></div>
+      <div class="bc-sub">清晰 · 严谨 · 可运行</div>
+      <div class="bc-foot"><span>精读版</span><span>13 CHAPTERS</span></div>
+    </div>
+    <div class="hero-progress">
+      <div class="hp-head"><span>学习进度</span><strong data-home-percent>0%</strong></div>
+      <div class="hp-bar"><i data-home-fill></i></div>
+      <p data-home-status>从第 1 章开始，学习进度会自动保存在这台设备上。</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="path">
+  <div class="block-head">
+    <div><span class="kicker">LEARNING PATH</span><h2>四篇学习路线</h2></div>
+    <p class="block-lead">每一篇都建立在前一篇之上。第一次读建议按顺序推进；回头查资料时再按需跳转。</p>
+  </div>
+  <div class="part-grid"><div class="part-card" id="path-p1"><div class="part-top"><span class="part-no">01</span><span class="part-range">第 1–4 章</span></div><h3>语法地基</h3><p>从第一个程序到数组、切片、Map、结构体：先把 Go 的基本语法、数据类型和常用容器用熟。</p><div class="part-chips"><a class="part-chip" href="ch01.html"><b>01</b>入门</a><a class="part-chip" href="ch02.html"><b>02</b>程序结构</a><a class="part-chip" href="ch03.html"><b>03</b>基础数据类型</a><a class="part-chip" href="ch04.html"><b>04</b>复合数据类型</a></div><div class="part-progress"><div class="bar"><i data-part-fill="p1"></i></div><span data-part-text="p1">0 / 4 章</span></div></div><div class="part-card" id="path-p2"><div class="part-top"><span class="part-no">02</span><span class="part-range">第 5–7 章</span></div><h3>抽象工具</h3><p>函数、方法、接口：理解 Go 如何组织逻辑、组合类型、抽象行为，写出像样的程序。</p><div class="part-chips"><a class="part-chip" href="ch05.html"><b>05</b>函数</a><a class="part-chip" href="ch06.html"><b>06</b>方法</a><a class="part-chip" href="ch07.html"><b>07</b>接口</a></div><div class="part-progress"><div class="bar"><i data-part-fill="p2"></i></div><span data-part-text="p2">0 / 3 章</span></div></div><div class="part-card" id="path-p3"><div class="part-top"><span class="part-no">03</span><span class="part-range">第 8–9 章</span></div><h3>并发编程</h3><p>Goroutine、Channel、锁与内存模型：掌握 Go 最擅长的事，也学会避开并发里的坑。</p><div class="part-chips"><a class="part-chip" href="ch08.html"><b>08</b>Goroutines 和 Channels</a><a class="part-chip" href="ch09.html"><b>09</b>基于共享变量的并发</a></div><div class="part-progress"><div class="bar"><i data-part-fill="p3"></i></div><span data-part-text="p3">0 / 2 章</span></div></div><div class="part-card" id="path-p4"><div class="part-top"><span class="part-no">04</span><span class="part-range">第 10–13 章</span></div><h3>工程实践</h3><p>包与工具、测试、反射、底层编程：从“能写代码”走向“能交付可靠的程序”。</p><div class="part-chips"><a class="part-chip" href="ch10.html"><b>10</b>包和工具</a><a class="part-chip" href="ch11.html"><b>11</b>测试</a><a class="part-chip" href="ch12.html"><b>12</b>反射</a><a class="part-chip" href="ch13.html"><b>13</b>底层编程</a></div><div class="part-progress"><div class="bar"><i data-part-fill="p4"></i></div><span data-part-text="p4">0 / 4 章</span></div></div></div>
+</section>
+
+<section class="block" id="catalog">
+  <div class="block-head">
+    <div><span class="kicker">CONTENTS</span><h2>全书目录</h2></div>
+    <p class="block-lead">按篇组织、逐章推进。读到哪一节、哪一章完成，都会自动记录。</p>
+  </div>
+  <div class="catalog-group"><div class="cg-head"><span class="cg-no">序</span><div><h3>开始</h3><p>先读读前言与译者序，了解这套文档怎么用。</p></div></div><div class="chapter-grid"><a class="chapter-card no-progress" href="front.html"><span class="cc-num">序</span><span class="cc-main"><span class="cc-head"><strong>前言与译者序</strong></span><span class="cc-desc">译者序 · Go 语言起源 · Go 语言项目 · 本书的组织 · 更多信息 · 致谢 · 本版说明</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 5 分钟<span class="dot">·</span>4 节</span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a></div></div><div class="catalog-group" id="part-p1"><div class="cg-head"><span class="cg-no">01</span><div class="cg-title"><h3>语法地基 <span>第 1–4 章</span></h3><p>从第一个程序到数组、切片、Map、结构体：先把 Go 的基本语法、数据类型和常用容器用熟。</p></div><span class="cg-progress" data-part-text="p1">0 / 4 章</span></div><div class="chapter-grid"><a class="chapter-card" href="ch01.html" data-chapter-card="ch01" data-total="7"><span class="cc-num">01</span><span class="cc-main"><span class="cc-head"><strong>入门</strong><em class="cc-level">入门</em></span><span class="cc-desc">Hello World · 命令行参数 · 查找重复行 · GIF 动画 · 获取 URL · 并发 · Web 服务</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 25 分钟<span class="dot">·</span>7 节<span class="dot">·</span>6 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a><a class="chapter-card" href="ch02.html" data-chapter-card="ch02" data-total="7"><span class="cc-num">02</span><span class="cc-main"><span class="cc-head"><strong>程序结构</strong><em class="cc-level">入门</em></span><span class="cc-desc">命名 · 声明 · 变量与指针 · 赋值 · 类型 · 包和文件 · 作用域</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 26 分钟<span class="dot">·</span>7 节<span class="dot">·</span>4 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a><a class="chapter-card" href="ch03.html" data-chapter-card="ch03" data-total="6"><span class="cc-num">03</span><span class="cc-main"><span class="cc-head"><strong>基础数据类型</strong><em class="cc-level">入门</em></span><span class="cc-desc">整型 · 浮点数 · 复数 · 布尔型 · 字符串与 UTF-8 · 常量与 iota</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 27 分钟<span class="dot">·</span>6 节<span class="dot">·</span>4 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a><a class="chapter-card" href="ch04.html" data-chapter-card="ch04" data-total="6"><span class="cc-num">04</span><span class="cc-main"><span class="cc-head"><strong>复合数据类型</strong><em class="cc-level">入门</em></span><span class="cc-desc">数组 · Slice 与 append · Map · 结构体与嵌入 · JSON · 模板</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 36 分钟<span class="dot">·</span>6 节<span class="dot">·</span>5 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a></div></div><div class="catalog-group" id="part-p2"><div class="cg-head"><span class="cg-no">02</span><div class="cg-title"><h3>抽象工具 <span>第 5–7 章</span></h3><p>函数、方法、接口：理解 Go 如何组织逻辑、组合类型、抽象行为，写出像样的程序。</p></div><span class="cg-progress" data-part-text="p2">0 / 3 章</span></div><div class="chapter-grid"><a class="chapter-card" href="ch05.html" data-chapter-card="ch05" data-total="10"><span class="cc-num">05</span><span class="cc-main"><span class="cc-head"><strong>函数</strong><em class="cc-level">进阶</em></span><span class="cc-desc">函数声明 · 递归 · 多返回值 · 错误 · 函数值 · 匿名函数与闭包 · defer · panic · recover</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 39 分钟<span class="dot">·</span>10 节<span class="dot">·</span>7 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a><a class="chapter-card" href="ch06.html" data-chapter-card="ch06" data-total="6"><span class="cc-num">06</span><span class="cc-main"><span class="cc-head"><strong>方法</strong><em class="cc-level">进阶</em></span><span class="cc-desc">方法声明 · 指针接收者 · nil 接收者 · 结构体嵌入 · 方法值与方法表达式 · Bit 数组 · 封装</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 23 分钟<span class="dot">·</span>6 节<span class="dot">·</span>1 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a><a class="chapter-card" href="ch07.html" data-chapter-card="ch07" data-total="15"><span class="cc-num">07</span><span class="cc-main"><span class="cc-head"><strong>接口</strong><em class="cc-level">进阶</em></span><span class="cc-desc">接口约定 · 接口类型 · 实现条件 · flag.Value · 接口值 · 排序 · http.Handler · error · 表达式求值 · 类型断言与类型分支 · XML</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 44 分钟<span class="dot">·</span>15 节<span class="dot">·</span>7 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a></div></div><div class="catalog-group" id="part-p3"><div class="cg-head"><span class="cg-no">03</span><div class="cg-title"><h3>并发编程 <span>第 8–9 章</span></h3><p>Goroutine、Channel、锁与内存模型：掌握 Go 最擅长的事，也学会避开并发里的坑。</p></div><span class="cg-progress" data-part-text="p3">0 / 2 章</span></div><div class="chapter-grid"><a class="chapter-card" href="ch08.html" data-chapter-card="ch08" data-total="10"><span class="cc-num">08</span><span class="cc-main"><span class="cc-head"><strong>Goroutines 和 Channels</strong><em class="cc-level">进阶</em></span><span class="cc-desc">Goroutines · 并发服务器 · Channels · 管道 · select · 并发循环 · 并发爬虫 · 目录遍历 · 退出 · 聊天服务</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 44 分钟<span class="dot">·</span>10 节<span class="dot">·</span>8 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a><a class="chapter-card" href="ch09.html" data-chapter-card="ch09" data-total="8"><span class="cc-num">09</span><span class="cc-main"><span class="cc-head"><strong>基于共享变量的并发</strong><em class="cc-level">高阶</em></span><span class="cc-desc">竞争条件 · 互斥锁 · 读写锁 · 内存同步 · sync.Once · 竞态检测 · 并发缓存 · goroutine 与线程</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 27 分钟<span class="dot">·</span>8 节<span class="dot">·</span>4 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a></div></div><div class="catalog-group" id="part-p4"><div class="cg-head"><span class="cg-no">04</span><div class="cg-title"><h3>工程实践 <span>第 10–13 章</span></h3><p>包与工具、测试、反射、底层编程：从“能写代码”走向“能交付可靠的程序”。</p></div><span class="cg-progress" data-part-text="p4">0 / 4 章</span></div><div class="chapter-grid"><a class="chapter-card" href="ch10.html" data-chapter-card="ch10" data-total="7"><span class="cc-num">10</span><span class="cc-main"><span class="cc-head"><strong>包和工具</strong><em class="cc-level">进阶</em></span><span class="cc-desc">包简介 · 导入路径 · 包声明 · 导入声明 · 匿名导入 · 包命名 · go 工具箱</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 16 分钟<span class="dot">·</span>7 节<span class="dot">·</span>3 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a><a class="chapter-card" href="ch11.html" data-chapter-card="ch11" data-total="6"><span class="cc-num">11</span><span class="cc-main"><span class="cc-head"><strong>测试</strong><em class="cc-level">进阶</em></span><span class="cc-desc">go test · 测试函数 · 表驱动 · 随机测试 · 白盒测试 · 外部测试包 · 覆盖率 · 基准测试 · 剖析 · 示例函数</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 24 分钟<span class="dot">·</span>6 节<span class="dot">·</span>3 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a><a class="chapter-card" href="ch12.html" data-chapter-card="ch12" data-total="9"><span class="cc-num">12</span><span class="cc-main"><span class="cc-head"><strong>反射</strong><em class="cc-level">高阶</em></span><span class="cc-desc">为何需要反射 · reflect.Type 与 reflect.Value · Display · S 表达式 · 修改值 · 解码 · 结构体标签 · 方法集 · 忠告</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 30 分钟<span class="dot">·</span>9 节<span class="dot">·</span>4 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a><a class="chapter-card" href="ch13.html" data-chapter-card="ch13" data-total="5"><span class="cc-num">13</span><span class="cc-main"><span class="cc-head"><strong>底层编程</strong><em class="cc-level">高阶</em></span><span class="cc-desc">unsafe.Sizeof · Alignof · Offsetof · unsafe.Pointer · uintptr 陷阱 · 深度相等 · cgo · 忠告</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 20 分钟<span class="dot">·</span>5 节<span class="dot">·</span>2 处练习</span><span class="cc-progress"><span class="cc-bar"><i></i></span><span class="cc-status">未开始</span></span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a></div></div><div class="catalog-group"><div class="cg-head"><span class="cg-no">附</span><div><h3>附录</h3><p>原文勘误、作者与译者、授权协议、其它语言版本与本版说明。</p></div></div><div class="chapter-grid"><a class="chapter-card no-progress" href="appendix.html"><span class="cc-num">附</span><span class="cc-main"><span class="cc-head"><strong>附录</strong></span><span class="cc-desc">原文勘误 · 作者与译者 · 译文授权 · 其它语言 · 本版说明</span><span class="cc-meta"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 2 分钟<span class="dot">·</span>5 节</span></span><span class="cc-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></span></a></div></div>
+</section>
+
+<section class="block" id="about">
+  <div class="about-card">
+    <div class="block-head"><div><span class="kicker">ABOUT</span><h2>关于这套文档</h2></div></div>
+    <p>本版依据公开的《Go 语言圣经》中文版（<a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">gopl-zh.github.io</a>）重新整理，属于学习用途的通俗化改写：概念先讲“解决什么问题”再讲语法与边界，核心示例给出完整可运行程序和输出，容易想错的地方单独标出。</p>
+    <p>原书英文版由 Alan A. A. Donovan 与 Brian W. Kernighan 合著，中文版由社区协作翻译；内容采用 <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC-BY 3.0</a> 授权，Go 示例代码遵循 Go 项目的 BSD 协议。</p>
+    <div class="about-notes">
+      <span><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> 13 章正文</span><span><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> 111 个正文小节</span><span><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg> 597 段代码</span><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg> 15 幅图示</span><span><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg> 全站全文检索</span>
+    </div>
+  </div>
+</section>
+</article><footer class="footer"><div class="footer-brand"><span class="brand-mark small">Go</span><div><p class="footer-title">《Go 语言圣经》通俗精读版</p><p>依据 gopl-zh.github.io 重新整理 · 原书 © Alan A. A. Donovan &amp; Brian W. Kernighan · CC-BY 3.0</p></div></div><div class="footer-links"><a href="index.html">首页</a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div></footer>
+  </main>
+
+</div>
+<button id="toTop" class="to-top" type="button" aria-label="回到顶部"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
+
+<div id="searchOverlay" class="search-overlay" hidden>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="搜索全书">
+    <div class="search-field">
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="searchInput" type="search" placeholder="输入关键词，多个词用空格分隔…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
+      <button id="searchClose" class="kbd-btn" type="button">Esc</button>
+    </div>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span>
+      <span class="search-foot-note">全文检索 · 收录 13 章全部内容</span>
+    </div>
+  </div>
+</div>
+
+<dialog id="diagramDialog" class="diagram-dialog" aria-label="图示预览">
+  <div class="diagram-dialog-head"><span id="diagramDialogTitle">图示预览</span><button id="diagramDialogClose" class="icon-btn" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div id="diagramDialogBody" class="diagram-dialog-body"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/site-data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="../assets/version-switch.js" defer></script>
+</body>
+</html>

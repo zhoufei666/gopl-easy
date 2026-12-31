@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="第 3 章 基础数据类型：整数与位运算、浮点数与精度陷阱、复数、布尔、字符串与 UTF-8、无类型常量与 iota，把 Go 最常用的内置类型讲透。">
+<meta name="theme-color" content="#00add8">
+<title>第 3 章 基础数据类型 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 3 章 基础数据类型 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 3 章 基础数据类型：整数与位运算、浮点数与精度陷阱、复数、布尔、字符串与 UTF-8、无类型常量与 iota，把 Go 最常用的内置类型讲透。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch03.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 3 章 基础数据类型 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 3 章 基础数据类型：整数与位运算、浮点数与精度陷阱、复数、布尔、字符串与 UTF-8、无类型常量与 iota，把 Go 最常用的内置类型讲透。">
+<link rel="stylesheet" href="../assets/version-switch.css">
+</head>
+<body data-page="ch03">
+<a class="skip-link" href="#content">跳到正文</a>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box" role="search">
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
+<nav class="ver-switch ver-inline" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch03.html" title="切换到通俗版" aria-current="page">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch03.html" title="切换到精读版">精读版</a></nav>
+</header>
+<nav class="ver-switch ver-floating" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch03.html" title="切换到通俗版" aria-current="page">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch03.html" title="切换到精读版">精读版</a></nav>
+<div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="站点目录">
+<div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
+<div class="side-group">开始</div><div class="side-list">
+<a class="side-link" href="front.html">前言与译者序</a>
+</div>
+<div class="side-group">正文</div><div class="side-list">
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link active" href="ch03.html" aria-current="page" data-read-link="ch03">第 3 章 基础数据类型</a>
+<div class="side-subs">
+<a href="#3-1-整型">3.1 整型</a>
+<a href="#3-2-浮点数">3.2 浮点数</a>
+<a href="#3-3-复数">3.3 复数</a>
+<a href="#3-4-布尔型">3.4 布尔型</a>
+<a href="#3-5-字符串">3.5 字符串</a>
+<a href="#3-6-常量">3.6 常量</a>
+<a href="#本章收束">本章收束</a>
+</div>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
+</div>
+<div class="side-group">附录</div><div class="side-list">
+<a class="side-link" href="appendix.html">附录</a>
+</div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
+</aside>
+  <main class="main" id="content">
+    <article class="article">
+<h1 id="第-3-章-基础数据类型">第 3 章 基础数据类型</h1>
+<div class="article-meta">
+<span>约 26 分钟</span>
+<span>6 节</span>
+<span>55 段代码</span>
+<span class="meta-status" data-read-status="ch03">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#3-1-整型">3.1 整型</a>
+<a href="#3-2-浮点数">3.2 浮点数</a>
+<a href="#3-3-复数">3.3 复数</a>
+<a href="#3-4-布尔型">3.4 布尔型</a>
+<a href="#3-5-字符串">3.5 字符串</a>
+<a href="#3-6-常量">3.6 常量</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
+<blockquote><p>上一章讲的是把名字、变量、类型组织起来的规则，这一章看 Go 内置的“基本材料”：整数、浮点数、复数、布尔值、字符串和常量。这里的知识点看着琐碎，但全是写代码每天要碰的细节：整数除法为什么得 0、字符串长度为什么不是字数、常量怎么会溢出——这一章逐个说清楚。</p></blockquote>
+<h2 id="3-1-整型">3.1 整型 <a class="anchor" href="#3-1-整型" aria-label="锚点">#</a></h2>
+<p>Go 的整数类型按大小和符号分成几组：</p>
+<div class="table-wrap"><table><thead><tr><th>类型</th><th>大小</th><th>取值范围</th></tr></thead><tbody><tr><td><code>int8</code> / <code>uint8</code></td><td>8 位</td><td>−128 ~ 127 / 0 ~ 255</td></tr><tr><td><code>int16</code> / <code>uint16</code></td><td>16 位</td><td>−32768 ~ 32767 / 0 ~ 65535</td></tr><tr><td><code>int32</code> / <code>uint32</code></td><td>32 位</td><td>−2147483648 ~ 2147483647 / 0 ~ 4294967295</td></tr><tr><td><code>int64</code> / <code>uint64</code></td><td>64 位</td><td>约 ±9.2×10¹⁸ / 约 1.8×10¹⁹</td></tr><tr><td><code>int</code> / <code>uint</code></td><td>32 或 64 位</td><td>与机器字长相同（常见平台上是 64 位）</td></tr></tbody></table></div>
+<p>另有三个特殊成员：</p>
+<ul>
+<li><code>rune</code> 是 <code>int32</code> 的<strong>别名</strong>，表示一个 Unicode 码点；<code>byte</code> 是 <code>uint8</code> 的<strong>别名</strong>，强调“这是一个原始字节，不是一个小整数”。别名和原类型完全等价，可以混用。</li>
+<li><code>uintptr</code> 是无符号整数，大小足以放下一个指针，只在底层编程（第 13 章）里用。</li>
+</ul>
+<p>记住：<strong><code>int</code> 和 <code>int32</code> 是不同的类型</strong>，哪怕某个平台上 <code>int</code> 恰好也是 32 位，互相当作对方用也需要显式转换。类似的，<code>int</code>、<code>uint</code>、<code>uintptr</code> 彼此都是不同的类型。</p>
+<p>有符号整数用<strong>二进制补码</strong>表示：n 位有符号数的范围是负的 2^(n−1) 到 2^(n−1)−1，无符号数是 0 到 2^n−1。</p>
+<h3 id="运算符">运算符 <a class="anchor" href="#运算符" aria-label="锚点">#</a></h3>
+<p>二元运算符按优先级从高到低排列如下（同一行优先级相同，从左结合）：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">*   /   %   &lt;&lt;   &gt;&gt;   &amp;   &amp;^
++   -   |   ^
+==  !=  &lt;   &lt;=   &gt;    &gt;=
+&amp;&amp;
+||</code></pre></div>
+<ul>
+<li>前两行是算术和位运算，可以用 <code>+=</code>、<code>*=</code> 这类复合赋值简化；逻辑运算符 <code>&amp;&amp;</code>、<code>||</code> 只有布尔值能用。</li>
+<li>一元运算符有三个：<code>+</code>（无效果）、<code>-</code>（取负）、<code>^</code>（按位取反）。</li>
+<li>算术运算 <code>+ - * /</code> 对整数、浮点数、复数都适用；<strong>取模 <code>%</code> 只用于整数</strong>。</li>
+<li><strong>整数除法向零截断</strong>：<code>5 / 4</code> 是 <code>1</code>，<code>-5 / 4</code> 是 <code>-1</code>。</li>
+<li><strong>余数的符号和被除数相同</strong>：<code>-5 % 3</code> 是 <code>-2</code>，<code>-5 % -3</code> 也是 <code>-2</code>。这和“余数永远非负”的数学约定不同，写负数取模时务必留意。</li>
+<li>所有二元运算都要求两边<strong>类型相同</strong>，不会自动把 <code>int32</code> 和 <code>int16</code> 凑到一起。</li>
+</ul>
+<p><strong>溢出</strong>：算术结果超出类型能表示的范围时，多出来的高位会被直接丢掉，不会报错。无符号数会“绕回”到 0 附近；有符号数如果最高位变成 1，结果会变成负数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> u <span class="typ">uint8</span> = <span class="num">255</span>
+fmt.Println(u, u+<span class="num">1</span>, u*u) <span class="cmt">// 255 0 1</span>
+
+<span class="kw">var</span> i <span class="typ">int8</span> = <span class="num">127</span>
+fmt.Println(i, i+<span class="num">1</span>, i*i) <span class="cmt">// 127 -128 1</span></code></pre></div>
+<h3 id="位运算">位运算 <a class="anchor" href="#位运算" aria-label="锚点">#</a></h3>
+<div class="table-wrap"><table><thead><tr><th>运算符</th><th>含义</th></tr></thead><tbody><tr><td><code>&amp;</code></td><td>按位与（AND）</td></tr><tr><td>`\</td><td>`</td><td>按位或（OR）</td></tr><tr><td><code>^</code></td><td>按位异或（XOR）；作为一元运算符时是按位取反</td></tr><tr><td><code>&amp;^</code></td><td>按位清空（AND NOT）：<code>x &amp;^ y</code> 把 <code>x</code> 中 <code>y</code> 为 1 的位清零，其余位保持</td></tr><tr><td><code>&lt;&lt;</code> <code>&gt;&gt;</code></td><td>左移、右移</td></tr></tbody></table></div>
+<p>下面把 <code>uint8</code> 当成“8 个格子的集合”来用，<code>%08b</code> 表示按二进制打印、宽度至少 8 位、不足补 0：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x <span class="typ">uint8</span> = <span class="num">1</span>&lt;&lt;<span class="num">1</span> | <span class="num">1</span>&lt;&lt;<span class="num">5</span> <span class="cmt">// 第 1、5 位为 1</span>
+<span class="kw">var</span> y <span class="typ">uint8</span> = <span class="num">1</span>&lt;&lt;<span class="num">1</span> | <span class="num">1</span>&lt;&lt;<span class="num">2</span> <span class="cmt">// 第 1、2 位为 1</span>
+
+fmt.Printf(<span class="str">"%08b\n"</span>, x)    <span class="cmt">// 00100010</span>
+fmt.Printf(<span class="str">"%08b\n"</span>, y)    <span class="cmt">// 00000110</span>
+fmt.Printf(<span class="str">"%08b\n"</span>, x&amp;y)  <span class="cmt">// 00000010  交集 {1}</span>
+fmt.Printf(<span class="str">"%08b\n"</span>, x|y)  <span class="cmt">// 00100110  并集 {1 2 5}</span>
+fmt.Printf(<span class="str">"%08b\n"</span>, x^y)  <span class="cmt">// 00100100  对称差 {2 5}</span>
+fmt.Printf(<span class="str">"%08b\n"</span>, x&amp;^y) <span class="cmt">// 00100000  差集 {5}：从 x 中去掉 y 里的位</span>
+
+<span class="kw">for</span> i := <span class="typ">uint</span>(<span class="num">0</span>); i &lt; <span class="num">8</span>; i++ {
+	<span class="kw">if</span> x&amp;(<span class="num">1</span>&lt;&lt;i) != <span class="num">0</span> { <span class="cmt">// 测试第 i 位是否在集合里</span>
+		fmt.Println(i) <span class="cmt">// 1、5</span>
+	}
+}
+
+fmt.Printf(<span class="str">"%08b\n"</span>, x&lt;&lt;<span class="num">1</span>) <span class="cmt">// 01000100  集合整体左移一位 {2 6}</span>
+fmt.Printf(<span class="str">"%08b\n"</span>, x&gt;&gt;<span class="num">1</span>) <span class="cmt">// 00010001  {0 4}</span></code></pre></div>
+<p>移位规则：</p>
+<ul>
+<li>移位的位数必须是无符号数（或非负的常量），被移位的数可以有符号也可以无符号。</li>
+<li><code>x &lt;&lt; n</code> 相当于乘以 2 的 n 次方，<code>x &gt;&gt; n</code> 相当于除以 2 的 n 次方。</li>
+<li><strong>左移</strong>右边空出的位补 0；<strong>无符号数右移</strong>左边补 0；<strong>有符号数右移</strong>左边补符号位（正数补 0，负数补 1）。所以想把整数纯粹当“位模式”摆弄时，用无符号类型最省心。</li>
+</ul>
+<h3 id="尽量用-int">尽量用 int <a class="anchor" href="#尽量用-int" aria-label="锚点">#</a></h3>
+<p>既然有 <code>uint</code>，表示“数量不可能为负”时是不是该用它？Go 的设计者建议：<strong>除了位运算、哈希、二进制格式解析这类特殊场景，日常都用有符号的 <code>int</code></strong>。原因看一个反例就明白了——逆序打印切片：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">medals := []<span class="typ">string</span>{<span class="str">"gold"</span>, <span class="str">"silver"</span>, <span class="str">"bronze"</span>}
+<span class="kw">for</span> i := <span class="bi">len</span>(medals) - <span class="num">1</span>; i &gt;= <span class="num">0</span>; i-- {
+	fmt.Println(medals[i]) <span class="cmt">// bronze、silver、gold</span>
+}</code></pre></div>
+<p><code>len</code> 返回 <code>int</code>，所以 <code>i</code> 也是 <code>int</code>，<code>i &gt;= 0</code> 最终会变成假。如果 <code>len</code> 返回无符号数，<code>i</code> 就也是 <code>uint</code>，那么 <code>i &gt;= 0</code> <strong>永远为真</strong>；当 <code>i == 0</code> 再执行 <code>i--</code>，它不会变成 −1，而是绕成 uint 的最大值，下一轮 <code>medals[i]</code> 就越界 panic 了。</p>
+<h3 id="类型转换">类型转换 <a class="anchor" href="#类型转换" aria-label="锚点">#</a></h3>
+<p>不同类型的值参与运算前必须显式转换。最典型的报错：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> apples <span class="typ">int32</span> = <span class="num">1</span>
+<span class="kw">var</span> oranges <span class="typ">int16</span> = <span class="num">2</span>
+<span class="kw">var</span> compote <span class="typ">int</span> = apples + oranges <span class="cmt">// 编译错误：mismatched types int32 and int16</span></code></pre></div>
+<p>改成 <code>int(apples) + int(oranges)</code> 就好。<code>T(x)</code> 会尽量转换数值，但大范围转小范围、浮点转整数可能丢数据：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">f := <span class="num">3.141</span>
+i := <span class="typ">int</span>(f)         <span class="cmt">// 3：小数部分被丢弃</span>
+fmt.Println(f, i)
+fmt.Println(<span class="typ">int</span>(<span class="num">1.99</span>)) <span class="cmt">// 1：向零截断，不是四舍五入</span>
+
+f = <span class="num">1e100</span>
+i = <span class="typ">int</span>(f)          <span class="cmt">// 结果依赖具体实现：1e100 超出了 int 的范围</span></code></pre></div>
+<p>不要对可能超出目标类型范围的值做转换，尤其是浮点转整数，越界结果没有保证。</p>
+<h3 id="字面量与打印">字面量与打印 <a class="anchor" href="#字面量与打印" aria-label="锚点">#</a></h3>
+<p>整数字面量可以写成十进制、八进制（前缀 <code>0</code> 或 <code>0o</code>）、十六进制（<code>0x</code> 或 <code>0X</code>）、二进制（<code>0b</code> 或 <code>0B</code>，Go 1.13 起），数字之间还可以用下划线分组，比如 <code>1_000_000</code>。十六进制常用于强调“位模式”，八进制常见于文件权限 <code>0666</code>。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">o := <span class="num">0666</span>
+fmt.Printf(<span class="str">"%d %[1]o %#[1]o\n"</span>, o) <span class="cmt">// 438 666 0666</span>
+
+x := <span class="typ">int64</span>(<span class="num">0xdeadbeef</span>)
+fmt.Printf(<span class="str">"%d\n"</span>, x)               <span class="cmt">// 3735928559</span>
+fmt.Printf(<span class="str">"%x %#[1]x %#[1]X\n"</span>, x) <span class="cmt">// deadbeef 0xdeadbeef 0XDEADBEEF</span></code></pre></div>
+<p>这里有两个 <code>Printf</code> 小技巧：<code>%[1]o</code> 的 <code>[1]</code> 表示“重复使用第 1 个操作数”，不用把 <code>o</code> 写好几遍；<code>%#</code> 让输出带上进制前缀（<code>0</code>、<code>0x</code>、<code>0X</code>）。</p>
+<p><strong>字符面值</strong>用单引号包一个字符，比如 <code>'a'</code>、<code>'国'</code>、<code>'\n'</code>。它的类型是 <code>rune</code>，值是那个字符的 Unicode 码点。用 <code>%c</code> 按字符打印，<code>%q</code> 按带单引号的字符打印：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ascii := <span class="str">'a'</span>
+unicode := <span class="str">'国'</span>
+newline := <span class="str">'\n'</span>
+fmt.Printf(<span class="str">"%d %[1]c %[1]q\n"</span>, ascii)   <span class="cmt">// 97 a 'a'</span>
+fmt.Printf(<span class="str">"%d %[1]c %[1]q\n"</span>, unicode) <span class="cmt">// 22269 国 '国'</span>
+fmt.Printf(<span class="str">"%d %[1]q\n"</span>, newline)       <span class="cmt">// 10 '\n'</span></code></pre></div>
+<h2 id="3-2-浮点数">3.2 浮点数 <a class="anchor" href="#3-2-浮点数" aria-label="锚点">#</a></h2>
+<p>Go 提供 <code>float32</code> 和 <code>float64</code> 两种精度的浮点数，遵循 IEEE 754 标准。</p>
+<ul>
+<li>范围：<code>float32</code> 约 ±3.4×10³⁸，<code>float64</code> 约 ±1.8×10³⁰⁸（对应 <code>math.MaxFloat32</code>、<code>math.MaxFloat64</code>）；最小正数分别约 1.4×10⁻⁴⁵ 和 4.9×10⁻³²⁴。</li>
+<li>精度：<code>float32</code> 大约 6 位十进制有效数字，<code>float64</code> 约 15 位。<strong>日常默认用 <code>float64</code></strong>——<code>float32</code> 的误差在连续计算中会快速放大，而且能精确表示的整数也不大：</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> f <span class="typ">float32</span> = <span class="num">16777216</span> <span class="cmt">// 2^24</span>
+fmt.Println(f == f+<span class="num">1</span>)    <span class="cmt">// true！f32 已经分不清 f 和 f+1</span></code></pre></div>
+<p>字面量可以带小数点（<code>.707</code>、<code>1.</code> 都合法），很大或很小的数用科学计数法：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">const</span> Avogadro = <span class="num">6.02214129e23</span>  <span class="cmt">// 阿伏伽德罗常数</span>
+<span class="kw">const</span> Planck   = <span class="num">6.62606957e-34</span> <span class="cmt">// 普朗克常数</span></code></pre></div>
+<p>打印时 <code>%g</code> 自动选最紧凑的写法，<code>%e</code> 固定用指数形式，<code>%f</code> 固定用小数形式，三者都可以指定<strong>宽度和精度</strong>，比如 <code>%8.3f</code> 表示总宽 8 个字符、保留 3 位小数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">for</span> x := <span class="num">0</span>; x &lt; <span class="num">8</span>; x++ {
+	fmt.Printf(<span class="str">"x = %d e^x = %8.3f\n"</span>, x, math.Exp(<span class="typ">float64</span>(x)))
+}</code></pre></div>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">x = 0 e^x =    1.000
+x = 1 e^x =    2.718
+x = 2 e^x =    7.389
+x = 3 e^x =   20.086
+x = 4 e^x =   54.598
+x = 5 e^x =  148.413
+x = 6 e^x =  403.429
+x = 7 e^x = 1096.633</code></pre></div>
+<h3 id="特殊值-inf-和-nan">特殊值：Inf 和 NaN <a class="anchor" href="#特殊值-inf-和-nan" aria-label="锚点">#</a></h3>
+<p>浮点数溢出不会报错，会变成正无穷 <code>+Inf</code> 或负无穷 <code>-Inf</code>；<code>0/0</code>、<code>math.Sqrt(-1)</code> 这类无意义的运算得到 <code>NaN</code>（非数）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> z <span class="typ">float64</span>
+fmt.Println(z, -z, <span class="num">1</span>/z, -<span class="num">1</span>/z, z/z) <span class="cmt">// 0 -0 +Inf -Inf NaN</span></code></pre></div>
+<p><code>math.IsNaN</code> 判断是不是 NaN，<code>math.NaN()</code> 返回一个 NaN 值。注意 <strong>NaN 和任何数比较都不相等，包括它自己</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">nan := math.NaN()
+fmt.Println(nan == nan, nan &lt; nan, nan &gt; nan) <span class="cmt">// false false false</span></code></pre></div>
+<p>所以“结果可能是 NaN”的函数，最好用单独的布尔返回值说明成败：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> compute() (value <span class="typ">float64</span>, ok <span class="typ">bool</span>) {
+	<span class="cmt">// ...</span>
+	<span class="kw">if</span> failed {
+		<span class="kw">return</span> <span class="num">0</span>, <span class="lit">false</span>
+	}
+	<span class="kw">return</span> result, <span class="lit">true</span>
+}</code></pre></div>
+<h3 id="示例-函数曲面图-svg">示例：函数曲面图（SVG） <a class="anchor" href="#示例-函数曲面图-svg" aria-label="锚点">#</a></h3>
+<p>浮点运算最直观的用途之一是画图。下面的程序计算二元函数 <code>z = f(x, y) = sin(r) / r</code>（其中 <code>r</code> 是点 <code>(x, y)</code> 到原点的距离，即 <code>sqrt(x*x + y*y)</code>）在平面上的取值，并输出一张 SVG 矢量图：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Surface 计算三维曲面函数的 SVG 渲染结果。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"math"</span>
+)
+
+<span class="kw">const</span> (
+	width, height = <span class="num">600</span>, <span class="num">320</span>            <span class="cmt">// 画布尺寸（像素）</span>
+	cells         = <span class="num">100</span>                 <span class="cmt">// 网格单元数</span>
+	xyrange       = <span class="num">30.0</span>                <span class="cmt">// x、y 轴范围 (-xyrange..+xyrange)</span>
+	xyscale       = width / <span class="num">2</span> / xyrange <span class="cmt">// 每单位 x 或 y 对应的像素数</span>
+	zscale        = height * <span class="num">0.4</span>        <span class="cmt">// 每单位 z 对应的像素数</span>
+	angle         = math.Pi / <span class="num">6</span>         <span class="cmt">// x、y 轴的倾斜角（30°）</span>
+)
+
+<span class="kw">var</span> sin30, cos30 = math.Sin(angle), math.Cos(angle)
+
+<span class="kw">func</span> main() {
+	fmt.Printf(<span class="str">"&lt;svg xmlns='http://www.w3.org/2000/svg' "</span>+
+		<span class="str">"style='stroke: grey; fill: white; stroke-width: 0.7' "</span>+
+		<span class="str">"width='%d' height='%d'&gt;"</span>, width, height)
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; cells; i++ {
+		<span class="kw">for</span> j := <span class="num">0</span>; j &lt; cells; j++ {
+			ax, ay := corner(i+<span class="num">1</span>, j)
+			bx, by := corner(i, j)
+			cx, cy := corner(i, j+<span class="num">1</span>)
+			dx, dy := corner(i+<span class="num">1</span>, j+<span class="num">1</span>)
+			fmt.Printf(<span class="str">"&lt;polygon points='%g,%g %g,%g %g,%g %g,%g'/&gt;\n"</span>,
+				ax, ay, bx, by, cx, cy, dx, dy)
+		}
+	}
+	fmt.Println(<span class="str">"&lt;/svg&gt;"</span>)
+}
+
+<span class="kw">func</span> corner(i, j <span class="typ">int</span>) (<span class="typ">float64</span>, <span class="typ">float64</span>) {
+	<span class="cmt">// 求网格单元 (i,j) 顶点的平面坐标 (x,y)</span>
+	x := xyrange * (<span class="typ">float64</span>(i)/cells - <span class="num">0.5</span>)
+	y := xyrange * (<span class="typ">float64</span>(j)/cells - <span class="num">0.5</span>)
+
+	<span class="cmt">// 计算曲面高度 z</span>
+	z := f(x, y)
+
+	<span class="cmt">// 把 (x,y,z) 等角投影到二维 SVG 画布 (sx,sy)</span>
+	sx := width/<span class="num">2</span> + (x-y)*cos30*xyscale
+	sy := height/<span class="num">2</span> + (x+y)*sin30*xyscale - z*zscale
+	<span class="kw">return</span> sx, sy
+}
+
+<span class="kw">func</span> f(x, y <span class="typ">float64</span>) <span class="typ">float64</span> {
+	r := math.Hypot(x, y) <span class="cmt">// 到原点的距离</span>
+	<span class="kw">return</span> math.Sin(r) / r
+}</code></pre></div>
+<p>把输出存成文件再用浏览器打开：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">go build surface.go
+./surface &gt; surface.svg</code></pre></div>
+<p>程序做了三次坐标变换：先把 100×100 的整数网格 <code>(i,j)</code> 映射到平面上的浮点坐标 <code>(x,y)</code>，再把高度 <code>z = f(x,y)</code> 叠上去得到三维点 <code>(x,y,z)</code>，最后用等角投影把它“压”到左上角为原点的画布 <code>(sx,sy)</code> 上。<code>main</code> 里每个网格单元输出一个 <code>&lt;polygon&gt;</code> 四边形，从远到近依次绘制，后面的会盖住前面的。重点不在几何，而在于：所有坐标都是 <code>float64</code>，<code>int</code> 要先用 <code>float64(i)</code> 转成浮点再参与运算。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>如果 <code>f</code> 返回 <code>NaN</code> 或无穷大，多边形坐标会变成 <code>NaN</code>，SVG 就废了——修改程序跳过无效的多边形。</li>
+<li>换几个 <code>f</code>（例如 <code>math.Sin(x) * math.Cos(y)</code>）看看不同曲面。</li>
+<li>按高度给多边形上色：峰顶红色（<code>#ff0000</code>），谷底蓝色（<code>#0000ff</code>）。</li>
+<li>仿照 1.7 节的 Lissajous 服务，把曲面图做成 Web 服务，注意设置 <code>w.Header().Set("Content-Type", "image/svg+xml")</code>。</li>
+</ol></div></div>
+<h2 id="3-3-复数">3.3 复数 <a class="anchor" href="#3-3-复数" aria-label="锚点">#</a></h2>
+<p>Go 有两种复数类型：<code>complex64</code>（实部虚部都是 <code>float32</code>）和 <code>complex128</code>（都是 <code>float64</code>）。内建函数 <code>complex(real, imag)</code> 构造复数，<code>real</code>、<code>imag</code> 取出实部和虚部：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x <span class="typ">complex128</span> = <span class="bi">complex</span>(<span class="num">1</span>, <span class="num">2</span>) <span class="cmt">// 1+2i</span>
+<span class="kw">var</span> y <span class="typ">complex128</span> = <span class="bi">complex</span>(<span class="num">3</span>, <span class="num">4</span>) <span class="cmt">// 3+4i</span>
+fmt.Println(x*y)                 <span class="cmt">// (-5+10i)</span>
+fmt.Println(<span class="bi">real</span>(x*y))           <span class="cmt">// -5</span>
+fmt.Println(<span class="bi">imag</span>(x*y))           <span class="cmt">// 10</span></code></pre></div>
+<p>字面量写法更自然：<code>1+2i</code>、<code>3.141592i</code> 都可以，<code>i</code> 是虚数单位（<code>1i * 1i</code> 等于 −1）。<code>==</code>、<code>!=</code> 比较复数时，实部和虚部都相等才相等。<code>math/cmplx</code> 包提供了针对复数的数学函数，例如 <code>cmplx.Sqrt(-1)</code> 得到 <code>(0+1i)</code>。</p>
+<h3 id="示例-mandelbrot-分形">示例：Mandelbrot 分形 <a class="anchor" href="#示例-mandelbrot-分形" aria-label="锚点">#</a></h3>
+<p>下面的程序用 <code>complex128</code> 计算 Mandelbrot 集合，并输出一张 PNG 图片：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Mandelbrot 输出 Mandelbrot 分形的 PNG 图像。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"image"</span>
+	<span class="str">"image/color"</span>
+	<span class="str">"image/png"</span>
+	<span class="str">"math/cmplx"</span>
+	<span class="str">"os"</span>
+)
+
+<span class="kw">func</span> main() {
+	<span class="kw">const</span> (
+		xmin, ymin, xmax, ymax = -<span class="num">2</span>, -<span class="num">2</span>, +<span class="num">2</span>, +<span class="num">2</span>
+		width, height          = <span class="num">1024</span>, <span class="num">1024</span>
+	)
+
+	img := image.NewRGBA(image.Rect(<span class="num">0</span>, <span class="num">0</span>, width, height))
+	<span class="kw">for</span> py := <span class="num">0</span>; py &lt; height; py++ {
+		y := <span class="typ">float64</span>(py)/height*(ymax-ymin) + ymin
+		<span class="kw">for</span> px := <span class="num">0</span>; px &lt; width; px++ {
+			x := <span class="typ">float64</span>(px)/width*(xmax-xmin) + xmin
+			z := <span class="bi">complex</span>(x, y)
+			<span class="cmt">// 图像点 (px, py) 对应复数 z</span>
+			img.Set(px, py, mandelbrot(z))
+		}
+	}
+	png.Encode(os.Stdout, img) <span class="cmt">// 注意：忽略了错误</span>
+}
+
+<span class="kw">func</span> mandelbrot(z <span class="typ">complex128</span>) color.Color {
+	<span class="kw">const</span> iterations = <span class="num">200</span>
+	<span class="kw">const</span> contrast = <span class="num">15</span>
+
+	<span class="kw">var</span> v <span class="typ">complex128</span>
+	<span class="kw">for</span> n := <span class="typ">uint8</span>(<span class="num">0</span>); n &lt; iterations; n++ {
+		v = v*v + z
+		<span class="kw">if</span> cmplx.Abs(v) &gt; <span class="num">2</span> {
+			<span class="kw">return</span> color.Gray{<span class="num">255</span> - contrast*n}
+		}
+	}
+	<span class="kw">return</span> color.Black
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">go run mandelbrot.go &gt; mandelbrot.png</code></pre></div>
+<p>两层循环遍历 1024×1024 的像素，把每个像素映射到复数平面上 <code>[-2, 2] × [-2, 2]</code> 方形区域里的点 <code>z</code>。<code>mandelbrot</code> 反复计算 <code>v = v*v + z</code>：如果某个点的<code>v</code> 跑出了半径 2 的圆（<code>cmplx.Abs(v) &gt; 2</code>），说明它“逃逸”了，按迭代次数涂一个灰度；跑满 200 次还没逃逸的点属于 Mandelbrot 集合，涂成黑色。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>把灰度换成彩色：用 <code>color.RGBA</code> 或 <code>color.YCbCr</code> 按迭代次数着色。</li>
+<li>每个像素再细分 4 个子像素取平均（超采样），让边缘更平滑。</li>
+<li>用牛顿法求方程 <code>z^4 - 1 = 0</code> 的根，按迭代次数给每个起点上色。</li>
+<li>把分形做成 Web 服务，用 URL 参数控制缩放区域。</li>
+</ol></div></div>
+<h2 id="3-4-布尔型">3.4 布尔型 <a class="anchor" href="#3-4-布尔型" aria-label="锚点">#</a></h2>
+<p>布尔值只有两个：<code>true</code> 和 <code>false</code>。<code>if</code>、<code>for</code> 的条件必须是布尔表达式；比较运算符（<code>==</code>、<code>&lt;</code> 等）产生布尔值；逻辑非 <code>!</code> 取反。</p>
+<p><code>&amp;&amp;</code>（与）和 <code>||</code>（或）支持<strong>短路求值</strong>：左边的结果已经决定整个表达式时，右边根本不会执行。因此下面这个表达式是安全的：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">s != <span class="str">""</span> &amp;&amp; s[<span class="num">0</span>] == <span class="str">'x'</span></code></pre></div>
+<p>如果 <code>s</code> 是空串，<code>s[0]</code> 会 panic；但 <code>s != ""</code> 为假，右边的 <code>s[0]</code> 被跳过了。</p>
+<p><code>&amp;&amp;</code> 的优先级比 <code>||</code> 高（可以记成乘法比加法高），所以下面判断字符是不是字母数字时不用加括号：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">if</span> <span class="str">'a'</span> &lt;= c &amp;&amp; c &lt;= <span class="str">'z'</span> ||
+	<span class="str">'A'</span> &lt;= c &amp;&amp; c &lt;= <span class="str">'Z'</span> ||
+	<span class="str">'0'</span> &lt;= c &amp;&amp; c &lt;= <span class="str">'9'</span> {
+	<span class="cmt">// c 是 ASCII 字母或数字</span>
+}</code></pre></div>
+<p><strong>布尔值不能和数字互转</strong>：<code>if b</code> 不能写成 <code>if b == 1</code>，<code>true + 1</code> 也不存在。需要 0/1 时手写一个转换函数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// btoi 在 b 为 true 时返回 1，否则返回 0。</span>
+<span class="kw">func</span> btoi(b <span class="typ">bool</span>) <span class="typ">int</span> {
+	<span class="kw">if</span> b {
+		<span class="kw">return</span> <span class="num">1</span>
+	}
+	<span class="kw">return</span> <span class="num">0</span>
+}
+
+<span class="cmt">// itob 报告 i 是否非零。</span>
+<span class="kw">func</span> itob(i <span class="typ">int</span>) <span class="typ">bool</span> { <span class="kw">return</span> i != <span class="num">0</span> }</code></pre></div>
+<h2 id="3-5-字符串">3.5 字符串 <a class="anchor" href="#3-5-字符串" aria-label="锚点">#</a></h2>
+<p>字符串是<strong>不可变的字节序列</strong>。它通常装着人类可读的文本，文本一般按 UTF-8 编码解释成一个个 Unicode 码点，但请先记住根本：<strong>字符串就是字节序列</strong>。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">s := <span class="str">"hello, world"</span>
+fmt.Println(<span class="bi">len</span>(s))     <span class="cmt">// 12：字节数，不是字符数</span>
+fmt.Println(s[<span class="num">0</span>], s[<span class="num">7</span>]) <span class="cmt">// 104 119：第 0、7 个字节，即 'h'、'w'</span></code></pre></div>
+<ul>
+<li><code>len(s)</code> 返回<strong>字节数</strong>；<code>s[i]</code> 取第 <code>i</code> 个<strong>字节</strong>（<code>byte</code> 类型）。下标越界会 panic：<code>s[len(s)]</code>。</li>
+<li>对非 ASCII 字符，一个字符需要 2 到 4 个字节，所以“第 i 个字节”不等于“第 i 个字符”。</li>
+<li>子串切片 <code>s[i:j]</code> 取第 <code>i</code> 到第 <code>j-1</code> 个字节，共 <code>j-i</code> 个字节：<code>s[0:5]</code> 是 <code>"hello"</code>；<code>i</code>、<code>j</code> 都可以省略（<code>s[:5]</code>、<code>s[7:]</code>、<code>s[:]</code>）。越界或 <code>j &lt; i</code> 会 panic。</li>
+<li><code>+</code> 拼接两个字符串：<code>"goodbye" + s[5:]</code> 得到 <code>"goodbye, world"</code>。</li>
+<li>字符串可以用 <code>==</code>、<code>!=</code>、<code>&lt;</code>、<code>&gt;</code> 比较，按字节逐个比较，结果是字典序。</li>
+<li><strong>字符串不可变</strong>：<code>s[0] = 'L'</code> 编译不过。给字符串变量赋新值只是让它指向一个新字符串，原来的不变：<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">s := <span class="str">"left foot"</span>
+t := s
+s += <span class="str">", right foot"</span> <span class="cmt">// s 变成新串</span>
+fmt.Println(s)      <span class="cmt">// left foot, right foot</span>
+fmt.Println(t)      <span class="cmt">// left foot：t 还是原来的</span></code></pre></div></li>
+<li>不可变带来的好处：复制字符串、截取子串都很便宜，因为它们可以安全地<strong>共享底层字节</strong>，不必复制内容。</li>
+</ul>
+<h3 id="3-5-1-字符串面值">3.5.1 字符串面值 <a class="anchor" href="#3-5-1-字符串面值" aria-label="锚点">#</a></h3>
+<p>用双引号包起来的是字符串面值，源文件本身是 UTF-8，所以可以直接写中文等任何 Unicode 字符。双引号里可以用反斜杠转义：</p>
+<div class="table-wrap"><table><thead><tr><th>转义</th><th>含义</th><th>转义</th><th>含义</th></tr></thead><tbody><tr><td><code>\a</code></td><td>响铃</td><td><code>\n</code></td><td>换行</td></tr><tr><td><code>\b</code></td><td>退格</td><td><code>\r</code></td><td>回车</td></tr><tr><td><code>\f</code></td><td>换页</td><td><code>\t</code></td><td>制表符</td></tr><tr><td><code>\v</code></td><td>垂直制表符</td><td><code>\'</code></td><td>单引号（用于 <code>'\''</code>）</td></tr><tr><td><code>\"</code></td><td>双引号</td><td><code>\\</code></td><td>反斜杠本身</td></tr></tbody></table></div>
+<p>还可以用 <code>\xhh</code>（两位十六进制）或 <code>\ooo</code>（三位八进制）表示任意一个字节。</p>
+<p><strong>原始字符串面值</strong>用反引号 `<code> </code>...<code> </code>` 包起来：里面没有转义，写什么就是什么，可以跨越多行（回车会被忽略）。写正则表达式、HTML 模板、多行提示信息时很方便：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">const</span> GoUsage = <span class="str">`Go is a tool for managing Go source code.
+
+Usage:
+	go command [arguments]
+...`</span></code></pre></div>
+<p>原始字符串里不能直接出现反引号，需要的话用 <code>+"</code>"+` 拼进去。</p>
+<h3 id="3-5-2-unicode">3.5.2 Unicode <a class="anchor" href="#3-5-2-unicode" aria-label="锚点">#</a></h3>
+<p>ASCII 只用 7 位表示 128 个字符（英文字母、数字、标点、控制符），远远不够全世界用。<strong>Unicode</strong> 给世界上每一种符号系统的每个字符分配一个唯一编号，叫<strong>码点</strong>（code point）。Go 里码点对应的类型就是 <code>rune</code>（<code>int32</code> 的别名）。</p>
+<p>最直接的表示方式是把码点直接存成 <code>int32</code> 序列（叫 UTF-32）：每个字符固定 4 字节。简单是简单，但太浪费——大部分文本是 ASCII，本来 1 个字节就够，而且常用字符也远不到 65536 个，2 个字节就装得下。</p>
+<h3 id="3-5-3-utf-8">3.5.3 UTF-8 <a class="anchor" href="#3-5-3-utf-8" aria-label="锚点">#</a></h3>
+<p>UTF-8 是 Unicode 码点的<strong>变长编码</strong>，用 1 到 4 个字节表示一个码点，由 Ken Thompson 和 Rob Pike 共同发明：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">0xxxxxxx                             码点 0–127     (ASCII，1 字节)
+110xxxxx 10xxxxxx                    128–2047       (2 字节)
+1110xxxx 10xxxxxx 10xxxxxx           2048–65535     (3 字节)
+11110xxx 10xxxxxx 10xxxxxx 10xxxxxx  65536–0x10FFFF (4 字节)</code></pre></div>
+<figure class="diagram">
+<svg viewBox="0 0 780 292" role="img" aria-label="UTF-8 的四种字节序列与码点范围">
+  <text x="8" y="22" class="muted">每个方格 = 1 个字节（深色为首字节，浅色为后续字节）</text>
+<p>  &lt;rect x="8" y="38" width="190" height="32" rx="5" class="hl"/&gt;
+  &lt;text x="103" y="59" class="txt" text-anchor="middle"&gt;0xxxxxxx&lt;/text&gt;
+  &lt;text x="222" y="59" class="muted"&gt;0 – 127 · ASCII · 共 1 字节&lt;/text&gt;</p>
+<p>  &lt;rect x="8" y="88" width="168" height="32" rx="5" class="hl"/&gt;
+  &lt;text x="92" y="109" class="txt" text-anchor="middle"&gt;110xxxxx&lt;/text&gt;
+  &lt;rect x="180" y="88" width="168" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="264" y="109" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;text x="368" y="109" class="muted"&gt;128 – 2047 · 共 2 字节&lt;/text&gt;</p>
+<p>  &lt;rect x="8" y="138" width="136" height="32" rx="5" class="hl"/&gt;
+  &lt;text x="76" y="159" class="txt" text-anchor="middle"&gt;1110xxxx&lt;/text&gt;
+  &lt;rect x="148" y="138" width="136" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="216" y="159" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;rect x="288" y="138" width="136" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="356" y="159" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;text x="444" y="159" class="muted"&gt;2048 – 65535 · 常用汉字都在这里 · 共 3 字节&lt;/text&gt;</p>
+<p>  &lt;rect x="8" y="188" width="116" height="32" rx="5" class="hl"/&gt;
+  &lt;text x="66" y="209" class="txt" text-anchor="middle"&gt;11110xxx&lt;/text&gt;
+  &lt;rect x="128" y="188" width="116" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="186" y="209" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;rect x="248" y="188" width="116" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="306" y="209" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;rect x="368" y="188" width="116" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="426" y="209" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;text x="500" y="209" class="muted"&gt;65536 – 0x10FFFF · 共 4 字节&lt;/text&gt;</p>
+<p>  &lt;text x="8" y="252" class="muted"&gt;首字节开头的 0 / 110 / 1110 / 11110 直接说明总长度；后续字节一律以 10 开头。&lt;/text&gt;
+  &lt;text x="8" y="274" class="muted"&gt;所以从左向右扫一遍就能切分字符，不需要额外的长度字段，也不会把某个字符的编码错认成另一个字符的开头。&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 3-1　UTF-8 的四种字节序列：前缀位决定长度，后续字节以 10 开头&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
+<p>首字节开头几位说明了总共有几个字节，后续每个字节都以 <code>10</code> 开头。这样设计的收益很大：</p>
+<ul>
+<li><strong>紧凑</strong>且完全兼容 ASCII；</li>
+<li>从左往右解码没有歧义（前缀码），不需要回头猜边界；</li>
+<li>任何字符的编码都不是另一个字符编码的子串，所以按字节搜索子串是安全的；</li>
+<li>UTF-8 字节序与码点顺序一致，可以直接按字节排序；</li>
+<li>不会出现 0 字节，C 语言那种以 NUL 结尾的字符串也能兼容。</li>
+</ul>
+<p>Go 的源文件是 UTF-8，标准库的 <code>unicode</code> 包（<code>IsDigit</code>、<code>IsLetter</code>、<code>ToUpper</code> 等）和 <code>unicode/utf8</code> 包（编解码）都按 Unicode 标准工作。</p>
+<p>有些字符打不出来，或者看起来很像，Go 提供两种 Unicode 转义：<code>\uhhhh</code>（16 位码点）和 <code>\Uhhhhhhhh</code>（32 位码点）。下面四种写法是同一个字符串：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="str">"世界"</span>
+<span class="str">"\xe4\xb8\x96\xe7\x95\x8c"</span>   <span class="cmt">// UTF-8 字节的十六进制</span>
+<span class="str">"\u4e16\u754c"</span>               <span class="cmt">// 16 位 Unicode 转义</span>
+<span class="str">"\U00004e16\U0000754c"</span>       <span class="cmt">// 32 位 Unicode 转义</span></code></pre></div>
+<p>rune 字符面值也支持：<code>'世'</code>、<code>'\u4e16'</code>、<code>'\U00004e16'</code> 都等价。注意 <code>\x</code> 只能表示小于 256 的码点（单个字节），<code>\xe4\xb8\x96</code> 是一个合法的三字节 UTF-8 序列，但不是一个合法的单个 rune。</p>
+<p>UTF-8 的“自同步”和前缀特性让很多字符串操作不用解码就能做。例如判断前缀、后缀、包含子串，都只是字节比较：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> HasPrefix(s, prefix <span class="typ">string</span>) <span class="typ">bool</span> {
+	<span class="kw">return</span> <span class="bi">len</span>(s) &gt;= <span class="bi">len</span>(prefix) &amp;&amp; s[:<span class="bi">len</span>(prefix)] == prefix
+}
+
+<span class="kw">func</span> HasSuffix(s, suffix <span class="typ">string</span>) <span class="typ">bool</span> {
+	<span class="kw">return</span> <span class="bi">len</span>(s) &gt;= <span class="bi">len</span>(suffix) &amp;&amp; s[<span class="bi">len</span>(s)-<span class="bi">len</span>(suffix):] == suffix
+}
+
+<span class="kw">func</span> Contains(s, substr <span class="typ">string</span>) <span class="typ">bool</span> {
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; <span class="bi">len</span>(s); i++ {
+		<span class="kw">if</span> HasPrefix(s[i:], substr) {
+			<span class="kw">return</span> <span class="lit">true</span>
+		}
+	}
+	<span class="kw">return</span> <span class="lit">false</span>
+}</code></pre></div>
+<p><code>strings</code> 包里的 <code>HasPrefix</code>、<code>HasSuffix</code>、<code>Contains</code> 就是这类操作（真实的 <code>Contains</code> 用哈希优化过）。</p>
+<p>但如果你想按<strong>字符</strong>而不是按字节处理文本，就需要真正解码。看 <code>"Hello, 世界"</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">s := <span class="str">"Hello, 世界"</span>
+fmt.Println(<span class="bi">len</span>(s))                    <span class="cmt">// 13：字节数</span>
+fmt.Println(utf8.RuneCountInString(s)) <span class="cmt">// 9：字符数</span></code></pre></div>
+<p>用 <code>utf8.DecodeRuneInString</code> 手动解码，每次返回“字符 + 它的 UTF-8 字节数”：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">for</span> i := <span class="num">0</span>; i &lt; <span class="bi">len</span>(s); {
+	r, size := utf8.DecodeRuneInString(s[i:])
+	fmt.Printf(<span class="str">"%d\t%c\n"</span>, i, r)
+	i += size
+}</code></pre></div>
+<p><code>range</code> 循环遍历字符串时会<strong>自动按 UTF-8 解码</strong>，每次给出“当前字符的字节下标”和“字符（rune）”。非 ASCII 字符的索引一次会跳过好几个字节：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">for</span> i, r := <span class="kw">range</span> <span class="str">"Hello, 世界"</span> {
+	fmt.Printf(<span class="str">"%d\t%q\t%d\n"</span>, i, r, r)
+}</code></pre></div>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">0	'h'	104
+1	'e'	101
+2	'l'	108
+3	'l'	108
+4	'o'	111
+5	','	44
+6	' '	32
+7	'世'	19990
+10	'界'	30028</code></pre></div>
+<p>统计字符数可以这样写（<code>range</code> 只取索引时写 <code>for range s</code> 即可），或者直接用 <code>utf8.RuneCountInString(s)</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">n := <span class="num">0</span>
+<span class="kw">for</span> <span class="kw">range</span> s {
+	n++
+}</code></pre></div>
+<p><strong>遇到不合法的 UTF-8 字节序列</strong>（比如把二进制数据当字符串），解码函数和 <code>range</code> 都会产生特殊字符 <code>\uFFFD</code>（显示为 ），每遇到一个坏字节就产生一个。如果输出里出现 ，说明数据不是合法的 UTF-8。</p>
+<p>UTF-8 适合做交换格式；程序内部如果频繁按字符下标访问、切片，用 <code>[]rune</code> 更顺手：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">s := <span class="str">"プログラム"</span>
+fmt.Printf(<span class="str">"% x\n"</span>, s) <span class="cmt">// e3 83 97 e3 83 ad e3 82 b0 e3 83 a9 e3 83 a0：18 个字节</span>
+r := []<span class="typ">rune</span>(s)
+fmt.Printf(<span class="str">"%x\n"</span>, r)  <span class="cmt">// [30d7 30ed 30b0 30e9 30e0]：5 个码点</span>
+fmt.Println(<span class="typ">string</span>(r)) <span class="cmt">// プログラム：[]rune 转回 string 会重新做 UTF-8 编码</span></code></pre></div>
+<p><code>% x</code> 会在每个十六进制字节前加一个空格。另外，把一个整数转成 <code>string</code> 得到的是<strong>那个码点对应的字符</strong>，而不是数字的十进制写法：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">fmt.Println(<span class="typ">string</span>(<span class="num">65</span>))     <span class="cmt">// "A"，不是 "65"</span>
+fmt.Println(<span class="typ">string</span>(<span class="num">0x4eac</span>)) <span class="cmt">// "京"</span>
+fmt.Println(<span class="typ">string</span>(<span class="num">1234567</span>)) <span class="cmt">// "\uFFFD"：无效码点被替换成 </span></code></pre></div>
+<h3 id="3-5-4-字符串和字节切片">3.5.4 字符串和字节切片 <a class="anchor" href="#3-5-4-字符串和字节切片" aria-label="锚点">#</a></h3>
+<p>处理字符串最常用的四个标准库包：</p>
+<ul>
+<li><code>strings</code>：查找、替换、比较、截断、拆分、合并。比如 <code>Contains</code>、<code>Count</code>、<code>Fields</code>、<code>HasPrefix</code>、<code>Index</code>、<code>Join</code>、<code>LastIndex</code>、<code>Split</code>、<code>ToLower</code>、<code>ToUpper</code>、<code>TrimSpace</code>。</li>
+<li><code>bytes</code>：给 <code>[]byte</code> 提供同样的一套函数。<strong>字符串只读，反复拼接会不断分配复制</strong>，此时用可写的 <code>bytes.Buffer</code> 更高效。</li>
+<li><code>strconv</code>：字符串和数字、布尔值互转，以及给字符串加引号/去引号。</li>
+<li><code>unicode</code>：按 Unicode 标准判断字符类别、转换大小写，参数是单个 <code>rune</code>。</li>
+</ul>
+<h4 id="例-1-basename">例 1：basename <a class="anchor" href="#例-1-basename" aria-label="锚点">#</a></h4>
+<p><code>basename(s)</code> 去掉路径前缀和最后 <code>.后缀</code>：<code>a/b/c.go</code> → <code>c</code>，<code>c.d.go</code> → <code>c.d</code>，<code>abc</code> → <code>abc</code>。先看纯手工的版本：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// basename 去掉目录部分和后缀。</span>
+<span class="cmt">// 例如：a =&gt; a，a.go =&gt; a，a/b/c.go =&gt; c，a/b.c.go =&gt; b.c</span>
+<span class="kw">func</span> basename(s <span class="typ">string</span>) <span class="typ">string</span> {
+	<span class="cmt">// 找到最后一个 '/'，把它和前面的都删掉</span>
+	<span class="kw">for</span> i := <span class="bi">len</span>(s) - <span class="num">1</span>; i &gt;= <span class="num">0</span>; i-- {
+		<span class="kw">if</span> s[i] == <span class="str">'/'</span> {
+			s = s[i+<span class="num">1</span>:]
+			<span class="kw">break</span>
+		}
+	}
+	<span class="cmt">// 找到最后一个 '.'，把它和后面的都删掉</span>
+	<span class="kw">for</span> i := <span class="bi">len</span>(s) - <span class="num">1</span>; i &gt;= <span class="num">0</span>; i-- {
+		<span class="kw">if</span> s[i] == <span class="str">'.'</span> {
+			s = s[:i]
+			<span class="kw">break</span>
+		}
+	}
+	<span class="kw">return</span> s
+}</code></pre></div>
+<p>用 <code>strings.LastIndex</code> 可以短很多（找不到返回 −1）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> basename(s <span class="typ">string</span>) <span class="typ">string</span> {
+	slash := strings.LastIndex(s, <span class="str">"/"</span>)
+	s = s[slash+<span class="num">1</span>:]
+	<span class="kw">if</span> dot := strings.LastIndex(s, <span class="str">"."</span>); dot &gt;= <span class="num">0</span> {
+		s = s[:dot]
+	}
+	<span class="kw">return</span> s
+}</code></pre></div>
+<p>路径处理还有两个包：<code>path</code> 用斜杠分隔路径，适合 URL 等任何平台；<code>path/filepath</code> 使用操作系统的本机路径规则（Windows 的反斜杠等）。</p>
+<h4 id="例-2-comma">例 2：comma <a class="anchor" href="#例-2-comma" aria-label="锚点">#</a></h4>
+<p><code>comma("12345")</code> 返回 <code>"12,345"</code>。递归写法非常直观：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// comma 在非负十进制整数字符串中插入逗号。</span>
+<span class="kw">func</span> comma(s <span class="typ">string</span>) <span class="typ">string</span> {
+	n := <span class="bi">len</span>(s)
+	<span class="kw">if</span> n &lt;= <span class="num">3</span> {
+		<span class="kw">return</span> s
+	}
+	<span class="kw">return</span> comma(s[:n-<span class="num">3</span>]) + <span class="str">","</span> + s[n-<span class="num">3</span>:]
+}</code></pre></div>
+<p>长度不超过 3 直接返回；否则把最后三个字符前面切开，递归处理前半段，再拼上 <code>","</code> 和最后三个字符。</p>
+<h4 id="字符串-byte">字符串 ↔ []byte <a class="anchor" href="#字符串-byte" aria-label="锚点">#</a></h4>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">s := <span class="str">"abc"</span>
+b := []<span class="typ">byte</span>(s) <span class="cmt">// 分配并拷贝一份字节</span>
+s2 := <span class="typ">string</span>(b) <span class="cmt">// 分配并拷贝出一个只读字符串</span></code></pre></div>
+<p>概念上两个转换都会复制，保证修改 <code>b</code> 不会影响 <code>s</code>、修改（重新赋值）<code>s2</code> 也不影响 <code>b</code>；编译器会在某些场景（比如只读遍历）下优化掉复制。为了减少来回转换，<code>strings</code> 和 <code>bytes</code> 各有一套对应的函数，唯一的区别是参数类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// strings 包</span>
+<span class="kw">func</span> Contains(s, substr <span class="typ">string</span>) <span class="typ">bool</span>
+<span class="kw">func</span> Count(s, sep <span class="typ">string</span>) <span class="typ">int</span>
+<span class="kw">func</span> Fields(s <span class="typ">string</span>) []<span class="typ">string</span>
+<span class="kw">func</span> HasPrefix(s, prefix <span class="typ">string</span>) <span class="typ">bool</span>
+<span class="kw">func</span> Index(s, sep <span class="typ">string</span>) <span class="typ">int</span>
+<span class="kw">func</span> Join(a []<span class="typ">string</span>, sep <span class="typ">string</span>) <span class="typ">string</span></code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// bytes 包：参数换成 []byte</span>
+<span class="kw">func</span> Contains(b, subslice []<span class="typ">byte</span>) <span class="typ">bool</span>
+<span class="kw">func</span> Count(s, sep []<span class="typ">byte</span>) <span class="typ">int</span>
+<span class="kw">func</span> Fields(s []<span class="typ">byte</span>) [][]<span class="typ">byte</span>
+<span class="kw">func</span> HasPrefix(s, prefix []<span class="typ">byte</span>) <span class="typ">bool</span>
+<span class="kw">func</span> Index(s, sep []<span class="typ">byte</span>) <span class="typ">int</span>
+<span class="kw">func</span> Join(s [][]<span class="typ">byte</span>, sep []<span class="typ">byte</span>) []<span class="typ">byte</span></code></pre></div>
+<p><code>bytes.Buffer</code> 是一个可增长的可写字节缓冲区，<strong>零值即可直接使用</strong>。往它写东西不会像字符串拼接那样每次复制：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// intsToString 类似 fmt.Sprint(values)，但用逗号分隔。</span>
+<span class="kw">func</span> intsToString(values []<span class="typ">int</span>) <span class="typ">string</span> {
+	<span class="kw">var</span> buf bytes.Buffer
+	buf.WriteByte(<span class="str">'['</span>)
+	<span class="kw">for</span> i, v := <span class="kw">range</span> values {
+		<span class="kw">if</span> i &gt; <span class="num">0</span> {
+			buf.WriteString(<span class="str">", "</span>)
+		}
+		fmt.Fprintf(&amp;buf, <span class="str">"%d"</span>, v)
+	}
+	buf.WriteByte(<span class="str">']'</span>)
+	<span class="kw">return</span> buf.String()
+}
+
+<span class="kw">func</span> main() {
+	fmt.Println(intsToString([]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>})) <span class="cmt">// [1, 2, 3]</span>
+}</code></pre></div>
+<p>写 ASCII 字符用 <code>WriteByte</code> 就够了；写一个任意 Unicode 字符用 <code>WriteRune</code>。<code>bytes.Buffer</code> 同时实现了 <code>io.Writer</code> 和 <code>io.Reader</code>，第 7 章会看到它在这种场合的威力。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>用 <code>bytes.Buffer</code> 把 <code>comma</code> 改成非递归版本（提示：从右往左数，每三位插一个逗号）。</li>
+<li>扩展 <code>comma</code>，支持浮点数和小数点、正负号。</li>
+<li>写一个函数判断两个字符串是不是“互为变位词”（字符相同、顺序不同）。</li>
+</ol></div></div>
+<h3 id="3-5-5-字符串和数字的转换">3.5.5 字符串和数字的转换 <a class="anchor" href="#3-5-5-字符串和数字的转换" aria-label="锚点">#</a></h3>
+<p>这类转换由 <code>strconv</code> 包负责。</p>
+<p><strong>数字 → 字符串</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">x := <span class="num">123</span>
+y := fmt.Sprintf(<span class="str">"%d"</span>, x)        <span class="cmt">// "123"</span>
+fmt.Println(y, strconv.Itoa(x))  <span class="cmt">// 123 123</span>
+fmt.Println(strconv.FormatInt(<span class="typ">int64</span>(x), <span class="num">2</span>)) <span class="cmt">// 1111011：二进制</span></code></pre></div>
+<p><code>strconv.Itoa</code> 是“integer to ASCII”的缩写；<code>FormatInt</code>、<code>FormatUint</code> 可以指定进制（2 到 36）。需要连带格式（比如 <code>x=1111011</code>）时，<code>fmt.Sprintf</code> 的 <code>%b</code>、<code>%d</code>、<code>%o</code>、<code>%x</code> 更方便。</p>
+<p><strong>字符串 → 数字</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">x, err := strconv.Atoi(<span class="str">"123"</span>)             <span class="cmt">// int</span>
+y, err := strconv.ParseInt(<span class="str">"123"</span>, <span class="num">10</span>, <span class="num">64</span>) <span class="cmt">// base 10，最多 64 位</span>
+z, err := strconv.ParseUint(<span class="str">"123"</span>, <span class="num">10</span>, <span class="num">64</span>)</code></pre></div>
+<p><code>ParseInt</code> 的第三个参数是位宽：16 表示 <code>int16</code>，32 表示 <code>int32</code>，64 表示 <code>int64</code>，0 表示 <code>int</code>；返回值的类型总是 <code>int64</code>，需要更小的类型时再显式转换。<code>Atoi</code> 相当于 <code>ParseInt(s, 10, 0)</code>。转换失败时 <code>err</code> 非 nil。</p>
+<p>当字符串和数字混在一行、格式不太规则时，<code>fmt.Sscanf</code> 也能应急，不过日常更推荐 <code>strconv</code>，因为它的行为更明确、更可控。</p>
+<h2 id="3-6-常量">3.6 常量 <a class="anchor" href="#3-6-常量" aria-label="锚点">#</a></h2>
+<p><strong>常量</strong>的值在编译期就计算完毕，运行期不可修改。常量只能是布尔、字符串或数字这三种基础类型。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">const</span> pi = <span class="num">3.14159</span> <span class="cmt">// 近似值；需要更高精度可以用 math.Pi</span></code></pre></div>
+<p>和变量一样可以批量声明：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">const</span> (
+	e  = <span class="num">2.71828182845904523536028747135266249775724709369995957496696763</span>
+	pi = <span class="num">3.14159265358979323846264338327950288419716939937510582097494459</span>
+)</code></pre></div>
+<p>常量的好处：</p>
+<ul>
+<li>所有运算在编译期完成，运行时零成本，也方便编译器优化；</li>
+<li>编译期就能发现常量运算里的错误（比如整数除零、越界）；</li>
+<li>常量表达式的结果仍是常量。算术、逻辑、比较运算、类型转换，以及 <code>len</code>、<code>cap</code>、<code>real</code>、<code>imag</code>、<code>complex</code>、<code>unsafe.Sizeof</code> 这些作用在常量上的调用，都得到常量。</li>
+<li>因为编译期已知，常量可以作为类型的一部分，例如数组长度 <code>var p [IPv4Len]byte</code>。</li>
+</ul>
+<p>常量声明可以显式写类型，也可以不写（由表达式推断）。注意推断出的类型可能是命名类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">const</span> noDelay time.Duration = <span class="num">0</span>
+<span class="kw">const</span> timeout = <span class="num">5</span> * time.Minute <span class="cmt">// time.Minute 是 time.Duration 常量，所以 timeout 也是</span>
+fmt.Printf(<span class="str">"%T %[1]v\n"</span>, noDelay)     <span class="cmt">// time.Duration 0</span>
+fmt.Printf(<span class="str">"%T %[1]v\n"</span>, timeout)     <span class="cmt">// time.Duration 5m0s</span>
+fmt.Printf(<span class="str">"%T %[1]v\n"</span>, time.Minute) <span class="cmt">// time.Duration 1m0s</span></code></pre></div>
+<p>在括号里的常量组中，<strong>省略右侧表达式的行会沿用上一行的表达式和类型</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">const</span> (
+	a = <span class="num">1</span>
+	b     <span class="cmt">// 沿用 1</span>
+	c = <span class="num">2</span>
+	d     <span class="cmt">// 沿用 2</span>
+)
+fmt.Println(a, b, c, d) <span class="cmt">// 1 1 2 2</span></code></pre></div>
+<p>单看这个特性没什么用，但它配合 <code>iota</code> 就很强大。</p>
+<h3 id="3-6-1-iota-常量生成器">3.6.1 iota 常量生成器 <a class="anchor" href="#3-6-1-iota-常量生成器" aria-label="锚点">#</a></h3>
+<p><code>iota</code> 在 <code>const</code> 声明组的第一行是 0，每往下一行加 1。它用来生成一组“按相同规则递推”的常量，最典型的是枚举：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Weekday <span class="typ">int</span>
+
+<span class="kw">const</span> (
+	Sunday Weekday = <span class="lit">iota</span> <span class="cmt">// 0</span>
+	Monday                <span class="cmt">// 1</span>
+	Tuesday               <span class="cmt">// 2</span>
+	Wednesday             <span class="cmt">// 3</span>
+	Thursday              <span class="cmt">// 4</span>
+	Friday                <span class="cmt">// 5</span>
+	Saturday              <span class="cmt">// 6</span>
+)</code></pre></div>
+<p>也可以把 <code>iota</code> 放进更复杂的表达式。<code>net</code> 包用这种方式给网络接口标志的每一个二进制位起名字：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Flags <span class="typ">uint</span>
+
+<span class="kw">const</span> (
+	FlagUp           Flags = <span class="num">1</span> &lt;&lt; <span class="lit">iota</span> <span class="cmt">// 第 0 位：接口是否启用</span>
+	FlagBroadcast                      <span class="cmt">// 第 1 位：支持广播</span>
+	FlagLoopback                       <span class="cmt">// 第 2 位：是回环接口</span>
+	FlagPointToPoint                   <span class="cmt">// 第 3 位：点对点链路</span>
+	FlagMulticast                      <span class="cmt">// 第 4 位：支持多播</span>
+)</code></pre></div>
+<p>每行都沿用 <code>1 &lt;&lt; iota</code>，于是得到 1、2、4、8、16 这些“只有一位为 1”的标志，正好可以按位组合。下面的程序演示测试、清除、设置这些标志：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> IsUp(v Flags) <span class="typ">bool</span>     { <span class="kw">return</span> v&amp;FlagUp == FlagUp }
+<span class="kw">func</span> TurnDown(v *Flags)     { *v &amp;^= FlagUp }
+<span class="kw">func</span> SetBroadcast(v *Flags) { *v |= FlagBroadcast }
+<span class="kw">func</span> IsCast(v Flags) <span class="typ">bool</span>   { <span class="kw">return</span> v&amp;(FlagBroadcast|FlagMulticast) != <span class="num">0</span> }
+
+<span class="kw">func</span> main() {
+	<span class="kw">var</span> v Flags = FlagMulticast | FlagUp
+	fmt.Printf(<span class="str">"%b %t\n"</span>, v, IsUp(v)) <span class="cmt">// 10001 true</span>
+	TurnDown(&amp;v)
+	fmt.Printf(<span class="str">"%b %t\n"</span>, v, IsUp(v)) <span class="cmt">// 10000 false</span>
+	SetBroadcast(&amp;v)
+	fmt.Printf(<span class="str">"%b %t\n"</span>, v, IsUp(v))   <span class="cmt">// 10010 false</span>
+	fmt.Printf(<span class="str">"%b %t\n"</span>, v, IsCast(v)) <span class="cmt">// 10010 true</span>
+}</code></pre></div>
+<p>再看一个按 1024 的幂定义存储单位的例子：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">const</span> (
+	_ = <span class="num">1</span> &lt;&lt; (<span class="num">10</span> * <span class="lit">iota</span>)
+	KiB <span class="cmt">// 1024</span>
+	MiB <span class="cmt">// 1048576</span>
+	GiB <span class="cmt">// 1073741824</span>
+	TiB <span class="cmt">// 1099511627776             （超过 1&lt;&lt;32）</span>
+	PiB <span class="cmt">// 1125899906842624</span>
+	EiB <span class="cmt">// 1152921504606846976</span>
+	ZiB <span class="cmt">// 1180591620717411303424    （超过 1&lt;&lt;64）</span>
+	YiB <span class="cmt">// 1208925819614629174706176</span>
+)</code></pre></div>
+<p>第一行的 <code>_ = ...</code> 只是为了占位并把 <code>iota</code> 推进到下一行。<code>iota</code> 也有做不到的事：Go 没有幂运算符，所以没法用它直接生成 1000 的幂（KB、MB 那套十进制单位）。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>编写 KB、MB、GB……一直到 YB 的十进制单位常量声明。</p></div></div>
+<h3 id="3-6-2-无类型常量">3.6.2 无类型常量 <a class="anchor" href="#3-6-2-无类型常量" aria-label="锚点">#</a></h3>
+<p>Go 的常量还有个特别之处：很多常量<strong>没有明确的类型</strong>。前面写的 <code>3.14159</code>、<code>1&lt;&lt;20</code>、<code>true</code> 都属于<strong>无类型常量</strong>，一共有六类：无类型布尔、无类型整数、无类型字符（rune）、无类型浮点数、无类型复数、无类型字符串。</p>
+<p>无类型常量的好处是<strong>精度高且灵活</strong>：</p>
+<ul>
+<li>编译器给无类型数字常量至少 256 位的运算精度；<code>YiB</code> 这种超过任何整数类型范围的值也能作为常量存在，<code>YiB / ZiB</code> 在编译期算出来就是 <code>1024</code>。</li>
+<li>无类型常量可以直接用到需要不同类型的位置，不用显式转换：</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x <span class="typ">float32</span> = math.Pi
+<span class="kw">var</span> y <span class="typ">float64</span> = math.Pi
+<span class="kw">var</span> z <span class="typ">complex128</span> = math.Pi</code></pre></div>
+<p>如果给 <code>math.Pi</code> 定死类型（比如 <code>const Pi64 float64 = math.Pi</code>），那用到 <code>float32</code> 或 <code>complex128</code> 的地方就得手写转换了。</p>
+<p><strong>字面量的写法决定它的无类型种类</strong>：<code>0</code>、<code>0.0</code>、<code>0i</code>、<code>'\u0000'</code> 的值一样，但分别是无类型整数、无类型浮点数、无类型复数、无类型 rune。<code>true</code> 和字符串面值则是无类型布尔和无类型字符串。</p>
+<p>种类不同，除法 <code>/</code> 的结果也可能不同——这是个大坑：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> f <span class="typ">float64</span> = <span class="num">212</span>
+fmt.Println((f - <span class="num">32</span>) * <span class="num">5</span> / <span class="num">9</span>)     <span class="cmt">// 100：f-32 是 float64，一路按浮点算</span>
+fmt.Println(<span class="num">5</span> / <span class="num">9</span> * (f - <span class="num">32</span>))     <span class="cmt">// 0：5/9 是无类型整数除法，得 0</span>
+fmt.Println(<span class="num">5.0</span> / <span class="num">9.0</span> * (f - <span class="num">32</span>)) <span class="cmt">// 100：5.0/9.0 是无类型浮点，得 0.555...</span></code></pre></div>
+<p><strong>无类型常量在赋给有类型的变量（或出现在需要具体类型的位置）时，会被隐式转换成目标类型</strong>，前提是转换合法：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> f <span class="typ">float64</span> = <span class="num">3</span> + <span class="num">0i</span> <span class="cmt">// 无类型复数 → float64</span>
+f = <span class="num">2</span>                  <span class="cmt">// 无类型整数 → float64</span>
+f = <span class="num">1e123</span>              <span class="cmt">// 无类型浮点 → float64</span>
+f = <span class="str">'a'</span>                <span class="cmt">// 无类型 rune → float64</span></code></pre></div>
+<p>上面四行相当于显式写了 <code>float64(...)</code>。转换要求目标类型<strong>能表示</strong>这个值，否则编译期就报错：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">const</span> (
+	deadbeef = <span class="num">0xdeadbeef</span> <span class="cmt">// 无类型整数 3735928559</span>
+	a = <span class="typ">uint32</span>(deadbeef)  <span class="cmt">// 合法</span>
+	b = <span class="typ">float32</span>(deadbeef) <span class="cmt">// 3735928576：被四舍五入</span>
+	c = <span class="typ">float64</span>(deadbeef) <span class="cmt">// 3735928559：精确</span>
+	d = <span class="typ">int32</span>(deadbeef)   <span class="cmt">// 编译错误：常量溢出 int32</span>
+	e = <span class="typ">float64</span>(<span class="num">1e309</span>)    <span class="cmt">// 编译错误：常量溢出 float64</span>
+	f = <span class="typ">uint</span>(-<span class="num">1</span>)          <span class="cmt">// 编译错误：负数不能转 uint</span>
+)</code></pre></div>
+<p>没有显式类型的变量声明（包括 <code>:=</code>）会用常量的<strong>默认类型</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">i := <span class="num">0</span>      <span class="cmt">// 无类型整数 → int</span>
+r := <span class="str">'\000'</span> <span class="cmt">// 无类型 rune → rune（int32）</span>
+f := <span class="num">0.0</span>    <span class="cmt">// 无类型浮点 → float64</span>
+c := <span class="num">0i</span>     <span class="cmt">// 无类型复数 → complex128</span></code></pre></div>
+<p>注意：无类型整数默认转成 <code>int</code>，而 <code>int</code> 的宽度取决于平台；无类型浮点和复数则固定转成 <code>float64</code> 和 <code>complex128</code>。想要别的类型就显式写：<code>var i = int8(0)</code> 或 <code>var i int8 = 0</code>。</p>
+<p>默认类型在<strong>把常量放进接口值</strong>时尤其重要——接口的动态类型就是它的默认类型（第 7 章会再讲接口）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">fmt.Printf(<span class="str">"%T\n"</span>, <span class="num">0</span>)      <span class="cmt">// int</span>
+fmt.Printf(<span class="str">"%T\n"</span>, <span class="num">0.0</span>)    <span class="cmt">// float64</span>
+fmt.Printf(<span class="str">"%T\n"</span>, <span class="num">0i</span>)     <span class="cmt">// complex128</span>
+fmt.Printf(<span class="str">"%T\n"</span>, <span class="str">'\000'</span>) <span class="cmt">// int32 (rune)</span></code></pre></div>
+<h2 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="锚点">#</a></h2>
+<ul>
+<li>整数默认用 <code>int</code>，别用无符号数表示“数量”；整数除法向零截断，余数符号跟着被除数，溢出会静默绕回。</li>
+<li>位运算里 <code>^</code> 既是一元取反也是二元异或，<code>&amp;^</code> 是按位清空。</li>
+<li>浮点数默认用 <code>float64</code>，注意精度和 NaN 不能比较；<code>%g</code> 紧凑、<code>%f</code> 定点、<code>%e</code> 指数，可指定宽度精度。</li>
+<li>复数用 <code>complex</code>、<code>real</code>、<code>imag</code>，<code>i</code> 结尾的字面量是虚部。</li>
+<li>布尔只有 <code>true</code>/<code>false</code>，<code>&amp;&amp;</code>、<code>||</code> 短路，不能和数字互转。</li>
+<li><strong>字符串是只读的字节序列</strong>：<code>len</code> 是字节数，<code>s[i]</code> 是字节，<code>s[i:j]</code> 按字节切片；按字符处理要用 <code>range</code>（自动 UTF-8 解码）或 <code>[]rune</code>。<code>strings</code> 处理字符串，<code>bytes</code> 处理字节切片，<code>strconv</code> 负责字符串和数字互转。</li>
+<li>常量在编译期求值；<code>iota</code> 按行递增，配合省略表达式生成枚举和位标志；无类型常量精度高、能隐式转换，但字面量写法会影响 <code>/</code> 的结果和默认类型。</li>
+</ul>
+<p>下一章把基础类型组装起来：数组、Slice、Map、结构体、JSON 和模板——从此可以描述真正复杂的数据了。</p>
+    </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch03" aria-pressed="false">标记本章已读</button></div>
+    <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch02.html"><span>← 上一页</span><strong>第 2 章 程序结构</strong></a><a class="pager-next" href="ch04.html"><span>下一页 →</span><strong>第 4 章 复合数据类型</strong></a></div></nav>
+    <footer class="footer">
+      <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
+      <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
+    </footer>
+  </main>
+<aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
+<a class="toc-l2" href="#3-1-整型">3.1 整型</a>
+<a class="toc-l3" href="#运算符">运算符</a>
+<a class="toc-l3" href="#位运算">位运算</a>
+<a class="toc-l3" href="#尽量用-int">尽量用 int</a>
+<a class="toc-l3" href="#类型转换">类型转换</a>
+<a class="toc-l3" href="#字面量与打印">字面量与打印</a>
+<a class="toc-l2" href="#3-2-浮点数">3.2 浮点数</a>
+<a class="toc-l3" href="#特殊值-inf-和-nan">特殊值：Inf 和 NaN</a>
+<a class="toc-l3" href="#示例-函数曲面图-svg">示例：函数曲面图（SVG）</a>
+<a class="toc-l2" href="#3-3-复数">3.3 复数</a>
+<a class="toc-l3" href="#示例-mandelbrot-分形">示例：Mandelbrot 分形</a>
+<a class="toc-l2" href="#3-4-布尔型">3.4 布尔型</a>
+<a class="toc-l2" href="#3-5-字符串">3.5 字符串</a>
+<a class="toc-l3" href="#3-5-1-字符串面值">3.5.1 字符串面值</a>
+<a class="toc-l3" href="#3-5-2-unicode">3.5.2 Unicode</a>
+<a class="toc-l3" href="#3-5-3-utf-8">3.5.3 UTF-8</a>
+<a class="toc-l3" href="#3-5-4-字符串和字节切片">3.5.4 字符串和字节切片</a>
+<a class="toc-l3" href="#3-5-5-字符串和数字的转换">3.5.5 字符串和数字的转换</a>
+<a class="toc-l2" href="#3-6-常量">3.6 常量</a>
+<a class="toc-l3" href="#3-6-1-iota-常量生成器">3.6.1 iota 常量生成器</a>
+<a class="toc-l3" href="#3-6-2-无类型常量">3.6.2 无类型常量</a>
+<a class="toc-l2" href="#本章收束">本章收束</a>
+</aside>
+</div>
+<button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+<script src="../assets/version-switch.js" defer></script>
+</body>
+</html>

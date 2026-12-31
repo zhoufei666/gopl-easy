@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-font="md">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="附录：英文原版勘误选录、作者与译者信息、译文授权、其他语言版本，以及本通俗版的说明与反馈方式。">
+<meta name="theme-color" content="#0e7490">
+<title>附录 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem("gopl2-theme");if(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t==="dark")document.documentElement.setAttribute("data-theme","dark");var f=localStorage.getItem("gopl2-font");if(f)document.documentElement.setAttribute("data-font",f);}catch(e){}})();</script>
+<link rel="stylesheet" href="assets/css/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="附录 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="附录：英文原版勘误选录、作者与译者信息、译文授权、其他语言版本，以及本通俗版的说明与反馈方式。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/appendix.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="附录 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="附录：英文原版勘误选录、作者与译者信息、译文授权、其他语言版本，以及本通俗版的说明与反馈方式。">
+<link rel="stylesheet" href="../assets/version-switch.css">
+</head>
+<body data-page="appendix" data-chapter="" class="page-chapter">
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.2 16.2"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17l9 5 9-5"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L20 7"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v18H6a2 2 0 01-2-2V5z"/><path d="M4 17.5V19a2 2 0 002 2h13"/><path d="M8 7h7M8 11h5"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1.2-1.2"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M20 15v5h-5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7L12 3z"/></symbol>
+</svg>
+<a class="skip-link" href="#content">跳到正文</a>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn menu-btn" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="index.html" aria-label="Go 语言圣经 通俗版 首页">
+    <span class="brand-mark">Go</span>
+    <span class="brand-text">Go 语言圣经 <em>通俗版</em></span>
+  </a>
+  <button id="searchTrigger" class="search-trigger" type="button" aria-label="搜索全书">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="search-trigger-text">搜索章节、概念或函数…</span>
+    <kbd>/</kbd>
+  </button>
+  <div class="topbar-actions">
+    <button id="fontBtn" class="icon-btn font-btn" type="button" aria-label="切换正文字号" title="切换字号（标准 / 大 / 特大）">Aa</button>
+    <button id="themeBtn" class="icon-btn" type="button" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+  </div>
+<nav class="ver-switch ver-inline" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/appendix.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/appendix.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+</header>
+<nav class="ver-switch ver-floating" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/appendix.html" title="切换到通俗版">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/appendix.html" title="切换到精读版" aria-current="page">精读版</a></nav>
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="站点目录">
+<nav class="side-nav">
+<div class="side-group"><span class="sg-title">开始</span></div>
+<a class="side-link" href="front.html"><span class="sl-no">序</span><span class="sl-body"><span class="sl-title">前言与译者序</span></span></a>
+<div class="side-group"><span class="sg-no">01</span><span class="sg-title">语法地基</span></div>
+<a class="side-link" href="ch01.html" data-chapter-link="ch01" data-total="7"><span class="sl-no">01</span><span class="sl-body"><span class="sl-title">入门</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch02.html" data-chapter-link="ch02" data-total="7"><span class="sl-no">02</span><span class="sl-body"><span class="sl-title">程序结构</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch03.html" data-chapter-link="ch03" data-total="6"><span class="sl-no">03</span><span class="sl-body"><span class="sl-title">基础数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch04.html" data-chapter-link="ch04" data-total="6"><span class="sl-no">04</span><span class="sl-body"><span class="sl-title">复合数据类型</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">02</span><span class="sg-title">抽象工具</span></div>
+<a class="side-link" href="ch05.html" data-chapter-link="ch05" data-total="10"><span class="sl-no">05</span><span class="sl-body"><span class="sl-title">函数</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch06.html" data-chapter-link="ch06" data-total="6"><span class="sl-no">06</span><span class="sl-body"><span class="sl-title">方法</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch07.html" data-chapter-link="ch07" data-total="15"><span class="sl-no">07</span><span class="sl-body"><span class="sl-title">接口</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">03</span><span class="sg-title">并发编程</span></div>
+<a class="side-link" href="ch08.html" data-chapter-link="ch08" data-total="10"><span class="sl-no">08</span><span class="sl-body"><span class="sl-title">Goroutines 和 Channels</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch09.html" data-chapter-link="ch09" data-total="8"><span class="sl-no">09</span><span class="sl-body"><span class="sl-title">基于共享变量的并发</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-no">04</span><span class="sg-title">工程实践</span></div>
+<a class="side-link" href="ch10.html" data-chapter-link="ch10" data-total="7"><span class="sl-no">10</span><span class="sl-body"><span class="sl-title">包和工具</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch11.html" data-chapter-link="ch11" data-total="6"><span class="sl-no">11</span><span class="sl-body"><span class="sl-title">测试</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch12.html" data-chapter-link="ch12" data-total="9"><span class="sl-no">12</span><span class="sl-body"><span class="sl-title">反射</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<a class="side-link" href="ch13.html" data-chapter-link="ch13" data-total="5"><span class="sl-no">13</span><span class="sl-body"><span class="sl-title">底层编程</span><span class="sl-progress"><i></i></span></span><span class="sl-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span></a>
+<div class="side-group"><span class="sg-title">附录</span></div>
+<a class="side-link active" href="appendix.html" aria-current="page"><span class="sl-no">附</span><span class="sl-body"><span class="sl-title">附录</span></span></a>
+<div class="side-subs"><a href="#附录-a-原文勘误" data-toc-id="附录-a-原文勘误">附录 A：原文勘误</a><a href="#附录-b-作者与译者" data-toc-id="附录-b-作者与译者">附录 B：作者与译者</a><a href="#附录-c-译文授权" data-toc-id="附录-c-译文授权">附录 C：译文授权</a><a href="#附录-d-其它语言版本" data-toc-id="附录-d-其它语言版本">附录 D：其它语言版本</a><a href="#附录-e-本版说明" data-toc-id="附录-e-本版说明">附录 E：本版说明</a></div>
+</nav>
+<div class="side-foot"><a href="index.html"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>返回首页</span></a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-external"/></svg><span>GitHub</span></a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>原中文版</span></a></div>
+</aside>
+  <main class="main" id="content">
+<article class="article chapter-article"><header class="chapter-cover"><div class="cover-eyebrow"><span class="pill pill-part">附录</span></div><div class="cover-row"><div class="cover-copy"><h1>附录</h1><div class="chapter-lead"><p>英文原版没有附录，只有一个索引；中文版增加了这里的内容：原版勘误、作者译者、译文授权和其他语言版本。本版又补了一段“本版说明”，交代改写时修正了哪些问题、去哪里提反馈。</p></div><div class="meta-row"><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>约 2 分钟</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>5 节</span><span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>0 段代码</span></div></div><div class="cover-num" aria-hidden="true">附</div></div><div class="goals-card"><div class="goals-head"><span class="goals-icon"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></span><h2>阅读目标</h2></div><ul class="goals-list"><li>了解英文原版的勘误与修订内容</li><li>了解作者、中文译者、授权协议与其他语言版本</li><li>了解本版的改写说明与反馈方式</li></ul></div><details class="toc-inline"><summary><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>本页目录</span><em>5 节</em></summary><div class="toc-inline-list"><a href="#附录-a-原文勘误" data-toc-id="附录-a-原文勘误">附录 A：原文勘误</a><a href="#附录-b-作者与译者" data-toc-id="附录-b-作者与译者">附录 B：作者与译者</a><a href="#附录-c-译文授权" data-toc-id="附录-c-译文授权">附录 C：译文授权</a><a href="#附录-d-其它语言版本" data-toc-id="附录-d-其它语言版本">附录 D：其它语言版本</a><a href="#附录-e-本版说明" data-toc-id="附录-e-本版说明">附录 E：本版说明</a></div></details></header><div class="prose"><h2 id="附录-a-原文勘误" data-sec="1">附录 A：原文勘误 <a class="anchor" href="#附录-a-原文勘误" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>原书在 <a href="https://www.gopl.io/errata.html" target="_blank" rel="noopener">gopl.io/errata.html</a> 维护了一份勘误表，主要对应英文版各次印刷的修订（中文版沿用原文的页码）。下面选录对理解代码有帮助的几条，便于对照阅读：</p>
+<div class="table-wrap"><table><thead><tr><th>位置</th><th>原文</th><th>应为</th></tr></thead><tbody><tr><td>p.9, ¶2</td><td>can compared</td><td>can be compared</td></tr><tr><td>p.13</td><td>lissajous 程序按原样是确定性的，不是随机的</td><td>在可下载的程序中加入 <code>rand.Seed(time.Now().UTC().UnixNano())</code>，每次输出伪随机图像</td></tr><tr><td>p.15, ¶2</td><td>inner loop</td><td>outer loop</td></tr><tr><td>p.40, ¶4</td><td>value of the underlying type</td><td>value of an unnamed type with the same underlying type</td></tr><tr><td>p.48</td><td><code>f.ReadByte()</code> 被当作引用 <code>f</code> 的例子，但 <code>*os.File</code> 没有这个方法</td><td>换成 <code>Stat</code>（共四处）</td></tr><tr><td>p.68</td><td>UTF-8 编码表的每个首字节少写了一位</td><td>更正为：<code>0xxxxxxx</code>（0–127）；<code>110xxxxx 10xxxxxx</code>（128–2047）；<code>1110xxxx 10xxxxxx 10xxxxxx</code>（2048–65535）；<code>11110xxx 10xxxxxx 10xxxxxx 10xxxxxx</code>（65536–0x10FFFF）</td></tr><tr><td>p.74</td><td><code>printints</code> 注释写成 <code>fmt.Sprintf</code></td><td>应为 <code>fmt.Sprint</code></td></tr><tr><td>p.75, ¶4</td><td><code>%u</code></td><td><code>%o</code></td></tr><tr><td>p.79, ¶4</td><td>把声明和赋值的顺序说反了</td><td>第一条是声明，其余三条是赋值</td></tr><tr><td>p.112</td><td>练习 4.11 要求对 GitHub Issues 做“CRUD”</td><td>GitHub 不允许删除 Issue，把“delete”改为“close”</td></tr><tr><td>p.132</td><td>注释写 <code>func(int, int) int</code> 可赋给 <code>func(int) int</code></td><td>这是编译错误：类型不匹配</td></tr><tr><td>p.200</td><td><code>TestEval</code> 中打印 <code>test.env</code> 用了 <code>%s</code></td><td>应为 <code>%v</code></td></tr><tr><td>p.222</td><td>练习 8.1 最后一条命令里伦敦和东京的端口写反了</td><td>互换以和前面一致</td></tr><tr><td>p.272, ¶3</td><td>the request body</td><td>the response body</td></tr><tr><td>p.288</td><td>导入 <code>database/mysql</code></td><td>应为 <code>database/sql</code></td></tr><tr><td>p.362</td><td><code>ch13/bzip</code> 把 Go 指针临时存进 Go 堆上的 <code>bz_stream</code>，不符合 cgo 指针规则</td><td><code>bz_stream</code> 改由 C 函数分配和释放（<code>bz2alloc</code>/<code>bz2free</code>），并在返回前清空相关指针字段</td></tr></tbody></table></div>
+<p>这些勘误大多已在后续印刷和本版重写中修正。</p>
+<h2 id="附录-b-作者与译者" data-sec="1">附录 B：作者与译者 <a class="anchor" href="#附录-b-作者与译者" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<h3 id="英文作者">英文作者 <a class="anchor" href="#英文作者" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<ul>
+<li><strong>Alan A. A. Donovan</strong>：纽约 Google Go 团队成员。拥有剑桥大学和 MIT 的计算机学位，1996 年起在工业界编程，2005 年起在 Google 从事基础设施项目，是 Google 内部构建系统 Blaze 的联合设计者。他为 Go 程序静态分析写过很多库和工具，包括 oracle、godoc -analysis、eg、gorename。</li>
+<li><strong>Brian W. Kernighan</strong>：普林斯顿大学计算机科学系教授。1969 年至 2000 年在贝尔实验室计算科学研究部门工作，从事 Unix 语言和工具研究。合著了多本经典书籍，包括《The C Programming Language》第二版和《The Practice of Programming》。</li>
+</ul>
+<h3 id="中文译者-原中文版">中文译者（原中文版） <a class="anchor" href="#中文译者-原中文版" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h3>
+<div class="table-wrap"><table><thead><tr><th>中文译者</th><th>负责章节</th></tr></thead><tbody><tr><td>chai2010</td><td>前言、第 2～4 章、第 10～13 章</td></tr><tr><td>Xargin</td><td>第 1 章、第 6 章、第 8～9 章</td></tr><tr><td>CrazySssst</td><td>第 5 章</td></tr><tr><td>foreversmart</td><td>第 7 章</td></tr></tbody></table></div>
+<h2 id="附录-c-译文授权" data-sec="1">附录 C：译文授权 <a class="anchor" href="#附录-c-译文授权" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>除特别注明外，原中文版内容采用<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">知识共享-署名（CC-BY）3.0 协议</a>授权，代码遵循 <a href="https://go.dev/LICENSE" target="_blank" rel="noopener">Go 项目的 BSD 协议</a>授权。本通俗版在此基础上改写，同样遵循上述授权；引用或转载时请保留原作者、译者和来源说明。</p>
+<h2 id="附录-d-其它语言版本" data-sec="1">附录 D：其它语言版本 <a class="anchor" href="#附录-d-其它语言版本" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>原书《The Go Programming Language》的其他语言版本：</p>
+<div class="table-wrap"><table><thead><tr><th>语言</th><th>出版方</th><th>年份</th><th>译者</th></tr></thead><tbody><tr><td>中文</td><td>中文开源版《Go 语言圣经》</td><td>2016</td><td>chai2010、Xargin、CrazySssst、foreversmart</td></tr><tr><td>韩语</td><td>Acorn Publishing (Korea)</td><td>2016</td><td>Seung Lee</td></tr><tr><td>俄语</td><td>Williams Publishing (Russia)</td><td>2016</td><td>—</td></tr><tr><td>波兰语</td><td>Helion (Poland)</td><td>2016</td><td>—</td></tr><tr><td>日语</td><td>Maruzen Publishing (Japan)</td><td>2017</td><td>Yoshiki Shibata</td></tr><tr><td>葡萄牙语</td><td>Novatec Editora (Brazil)</td><td>2017</td><td>—</td></tr><tr><td>中文简体（出版版）</td><td>Pearson Education Asia</td><td>2017</td><td>—</td></tr><tr><td>中文繁体</td><td>Gotop Information (Taiwan)</td><td>2017</td><td>—</td></tr></tbody></table></div>
+<h2 id="附录-e-本版说明" data-sec="1">附录 E：本版说明 <a class="anchor" href="#附录-e-本版说明" aria-label="链接到这一节"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></a></h2>
+<p>本版（通俗版）不是逐字翻译，而是在原中文版内容的基础上重新组织：</p>
+<ul>
+<li><strong>补齐被省略的概念和示例</strong>：原版中一句话带过的概念（接口值、slice 内存结构、channel 方向、<code>select</code>、<code>sync.Once</code>、反射的 <code>Kind</code>、cgo 的指针规则等）都展开讲清楚，并尽量配可运行的完整程序。</li>
+<li><strong>修正错误</strong>：例如 2.4.1 节把 <code>x, y = y, x%y // 欧几里得算法</code> 单独展示，脱离了循环的初始化与终止条件，本版改用完整的 <code>gcd</code>/<code>fib</code> 函数说明；第 5 章 <code>findLinks</code> 提前关闭响应体、cgo 示例的指针合规性等问题也已修正。</li>
+<li><strong>更新过时写法</strong>：<code>io/ioutil</code> → <code>io</code> 与 <code>os</code>、<code>os.ReadDir</code> 替代 <code>ioutil.ReadDir</code>、<code>GOPATH</code> → Go modules、<code>errors.Is</code>/<code>errors.As</code>、<code>//go:build</code>、泛型与模糊测试的提示等。</li>
+<li><strong>统一结构</strong>：每章“章首导读 → 原书章节编号的正文 → 提示/警告框 → 动手练 → 本章收束”，侧栏目录、页面内目录、全文搜索由静态构建脚本生成。</li>
+<li><strong>精读版增补（v2）</strong>：在 v1 基础上继续补强易错点和现代 Go 实践。新增三索引切片与 <code>append</code> 覆盖原数组的图示、map 元素不可寻址、子串共享内存与 <code>strings.Builder</code>、<code>errors.Is</code>/<code>errors.As</code> 错误链完整示例、子 goroutine 的 <code>recover</code> 边界、Go 1.23 定时器行为与 <code>context</code> 超时示例、<code>sync.Mutex</code> 不可复制与 <code>sync/atomic</code> 计数、<code>t.Run</code> 子测试，以及接口与泛型的取舍。</li>
+</ul>
+<p>发现内容错误或有改进建议，欢迎在 <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">github.com/zhoufei666/gopl-easy</a> 提 Issue。</p>
+<hr>
+<p><strong>回到开头</strong>：<a href="front.html">前言与译者序</a> · <strong>开始学习</strong>：<a href="ch01.html">第 1 章 入门</a> · <strong>原书官网</strong>：<a href="https://gopl.io" target="_blank" rel="noopener">gopl.io</a></p></div></article><nav class="pager" aria-label="章节翻页"><a class="pager-card pager-prev" href="ch13.html"><span class="pager-dir"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>上一页</span><span class="pager-kicker">第 13 篇 · 工程实践</span><strong>第 13 章 底层编程</strong></a></nav><footer class="footer"><div class="footer-brand"><span class="brand-mark small">Go</span><div><p class="footer-title">《Go 语言圣经》通俗精读版</p><p>依据 gopl-zh.github.io 重新整理 · 原书 © Alan A. A. Donovan &amp; Brian W. Kernighan · CC-BY 3.0</p></div></div><div class="footer-links"><a href="index.html">首页</a><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a><a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div></footer>
+  </main>
+<aside class="toc" aria-label="本页目录">
+<div class="toc-head"><span class="toc-title">本页目录</span><span class="toc-progress" data-toc-progress></span></div>
+<nav class="toc-nav">
+<a class="toc-link toc-l2" href="#附录-a-原文勘误" data-toc-id="附录-a-原文勘误">附录 A：原文勘误</a>
+<a class="toc-link toc-l2" href="#附录-b-作者与译者" data-toc-id="附录-b-作者与译者">附录 B：作者与译者</a>
+<a class="toc-link toc-l3" href="#英文作者" data-toc-id="英文作者">英文作者</a>
+<a class="toc-link toc-l3" href="#中文译者-原中文版" data-toc-id="中文译者-原中文版">中文译者（原中文版）</a>
+<a class="toc-link toc-l2" href="#附录-c-译文授权" data-toc-id="附录-c-译文授权">附录 C：译文授权</a>
+<a class="toc-link toc-l2" href="#附录-d-其它语言版本" data-toc-id="附录-d-其它语言版本">附录 D：其它语言版本</a>
+<a class="toc-link toc-l2" href="#附录-e-本版说明" data-toc-id="附录-e-本版说明">附录 E：本版说明</a>
+</nav></aside>
+</div>
+<button id="toTop" class="to-top" type="button" aria-label="回到顶部"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
+
+<div id="searchOverlay" class="search-overlay" hidden>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="搜索全书">
+    <div class="search-field">
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="searchInput" type="search" placeholder="输入关键词，多个词用空格分隔…" autocomplete="off" spellcheck="false" aria-label="搜索关键词">
+      <button id="searchClose" class="kbd-btn" type="button">Esc</button>
+    </div>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span>
+      <span class="search-foot-note">全文检索 · 收录 13 章全部内容</span>
+    </div>
+  </div>
+</div>
+
+<dialog id="diagramDialog" class="diagram-dialog" aria-label="图示预览">
+  <div class="diagram-dialog-head"><span id="diagramDialogTitle">图示预览</span><button id="diagramDialogClose" class="icon-btn" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div id="diagramDialogBody" class="diagram-dialog-body"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/site-data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="../assets/version-switch.js" defer></script>
+</body>
+</html>

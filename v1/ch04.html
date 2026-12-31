@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="第 4 章 复合数据类型：数组与 Slice 的底层结构、append 与内存技巧、Map、结构体与嵌入、JSON 编解码、文本与 HTML 模板，配完整示例与图示。">
+<meta name="theme-color" content="#00add8">
+<title>第 4 章 复合数据类型 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 4 章 复合数据类型 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 4 章 复合数据类型：数组与 Slice 的底层结构、append 与内存技巧、Map、结构体与嵌入、JSON 编解码、文本与 HTML 模板，配完整示例与图示。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch04.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 4 章 复合数据类型 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 4 章 复合数据类型：数组与 Slice 的底层结构、append 与内存技巧、Map、结构体与嵌入、JSON 编解码、文本与 HTML 模板，配完整示例与图示。">
+<link rel="stylesheet" href="../assets/version-switch.css">
+</head>
+<body data-page="ch04">
+<a class="skip-link" href="#content">跳到正文</a>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
+  <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
+  <div class="search-box" role="search">
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
+<nav class="ver-switch ver-inline" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch04.html" title="切换到通俗版" aria-current="page">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch04.html" title="切换到精读版">精读版</a></nav>
+</header>
+<nav class="ver-switch ver-floating" aria-label="切换网站版本"><span class="ver-label" aria-hidden="true">版本</span><a class="ver-home" href="../index.html" title="返回双版本首页">首页</a><a class="ver-item" data-ver="v1" href="../v1/ch04.html" title="切换到通俗版" aria-current="page">通俗版</a><a class="ver-item" data-ver="v2" href="../v2/ch04.html" title="切换到精读版">精读版</a></nav>
+<div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="layout">
+<aside id="sidebar" class="sidebar" aria-label="站点目录">
+<div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
+<div class="side-group">开始</div><div class="side-list">
+<a class="side-link" href="front.html">前言与译者序</a>
+</div>
+<div class="side-group">正文</div><div class="side-list">
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
+<a class="side-link active" href="ch04.html" aria-current="page" data-read-link="ch04">第 4 章 复合数据类型</a>
+<div class="side-subs">
+<a href="#4-1-数组">4.1 数组</a>
+<a href="#4-2-slice">4.2 Slice</a>
+<a href="#4-3-map">4.3 Map</a>
+<a href="#4-4-结构体">4.4 结构体</a>
+<a href="#4-5-json">4.5 JSON</a>
+<a href="#4-6-文本和-html-模板">4.6 文本和 HTML 模板</a>
+<a href="#本章收束">本章收束</a>
+</div>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
+</div>
+<div class="side-group">附录</div><div class="side-list">
+<a class="side-link" href="appendix.html">附录</a>
+</div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
+</aside>
+  <main class="main" id="content">
+    <article class="article">
+<h1 id="第-4-章-复合数据类型">第 4 章 复合数据类型</h1>
+<div class="article-meta">
+<span>约 34 分钟</span>
+<span>6 节</span>
+<span>79 段代码</span>
+<span class="meta-status" data-read-status="ch04">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#4-1-数组">4.1 数组</a>
+<a href="#4-2-slice">4.2 Slice</a>
+<a href="#4-3-map">4.3 Map</a>
+<a href="#4-4-结构体">4.4 结构体</a>
+<a href="#4-5-json">4.5 JSON</a>
+<a href="#4-6-文本和-html-模板">4.6 文本和 HTML 模板</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
+<blockquote><p>上一章的材料都是“原子”：整数、浮点数、字符串、布尔。这一章把它们组装成更大的结构：<strong>数组</strong>和<strong>结构体</strong>是固定大小的聚合类型，<strong>Slice</strong> 和 <strong>Map</strong> 是能动态增长的数据结构。其中 Slice 是 Go 里最常用、也最容易用错的东西——我们会花最多篇幅把它的底层结构和常见技巧讲清楚。最后用结构体做两件实事：JSON 编解码和 HTML 模板。</p></blockquote>
+<h2 id="4-1-数组">4.1 数组 <a class="anchor" href="#4-1-数组" aria-label="锚点">#</a></h2>
+<p>数组是<strong>固定长度</strong>、元素类型相同的一段连续空间。因为长度固定，直接使用数组的场景不多，但它是 Slice 的底层基础，必须先弄懂。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> a [<span class="num">3</span>]<span class="typ">int</span>              <span class="cmt">// 3 个 int 的数组，元素初始化为零值 0</span>
+fmt.Println(a[<span class="num">0</span>])         <span class="cmt">// 第一个元素</span>
+fmt.Println(a[<span class="bi">len</span>(a)-<span class="num">1</span>])  <span class="cmt">// 最后一个元素</span>
+
+<span class="kw">for</span> i, v := <span class="kw">range</span> a {     <span class="cmt">// 下标和元素</span>
+	fmt.Printf(<span class="str">"%d %d\n"</span>, i, v)
+}
+<span class="kw">for</span> _, v := <span class="kw">range</span> a {     <span class="cmt">// 只要元素</span>
+	fmt.Printf(<span class="str">"%d\n"</span>, v)
+}</code></pre></div>
+<h3 id="字面量">字面量 <a class="anchor" href="#字面量" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> q [<span class="num">3</span>]<span class="typ">int</span> = [<span class="num">3</span>]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>}
+<span class="kw">var</span> r [<span class="num">3</span>]<span class="typ">int</span> = [<span class="num">3</span>]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>}
+fmt.Println(r[<span class="num">2</span>]) <span class="cmt">// 0：没写出的元素取零值</span>
+
+q2 := [...]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>} <span class="cmt">// 长度由初始化值个数推断</span>
+fmt.Printf(<span class="str">"%T\n"</span>, q2)  <span class="cmt">// [3]int</span></code></pre></div>
+<p>还可以按<strong>索引</strong>指定初始值，没提到的位置取零值：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Currency <span class="typ">int</span>
+
+<span class="kw">const</span> (
+	USD Currency = <span class="lit">iota</span> <span class="cmt">// 0 美元</span>
+	EUR                 <span class="cmt">// 1 欧元</span>
+	GBP                 <span class="cmt">// 2 英镑</span>
+	RMB                 <span class="cmt">// 3 人民币</span>
+)
+
+symbol := [...]<span class="typ">string</span>{USD: <span class="str">"$"</span>, EUR: <span class="str">"€"</span>, GBP: <span class="str">"￡"</span>, RMB: <span class="str">"￥"</span>}
+fmt.Println(RMB, symbol[RMB]) <span class="cmt">// 3 ￥</span>
+
+r2 := [...]<span class="typ">int</span>{<span class="num">99</span>: -<span class="num">1</span>} <span class="cmt">// 100 个元素，只有 r2[99] 是 -1，其余全是 0</span></code></pre></div>
+<p><strong>数组的长度是类型的一部分</strong>：<code>[3]int</code> 和 <code>[4]int</code> 是两个不同的类型，不能互相赋值。长度必须是常量表达式，在编译期就能确定。</p>
+<h3 id="比较">比较 <a class="anchor" href="#比较" aria-label="锚点">#</a></h3>
+<p>如果元素类型可以比较，那么数组也可以用 <code>==</code> 比较：所有对应元素都相等才相等（<code>!=</code> 同理）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">a := [<span class="num">2</span>]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>}
+b := [...]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>}
+c := [<span class="num">2</span>]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">3</span>}
+fmt.Println(a == b, a == c, b == c) <span class="cmt">// true false false</span>
+d := [<span class="num">3</span>]<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>}
+fmt.Println(a == d) <span class="cmt">// 编译错误：不能比较 [2]int 和 [3]int</span></code></pre></div>
+<p>一个真实用例：<code>crypto/sha256</code> 的 <code>Sum256</code> 对任意字节切片生成 256 位的消息摘要，返回 <code>[32]byte</code> 数组。两个摘要相同基本可以认为原文相同：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">"crypto/sha256"</span>
+
+<span class="kw">func</span> main() {
+	c1 := sha256.Sum256([]<span class="typ">byte</span>(<span class="str">"x"</span>))
+	c2 := sha256.Sum256([]<span class="typ">byte</span>(<span class="str">"X"</span>))
+	fmt.Printf(<span class="str">"%x\n%x\n%t\n%T\n"</span>, c1, c2, c1 == c2, c1)
+	<span class="cmt">// 输出：</span>
+	<span class="cmt">// 2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881</span>
+	<span class="cmt">// 4b68ab3847feda7d6c62c1fbcbeebfa35eab7351ed5e78f4ddadea5df64b8015</span>
+	<span class="cmt">// false</span>
+	<span class="cmt">// [32]uint8</span>
+}</code></pre></div>
+<p>只差大小写一个字符，摘要几乎一半的二进制位都不同。<code>%x</code> 把数组/切片按十六进制打印，<code>%t</code> 打印布尔，<code>%T</code> 打印类型。</p>
+<h3 id="数组是值类型">数组是值类型 <a class="anchor" href="#数组是值类型" aria-label="锚点">#</a></h3>
+<p>函数调用时，<strong>实参会被复制给形参</strong>。所以把数组传给函数传的是一份完整副本：既低效，函数里改的也只是副本，影响不到调用者。这和很多其他语言把数组当引用传很不一样。</p>
+<p>如果想在函数里修改原数组，传<strong>数组指针</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> zero(ptr *[<span class="num">32</span>]<span class="typ">byte</span>) {
+	<span class="kw">for</span> i := <span class="kw">range</span> ptr {
+		ptr[i] = <span class="num">0</span>
+	}
+}
+
+<span class="cmt">// 更简洁：整个数组赋成零值数组</span>
+<span class="kw">func</span> zero(ptr *[<span class="num">32</span>]<span class="typ">byte</span>) {
+	*ptr = [<span class="num">32</span>]<span class="typ">byte</span>{}
+}</code></pre></div>
+<p>即便如此，数组依然很“死板”：<code>zero</code> 不能接收 <code>*[16]byte</code>，也不能往数组里加元素。所以除了 SHA-256 这种<strong>大小固定且是算法一部分</strong>的场景，函数参数和数据结构里一般都用 Slice。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>写一个函数，计算两个 SHA-256 摘要中不同二进制位的个数（参考 2.6.2 节的 <code>PopCount</code>）。</li>
+<li>写程序对标准输入计算 SHA-256，并支持用命令行 <code>flag</code> 切换成 SHA-384 或 SHA-512。</li>
+</ol></div></div>
+<h2 id="4-2-slice">4.2 Slice <a class="anchor" href="#4-2-slice" aria-label="锚点">#</a></h2>
+<p>Slice（切片）代表<strong>变长序列</strong>，类型写作 <code>[]T</code>。它和数组的语法几乎一样，只是方括号里不写长度。</p>
+<p>Slice 的底层由三部分组成——<strong>指针、长度、容量</strong>：</p>
+<ul>
+<li><strong>指针</strong>：指向底层数组中第一个属于这个 slice 的元素（注意不一定数组的第一个元素）；</li>
+<li><strong>长度</strong>（<code>len</code>）：slice 里当前有多少个元素；</li>
+<li><strong>容量</strong>（<code>cap</code>）：从指针对应的位置到底层数组末尾，一共能容纳多少元素。永远有 <code>len &lt;= cap</code>。</li>
+</ul>
+<p>多个 slice 可以<strong>共享同一个底层数组</strong>，彼此引用的区间可以重叠。看下面一整年的月份数组和两个切片：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">months := [...]<span class="typ">string</span>{<span class="num">1</span>: <span class="str">"January"</span>, <span class="cmt">/* ... */</span>, <span class="num">12</span>: <span class="str">"December"</span>}</code></pre></div>
+<p><code>months</code> 是 <code>[13]string</code>：索引 0 空着（零值空串），1 到 12 是月份。切出第二季度和夏季：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">Q2 := months[<span class="num">4</span>:<span class="num">7</span>]     <span class="cmt">// ["April" "May" "June"]</span>
+summer := months[<span class="num">6</span>:<span class="num">9</span>] <span class="cmt">// ["June" "July" "August"]</span></code></pre></div>
+<figure class="diagram">
+<svg viewBox="0 0 760 300" role="img" aria-label="切片与底层数组的结构示意图">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" class="arrhead"/>
+    </marker>
+  </defs>
+  <text x="8" y="24" class="muted">底层数组 months [13]string</text>
+  <g>
+    <rect x="8" y="38" width="52" height="36" class="box"/><text x="34" y="61" class="txt" text-anchor="middle">0</text>
+    <rect x="60" y="38" width="52" height="36" class="box"/><text x="86" y="61" class="txt" text-anchor="middle">Jan</text>
+    <rect x="112" y="38" width="52" height="36" class="box"/><text x="138" y="61" class="txt" text-anchor="middle">Feb</text>
+    <rect x="164" y="38" width="52" height="36" class="box"/><text x="190" y="61" class="txt" text-anchor="middle">Mar</text>
+    <rect x="216" y="38" width="52" height="36" class="hl"/><text x="242" y="61" class="txt" text-anchor="middle">Apr</text>
+    <rect x="268" y="38" width="52" height="36" class="hl"/><text x="294" y="61" class="txt" text-anchor="middle">May</text>
+    <rect x="320" y="38" width="52" height="36" class="hl2"/><text x="346" y="61" class="txt" text-anchor="middle">Jun</text>
+    <rect x="372" y="38" width="52" height="36" class="hl"/><text x="398" y="61" class="txt" text-anchor="middle">Jul</text>
+    <rect x="424" y="38" width="52" height="36" class="hl"/><text x="450" y="61" class="txt" text-anchor="middle">Aug</text>
+    <rect x="476" y="38" width="52" height="36" class="box"/><text x="502" y="61" class="txt" text-anchor="middle">Sep</text>
+    <rect x="528" y="38" width="52" height="36" class="box"/><text x="554" y="61" class="txt" text-anchor="middle">Oct</text>
+    <rect x="580" y="38" width="52" height="36" class="box"/><text x="606" y="61" class="txt" text-anchor="middle">Nov</text>
+    <rect x="632" y="38" width="52" height="36" class="box"/><text x="658" y="61" class="txt" text-anchor="middle">Dec</text>
+  </g>
+  <text x="216" y="92" class="muted">下标 4</text>
+  <text x="476" y="92" class="muted">下标 8（结束）</text>
+  <text x="640" y="92" class="muted">下标 12（数组末尾）</text>
+<p>  &lt;g&gt;
+    &lt;text x="8" y="150" class="muted"&gt;Q2 = months[4:7]&lt;/text&gt;
+    &lt;rect x="8" y="162" width="300" height="46" class="hbox"/&gt;
+    &lt;text x="60" y="190" class="txt"&gt;ptr&lt;/text&gt;
+    &lt;text x="130" y="190" class="txt"&gt;len = 3&lt;/text&gt;
+    &lt;text x="222" y="190" class="txt"&gt;cap = 9&lt;/text&gt;
+    &lt;line x1="60" y1="162" x2="60" y2="128" class="arr" marker-end="url(#arr)"/&gt;
+    &lt;line x1="60" y1="128" x2="242" y2="96" class="arr"/&gt;
+  &lt;/g&gt;
+  &lt;g&gt;
+    &lt;text x="380" y="150" class="muted"&gt;summer = months[6:9]&lt;/text&gt;
+    &lt;rect x="380" y="162" width="300" height="46" class="hbox"/&gt;
+    &lt;text x="432" y="190" class="txt"&gt;ptr&lt;/text&gt;
+    &lt;text x="502" y="190" class="txt"&gt;len = 3&lt;/text&gt;
+    &lt;text x="594" y="190" class="txt"&gt;cap = 7&lt;/text&gt;
+    &lt;line x1="432" y1="162" x2="432" y2="128" class="arr" marker-end="url(#arr)"/&gt;
+    &lt;line x1="432" y1="128" x2="346" y2="96" class="arr"/&gt;
+  &lt;/g&gt;</p>
+<p>  &lt;text x="8" y="248" class="muted"&gt;Q2 与 summer 共享同一底层数组：修改 summer[0]（即 months[6]）等于修改 Q2[2]。&lt;/text&gt;
+  &lt;text x="8" y="274" class="muted"&gt;summer 的容量是 7：从下标 6 到数组末尾 12，一共能向后扩展 7 个元素。&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 4-1　Slice 由指针、长度、容量三部分组成，多个 Slice 可以共享同一个数组&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
+<p>两个 slice 都包含 <code>June</code>。想找出共同月份，可以双重循环比较，或者用 map（4.3 节）做去重。</p>
+<h3 id="切片表达式与容量">切片表达式与容量 <a class="anchor" href="#切片表达式与容量" aria-label="锚点">#</a></h3>
+<p><code>s[i:j]</code> 创建新 slice，引用 <code>s</code> 的第 <code>i</code> 到第 <code>j−1</code> 个元素（左闭右开），要求 <code>0 ≤ i ≤ j ≤ cap(s)</code>。新 slice 长度是 <code>j−i</code>，<strong>容量从 <code>i</code> 一直到原底层数组末尾</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">fmt.Println(summer[:<span class="num">20</span>]) <span class="cmt">// panic: slice bounds out of range</span>
+
+endlessSummer := summer[:<span class="num">5</span>] <span class="cmt">// 在容量范围内扩展：长度从 3 变成 5</span>
+fmt.Println(endlessSummer)  <span class="cmt">// [June July August September October]</span></code></pre></div>
+<p>注意 <code>summer[:20]</code> 超出了<strong>容量</strong> 7（不是长度 3），所以 panic；而 <code>summer[:5]</code> 虽然超出了长度，但没超过容量，合法且新 slice 变长了。省略 <code>i</code> 等于 0，省略 <code>j</code> 等于 <code>len(s)</code>，所以 <code>months[1:13]</code> 等价于 <code>months[1:]</code>，<code>months[:]</code> 是引用整个数组的切片。</p>
+<p>字符串和 <code>[]byte</code> 的切片 <code>x[m:n]</code> 同理：共享底层数据、不复制，时间复杂度是常数。</p>
+<h3 id="传-slice-就是共享底层数组">传 slice 就是共享底层数组 <a class="anchor" href="#传-slice-就是共享底层数组" aria-label="锚点">#</a></h3>
+<p>slice 值里带着指向底层数组的指针，所以把 slice 传给函数，函数里<strong>通过元素（或切片表达式）修改</strong>会直接影响调用者看到的数据：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// reverse 原地反转一个 int 切片。</span>
+<span class="kw">func</span> reverse(s []<span class="typ">int</span>) {
+	<span class="kw">for</span> i, j := <span class="num">0</span>, <span class="bi">len</span>(s)-<span class="num">1</span>; i &lt; j; i, j = i+<span class="num">1</span>, j-<span class="num">1</span> {
+		s[i], s[j] = s[j], s[i]
+	}
+}
+
+a := [...]<span class="typ">int</span>{<span class="num">0</span>, <span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>}
+reverse(a[:]) <span class="cmt">// 传数组的切片：a 会跟着变</span>
+fmt.Println(a) <span class="cmt">// [5 4 3 2 1 0]</span></code></pre></div>
+<p>利用 <code>reverse</code> 可以把 slice 循环左移 n 位——先反转前 n 个，再反转剩下的，最后整体反转：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">s := []<span class="typ">int</span>{<span class="num">0</span>, <span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>, <span class="num">4</span>, <span class="num">5</span>}
+reverse(s[:<span class="num">2</span>])
+reverse(s[<span class="num">2</span>:])
+reverse(s)
+fmt.Println(s) <span class="cmt">// [2 3 4 5 0 1]</span></code></pre></div>
+<div class="callout callout-warn"><div class="callout-title">传 slice 不等于“任何修改都生效”</div><div class="callout-body"><p>函数里 <code>s[i] = x</code> 会改到底层数组；但如果函数里写 <code>s = append(s, x)</code> 或重新赋值，<strong>只改变了形参这个 slice 头部</strong>，调用者的 slice 长度不会变。所以 <code>append</code> 的结果要赋回去（见 4.2.1）。</p></div></div>
+<h3 id="字面量-2">字面量 <a class="anchor" href="#字面量-2" aria-label="锚点">#</a></h3>
+<p>slice 的字面量像数组，只是不写长度：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">s := []<span class="typ">int</span>{<span class="num">1</span>, <span class="num">2</span>, <span class="num">3</span>}          <span class="cmt">// 隐式创建一个 [3]int，再切出整个</span>
+fmt.Printf(<span class="str">"%T\n"</span>, s)        <span class="cmt">// []int</span></code></pre></div>
+<p>也可以按索引初始化，写法和数组相同。<code>[]int</code> 和 <code>[3]int</code> 是两种类型，别混。</p>
+<h3 id="slice-之间不能比较">slice 之间不能比较 <a class="anchor" href="#slice-之间不能比较" aria-label="锚点">#</a></h3>
+<p>除了和 <code>nil</code> 比较，slice 之间不能用 <code>==</code>——哪怕两个 slice 内容完全一样。要比较只能自己遍历：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> equal(x, y []<span class="typ">string</span>) <span class="typ">bool</span> {
+	<span class="kw">if</span> <span class="bi">len</span>(x) != <span class="bi">len</span>(y) {
+		<span class="kw">return</span> <span class="lit">false</span>
+	}
+	<span class="kw">for</span> i := <span class="kw">range</span> x {
+		<span class="kw">if</span> x[i] != y[i] {
+			<span class="kw">return</span> <span class="lit">false</span>
+		}
+	}
+	<span class="kw">return</span> <span class="lit">true</span>
+}</code></pre></div>
+<p><code>[]byte</code> 是个例外，标准库提供了优化过的 <code>bytes.Equal</code>，还有 <code>slices.Equal</code> 可以比较任意可比较元素类型的切片。为什么 Go 不让 slice 直接支持 <code>==</code>？两个原因：</p>
+<ol>
+<li>slice 元素是间接引用的，slice 甚至可以包含自身（<code>[]interface{}</code> 里放自己），做“深度相等”并不简单高效；</li>
+<li>同一个 slice 值在不同时刻可能指向不同元素（底层数组会被修改、扩容），而 map 的 key 要求值在整个生命周期内稳定——把深度相等当作 <code>==</code> 会和数组的行为不一致，造成困惑。</li>
+</ol>
+<p>所以干脆禁止比较，只允许 <code>s == nil</code> 判断是不是 nil slice。</p>
+<h3 id="nil-slice-与空-slice">nil slice 与空 slice <a class="anchor" href="#nil-slice-与空-slice" aria-label="锚点">#</a></h3>
+<p>零值 slice 就是 <code>nil</code>：没有底层数组，<code>len</code> 和 <code>cap</code> 都是 0。但长度和容量为 0 的 slice 不一定是 nil：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> s []<span class="typ">int</span>     <span class="cmt">// s == nil, len = 0</span>
+s = <span class="lit">nil</span>         <span class="cmt">// s == nil</span>
+s = []<span class="typ">int</span>(<span class="lit">nil</span>)  <span class="cmt">// s == nil：类型转换得到 nil slice</span>
+s = []<span class="typ">int</span>{}     <span class="cmt">// s != nil，但 len = 0：空的非 nil slice</span></code></pre></div>
+<p>判断“slice 是不是空的”，请用 <code>len(s) == 0</code>，不要用 <code>s == nil</code>。在所有常规操作上（<code>len</code>、<code>cap</code>、<code>range</code>、<code>append</code>、<code>copy</code>、传给 <code>reverse</code> 等），nil slice 和空 slice 行为一致，标准库函数通常也按这个约定设计。</p>
+<h3 id="make">make <a class="anchor" href="#make" aria-label="锚点">#</a></h3>
+<p><code>make([]T, len, cap)</code> 创建一个匿名的底层数组并返回引用它的 slice：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="bi">make</span>([]T, <span class="bi">len</span>)
+<span class="bi">make</span>([]T, <span class="bi">len</span>, <span class="bi">cap</span>) <span class="cmt">// 等价于 make([]T, cap)[:len]</span></code></pre></div>
+<p>第一种让 slice 覆盖整个数组；第二种让 slice 只引用数组前 <code>len</code> 个元素，但容量是 <code>cap</code>，多出来的位置留给以后 <code>append</code> 增长用。</p>
+<h3 id="4-2-1-append-函数">4.2.1 append 函数 <a class="anchor" href="#4-2-1-append-函数" aria-label="锚点">#</a></h3>
+<p><code>append</code> 往 slice 末尾追加元素（一个或多个），返回新的 slice：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> runes []<span class="typ">rune</span>
+<span class="kw">for</span> _, r := <span class="kw">range</span> <span class="str">"Hello, 世界"</span> {
+	runes = <span class="bi">append</span>(runes, r)
+}
+fmt.Printf(<span class="str">"%q\n"</span>, runes) <span class="cmt">// ['H' 'e' 'l' 'l' 'o' ',' ' ' '世' '界']</span></code></pre></div>
+<p>特殊场景可以一步到位：<code>[]rune("Hello, 世界")</code>。但理解 <code>append</code> 的底层行为非常重要——它是 slice 用法的核心。自己实现一个只支持 <code>[]int</code> 的 <code>appendInt</code> 来看看里面发生了什么：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> appendInt(x []<span class="typ">int</span>, y <span class="typ">int</span>) []<span class="typ">int</span> {
+	<span class="kw">var</span> z []<span class="typ">int</span>
+	zlen := <span class="bi">len</span>(x) + <span class="num">1</span>
+	<span class="kw">if</span> zlen &lt;= <span class="bi">cap</span>(x) {
+		<span class="cmt">// 容量够：直接在原数组上扩展</span>
+		z = x[:zlen]
+	} <span class="kw">else</span> {
+		<span class="cmt">// 容量不够：分配一个新数组</span>
+		zcap := zlen
+		<span class="kw">if</span> zcap &lt; <span class="num">2</span>*<span class="bi">len</span>(x) { <span class="cmt">// 长度翻倍，保证均摊 O(1)</span>
+			zcap = <span class="num">2</span> * <span class="bi">len</span>(x)
+		}
+		z = <span class="bi">make</span>([]<span class="typ">int</span>, zlen, zcap)
+		<span class="bi">copy</span>(z, x) <span class="cmt">// 把旧元素复制过去</span>
+	}
+	z[<span class="bi">len</span>(x)] = y
+	<span class="kw">return</span> z
+}</code></pre></div>
+<p>分两种情况：</p>
+<ul>
+<li><strong>容量够</strong>（<code>zlen &lt;= cap(x)</code>）：把切片往前延长一位，<code>z</code> 和 <code>x</code> 共享同一个底层数组；</li>
+<li><strong>容量不够</strong>：重新分配一个更大的数组，把 <code>x</code> 的元素复制过去，再写入 <code>y</code>，此时 <code>z</code> 和 <code>x</code> 指向不同的数组。</li>
+</ul>
+<p><code>copy(dst, src)</code> 把源 slice 的元素复制到目标，返回复制的元素个数（等于两者长度的较小值），目标区域可以比源大，也可以重叠。下面用一个循环观察容量变化：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	<span class="kw">var</span> x, y []<span class="typ">int</span>
+	<span class="kw">for</span> i := <span class="num">0</span>; i &lt; <span class="num">10</span>; i++ {
+		y = appendInt(x, i)
+		fmt.Printf(<span class="str">"%d cap=%d\t%v\n"</span>, i, <span class="bi">cap</span>(y), y)
+		x = y
+	}
+}</code></pre></div>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">0 cap=1    [0]
+1 cap=2    [0 1]
+2 cap=4    [0 1 2]
+3 cap=4    [0 1 2 3]
+4 cap=8    [0 1 2 3 4]
+5 cap=8    [0 1 2 3 4 5]
+6 cap=8    [0 1 2 3 4 5 6]
+7 cap=8    [0 1 2 3 4 5 6 7]
+8 cap=16   [0 1 2 3 4 5 6 7 8]
+9 cap=16   [0 1 2 3 4 5 6 7 8 9]</code></pre></div>
+<p>每次容量翻倍，重分配和复制的次数被摊薄，所以追加一个元素<strong>平均</strong>是常数时间。内置的 <code>append</code> 增长策略更复杂（现在还考虑了大 slice 的增长率），通常也不保证每次容量翻倍。</p>
+<p>关键结论：<strong>我们无法预知 <code>append</code> 有没有重新分配底层数组</strong>，也就无法预知新旧 slice 是否还共享。所以标准用法永远是把结果赋回原变量：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">runes = <span class="bi">append</span>(runes, r)</code></pre></div>
+<p><code>append</code> 可以一次追多个，甚至把另一个 slice 整个追加进来（末尾加 <code>...</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> x []<span class="typ">int</span>
+x = <span class="bi">append</span>(x, <span class="num">1</span>)
+x = <span class="bi">append</span>(x, <span class="num">2</span>, <span class="num">3</span>)
+x = <span class="bi">append</span>(x, <span class="num">4</span>, <span class="num">5</span>, <span class="num">6</span>)
+x = <span class="bi">append</span>(x, x...) <span class="cmt">// 追加 x 自身</span>
+fmt.Println(x)      <span class="cmt">// [1 2 3 4 5 6 1 2 3 4 5 6]</span></code></pre></div>
+<p>从 slice 的头部结构看，为什么每次扩容都要把返回值赋回去就一清二楚了：slice 不只是“指向数组的指针”，它是一个<strong>包含指针、长度、容量的结构体值</strong>。函数参数传的是这个结构体的拷贝，改元素会共享，改长度容量只影响副本：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> IntSlice <span class="kw">struct</span> {
+	ptr      *<span class="typ">int</span>
+	<span class="bi">len</span>, <span class="bi">cap</span> <span class="typ">int</span>
+}</code></pre></div>
+<h3 id="4-2-2-slice-内存技巧">4.2.2 Slice 内存技巧 <a class="anchor" href="#4-2-2-slice-内存技巧" aria-label="锚点">#</a></h3>
+<p>slice 的“共享底层数组”特性可以拿来做原地算法，省去分配新数组。</p>
+<p><strong>原地过滤</strong>：<code>nonempty</code> 删除 <code>[]string</code> 里的空字符串，直接复用输入的底层数组：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// nonempty 返回只含非空字符串的切片，会修改底层数组。</span>
+<span class="kw">func</span> nonempty(strings []<span class="typ">string</span>) []<span class="typ">string</span> {
+	i := <span class="num">0</span>
+	<span class="kw">for</span> _, s := <span class="kw">range</span> strings {
+		<span class="kw">if</span> s != <span class="str">""</span> {
+			strings[i] = s
+			i++
+		}
+	}
+	<span class="kw">return</span> strings[:i]
+}</code></pre></div>
+<p>输出切片和输入共享数组，所以<strong>原来的数据会被覆盖</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">data := []<span class="typ">string</span>{<span class="str">"one"</span>, <span class="str">""</span>, <span class="str">"three"</span>}
+fmt.Printf(<span class="str">"%q\n"</span>, nonempty(data)) <span class="cmt">// ["one" "three"]</span>
+fmt.Printf(<span class="str">"%q\n"</span>, data)           <span class="cmt">// ["one" "three" "three"]</span></code></pre></div>
+<p>通常写 <code>data = nonempty(data)</code>。用 <code>append</code> 也能实现同样效果，因为 <code>strings[:0]</code> 和 <code>strings</code> 共享数组：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> nonempty2(strings []<span class="typ">string</span>) []<span class="typ">string</span> {
+	out := strings[:<span class="num">0</span>] <span class="cmt">// 长度为 0，容量不变</span>
+	<span class="kw">for</span> _, s := <span class="kw">range</span> strings {
+		<span class="kw">if</span> s != <span class="str">""</span> {
+			out = <span class="bi">append</span>(out, s)
+		}
+	}
+	<span class="kw">return</span> out
+}</code></pre></div>
+<p><strong>用 slice 模拟栈</strong>：空 slice 是空栈，<code>append</code> 压栈，最后一个元素是栈顶，缩短切片弹栈：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">stack = <span class="bi">append</span>(stack, v)       <span class="cmt">// push v</span>
+top := stack[<span class="bi">len</span>(stack)-<span class="num">1</span>]     <span class="cmt">// 栈顶</span>
+stack = stack[:<span class="bi">len</span>(stack)-<span class="num">1</span>]   <span class="cmt">// pop</span></code></pre></div>
+<p><strong>删除元素</strong>。保持顺序：用 <code>copy</code> 把后面的元素整体左移一位，再缩短：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> remove(slice []<span class="typ">int</span>, i <span class="typ">int</span>) []<span class="typ">int</span> {
+	<span class="bi">copy</span>(slice[i:], slice[i+<span class="num">1</span>:])
+	<span class="kw">return</span> slice[:<span class="bi">len</span>(slice)-<span class="num">1</span>]
+}
+
+s := []<span class="typ">int</span>{<span class="num">5</span>, <span class="num">6</span>, <span class="num">7</span>, <span class="num">8</span>, <span class="num">9</span>}
+fmt.Println(remove(s, <span class="num">2</span>)) <span class="cmt">// [5 6 8 9]</span></code></pre></div>
+<p>不要求顺序：把最后一个元素复制到被删位置，再缩短，少一次移动：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> remove(slice []<span class="typ">int</span>, i <span class="typ">int</span>) []<span class="typ">int</span> {
+	slice[i] = slice[<span class="bi">len</span>(slice)-<span class="num">1</span>]
+	<span class="kw">return</span> slice[:<span class="bi">len</span>(slice)-<span class="num">1</span>]
+}
+
+s := []<span class="typ">int</span>{<span class="num">5</span>, <span class="num">6</span>, <span class="num">7</span>, <span class="num">8</span>, <span class="num">9</span>}
+fmt.Println(remove(s, <span class="num">2</span>)) <span class="cmt">// [5 6 9 8]</span></code></pre></div>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>重写 <code>reverse</code>，用数组指针代替 slice。</li>
+<li>写 <code>rotate(s []int, n int)</code>，只用一次循环完成循环左移。</li>
+<li>原地删除 <code>[]string</code> 中相邻的重复字符串。</li>
+<li>原地把 UTF-8 编码的 <code>[]byte</code> 中相邻的空白（<code>unicode.IsSpace</code>）替换成一个空格。</li>
+<li>原地反转 UTF-8 编码的 <code>[]byte</code>（提示：按 rune 边界交换，而不是按字节），不分配额外内存。</li>
+</ol></div></div>
+<h2 id="4-3-map">4.3 Map <a class="anchor" href="#4-3-map" aria-label="锚点">#</a></h2>
+<p>哈希表是“键 → 值”的集合，所有键互不相同，查找、更新、删除平均是常数时间。Go 的 map 是哈希表的引用，类型写作 <code>map[K]V</code>：</p>
+<ul>
+<li><code>K</code> 必须支持 <code>==</code> 比较（整数、字符串、指针、结构体、数组都可以；slice、map、函数不行）。浮点数能比较，但最好别当 key——NaN 和谁都不相等；</li>
+<li><code>V</code> 可以是任意类型。</li>
+</ul>
+<h3 id="创建-访问-删除">创建、访问、删除 <a class="anchor" href="#创建-访问-删除" aria-label="锚点">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ages := <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>)             <span class="cmt">// 空 map</span>
+ages := <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>{                  <span class="cmt">// 字面量</span>
+	<span class="str">"alice"</span>:   <span class="num">31</span>,
+	<span class="str">"charlie"</span>: <span class="num">34</span>,
+}
+ages := <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>{}                 <span class="cmt">// 空的非 nil map</span>
+
+ages[<span class="str">"alice"</span>] = <span class="num">32</span>                       <span class="cmt">// 写入</span>
+fmt.Println(ages[<span class="str">"alice"</span>])               <span class="cmt">// 读取</span>
+<span class="bi">delete</span>(ages, <span class="str">"alice"</span>)                    <span class="cmt">// 删除</span></code></pre></div>
+<p><strong>访问不存在的键不会报错</strong>，返回值类型的零值。所以 <code>ages["bob"]++</code> 对不存在的 <code>"bob"</code> 也能正常工作（读出 0、加一、写回 1）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ages[<span class="str">"bob"</span>] = ages[<span class="str">"bob"</span>] + <span class="num">1</span>
+ages[<span class="str">"bob"</span>] += <span class="num">1</span>
+ages[<span class="str">"bob"</span>]++</code></pre></div>
+<p>但 <strong>map 元素不是变量</strong>，不能取地址：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">_ = &amp;ages[<span class="str">"bob"</span>] <span class="cmt">// 编译错误：cannot take address of map element</span></code></pre></div>
+<p>因为 map 扩容时会搬到更大的内存，原来元素的地址会失效，干脆不允许取。</p>
+<h3 id="遍历与排序">遍历与排序 <a class="anchor" href="#遍历与排序" aria-label="锚点">#</a></h3>
+<p><code>range</code> 遍历 map，每次得到键和值。<strong>遍历顺序是不确定的</strong>，而且每次运行都可能不同——这是故意设计的，防止程序依赖某个顺序。</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">for</span> name, age := <span class="kw">range</span> ages {
+	fmt.Printf(<span class="str">"%s\t%d\n"</span>, name, age)
+}</code></pre></div>
+<p>要按顺序输出，就先把键取出来排序（<code>sort.Strings</code> 或 <code>slices.Sort</code>）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">"sort"</span>
+
+names := <span class="bi">make</span>([]<span class="typ">string</span>, <span class="num">0</span>, <span class="bi">len</span>(ages)) <span class="cmt">// 预分配容量，避免 append 扩容</span>
+<span class="kw">for</span> name := <span class="kw">range</span> ages {
+	names = <span class="bi">append</span>(names, name)
+}
+sort.Strings(names)
+<span class="kw">for</span> _, name := <span class="kw">range</span> names {
+	fmt.Printf(<span class="str">"%s\t%d\n"</span>, name, ages[name])
+}</code></pre></div>
+<h3 id="nil-map">nil map <a class="anchor" href="#nil-map" aria-label="锚点">#</a></h3>
+<p>map 的零值是 <code>nil</code>，即没有引用任何哈希表：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> ages <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>
+fmt.Println(ages == <span class="lit">nil</span>)    <span class="cmt">// true</span>
+fmt.Println(<span class="bi">len</span>(ages) == <span class="num">0</span>) <span class="cmt">// true</span></code></pre></div>
+<p>nil map 可以安全地<strong>查找、删除、<code>len</code>、<code>range</code></strong>（行为跟空 map 一样），但<strong>写入会 panic</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">ages[<span class="str">"carol"</span>] = <span class="num">21</span> <span class="cmt">// panic: assignment to entry in nil map</span></code></pre></div>
+<p>写之前必须先创建。</p>
+<h3 id="判断键是否存在">判断键是否存在 <a class="anchor" href="#判断键是否存在" aria-label="锚点">#</a></h3>
+<p>下表语法可以返回两个值：值和一个布尔值 <code>ok</code>，报告键是否真的存在：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">age, ok := ages[<span class="str">"bob"</span>]
+<span class="kw">if</span> !ok {
+	<span class="cmt">// "bob" 不是键，age 是零值 0</span>
+}</code></pre></div>
+<p>常和 <code>if</code> 的初始化语句连用：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">if</span> age, ok := ages[<span class="str">"bob"</span>]; !ok { <span class="cmt">/* ... */</span> }</code></pre></div>
+<p>为什么需要 <code>ok</code>？如果 map 存的就是 0，单看 <code>ages["bob"] == 0</code> 分不清是“键存在、值是 0”还是“键不存在、返回零值”。</p>
+<p>map 之间也不能比较，只能和 <code>nil</code> 比较。判断两个 map 内容相同，必须遍历并借助 <code>ok</code> 区分“不存在”和“值为零”：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> equal(x, y <span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>) <span class="typ">bool</span> {
+	<span class="kw">if</span> <span class="bi">len</span>(x) != <span class="bi">len</span>(y) {
+		<span class="kw">return</span> <span class="lit">false</span>
+	}
+	<span class="kw">for</span> k, xv := <span class="kw">range</span> x {
+		<span class="kw">if</span> yv, ok := y[k]; !ok || yv != xv {
+			<span class="kw">return</span> <span class="lit">false</span>
+		}
+	}
+	<span class="kw">return</span> <span class="lit">true</span>
+}</code></pre></div>
+<h3 id="map-当集合用">map 当集合用 <a class="anchor" href="#map-当集合用" aria-label="锚点">#</a></h3>
+<p>Go 没有内置 set 类型。map 的键不重复，<code>map[string]bool</code> 就能当字符串集合。下面的 <code>dedup</code> 逐行读标准输入，只打印第一次出现的行：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	seen := <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">bool</span>) <span class="cmt">// 字符串集合</span>
+	input := bufio.NewScanner(os.Stdin)
+	<span class="kw">for</span> input.Scan() {
+		line := input.Text()
+		<span class="kw">if</span> !seen[line] {
+			seen[line] = <span class="lit">true</span>
+			fmt.Println(line)
+		}
+	}
+	<span class="kw">if</span> err := input.Err(); err != <span class="lit">nil</span> {
+		fmt.Fprintf(os.Stderr, <span class="str">"dedup: %v\n"</span>, err)
+		os.Exit(<span class="num">1</span>)
+	}
+}</code></pre></div>
+<h3 id="键不能比较怎么办">键不能比较怎么办 <a class="anchor" href="#键不能比较怎么办" aria-label="锚点">#</a></h3>
+<p>如果想把 slice 当键，可以写一个<strong>辅助函数</strong>把 slice 编码成 string（或任意可比较类型），并保证 <code>x</code> 和 <code>y</code> 相等当且仅当 <code>k(x) == k(y)</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> m = <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">int</span>)
+
+<span class="kw">func</span> k(list []<span class="typ">string</span>) <span class="typ">string</span> { <span class="kw">return</span> fmt.Sprintf(<span class="str">"%q"</span>, list) }
+
+<span class="kw">func</span> Add(list []<span class="typ">string</span>)       { m[k(list)]++ }
+<span class="kw">func</span> Count(list []<span class="typ">string</span>) <span class="typ">int</span> { <span class="kw">return</span> m[k(list)] }</code></pre></div>
+<p><code>%q</code> 会给每个字符串加引号，<code>["a" "b"]</code> 和 <code>["a b"]</code> 不会撞车。同样的思路适用于任何不可比较的键类型，也适用于“自定义相等规则”（比如忽略大小写的字符串）。</p>
+<h3 id="例-统计-unicode-字符">例：统计 Unicode 字符 <a class="anchor" href="#例-统计-unicode-字符" aria-label="锚点">#</a></h3>
+<p>下面的程序统计输入中每个 Unicode 码点出现的次数，以及不同 UTF-8 编码长度（1 到 4 字节）的字符各有多少：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Charcount 统计 Unicode 字符的出现次数。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"bufio"</span>
+	<span class="str">"fmt"</span>
+	<span class="str">"io"</span>
+	<span class="str">"os"</span>
+	<span class="str">"unicode"</span>
+	<span class="str">"unicode/utf8"</span>
+)
+
+<span class="kw">func</span> main() {
+	counts := <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">rune</span>]<span class="typ">int</span>)    <span class="cmt">// 每个字符的计数</span>
+	<span class="kw">var</span> utflen [utf8.UTFMax + <span class="num">1</span>]<span class="typ">int</span> <span class="cmt">// 各种 UTF-8 编码长度的字符数</span>
+	invalid := <span class="num">0</span>                    <span class="cmt">// 无效 UTF-8 字节数</span>
+
+	in := bufio.NewReader(os.Stdin)
+	<span class="kw">for</span> {
+		r, n, err := in.ReadRune() <span class="cmt">// 返回字符、字节数、错误</span>
+		<span class="kw">if</span> err == io.EOF {
+			<span class="kw">break</span>
+		}
+		<span class="kw">if</span> err != <span class="lit">nil</span> {
+			fmt.Fprintf(os.Stderr, <span class="str">"charcount: %v\n"</span>, err)
+			os.Exit(<span class="num">1</span>)
+		}
+		<span class="kw">if</span> r == unicode.ReplacementChar &amp;&amp; n == <span class="num">1</span> {
+			invalid++
+			<span class="kw">continue</span>
+		}
+		counts[r]++
+		utflen[n]++
+	}
+	fmt.Printf(<span class="str">"rune\tcount\n"</span>)
+	<span class="kw">for</span> c, n := <span class="kw">range</span> counts {
+		fmt.Printf(<span class="str">"%q\t%d\n"</span>, c, n)
+	}
+	fmt.Print(<span class="str">"\nlen\tcount\n"</span>)
+	<span class="kw">for</span> i, n := <span class="kw">range</span> utflen {
+		<span class="kw">if</span> i &gt; <span class="num">0</span> {
+			fmt.Printf(<span class="str">"%d\t%d\n"</span>, i, n)
+		}
+	}
+	<span class="kw">if</span> invalid &gt; <span class="num">0</span> {
+		fmt.Printf(<span class="str">"\n%d invalid UTF-8 characters\n"</span>, invalid)
+	}
+}</code></pre></div>
+<p><code>ReadRune</code> 解码一个 UTF-8 字符，返回 <code>rune</code> 值、编码长度和错误。无效字节返回 <code>unicode.ReplacementChar</code> 且 <code>n == 1</code>。编码长度只有 1 到 4 四种，用数组比 map 更合适。<code>range</code> 遍历 map 打印 <code>counts</code> 的顺序不固定，想稳定输出可以像上面那样先排序键。</p>
+<h3 id="嵌套-map">嵌套 map <a class="anchor" href="#嵌套-map" aria-label="锚点">#</a></h3>
+<p>map 的值也可以是 map 或 slice。下面用 <code>map[string]map[string]bool</code> 表示有向图（从某节点到一组目标节点的边）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> graph = <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">bool</span>)
+
+<span class="kw">func</span> addEdge(from, to <span class="typ">string</span>) {
+	edges := graph[from]
+	<span class="kw">if</span> edges == <span class="lit">nil</span> {
+		edges = <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="typ">bool</span>)
+		graph[from] = edges
+	}
+	edges[to] = <span class="lit">true</span>
+}
+
+<span class="kw">func</span> hasEdge(from, to <span class="typ">string</span>) <span class="typ">bool</span> {
+	<span class="kw">return</span> graph[from][to]
+}</code></pre></div>
+<p><code>addEdge</code> 里“需要时才 <code>make</code> 内层 map”叫<strong>惰性初始化</strong>，是嵌套 map 的惯用写法。<code>hasEdge</code> 利用了零值：即使 <code>from</code> 根本没有出边，<code>graph[from]</code> 是 nil map，<code>nil map[to]</code> 返回 <code>false</code>，不会 panic。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>修改 <code>charcount</code>，用 <code>unicode.IsLetter</code>、<code>unicode.IsDigit</code> 等统计字母、数字等不同类别的字符数。</li>
+<li>写 <code>wordfreq</code> 统计输入中每个单词出现的频率：<code>input.Split(bufio.ScanWords)</code> 可以按单词切分输入。</li>
+</ol></div></div>
+<h2 id="4-4-结构体">4.4 结构体 <a class="anchor" href="#4-4-结构体" aria-label="锚点">#</a></h2>
+<p>结构体把若干任意类型的值聚合成一个整体，每个值叫<strong>字段</strong>（field）。比如员工记录：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Employee <span class="kw">struct</span> {
+	ID        <span class="typ">int</span>
+	Name      <span class="typ">string</span>
+	Address   <span class="typ">string</span>
+	DoB       time.Time
+	Position  <span class="typ">string</span>
+	Salary    <span class="typ">int</span>
+	ManagerID <span class="typ">int</span>
+}
+
+<span class="kw">var</span> dilbert Employee</code></pre></div>
+<p>字段用点号访问：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">dilbert.Salary -= <span class="num">5000</span>                  <span class="cmt">// 降薪</span>
+position := &amp;dilbert.Position           <span class="cmt">// 取字段地址</span>
+*position = <span class="str">"Senior "</span> + *position       <span class="cmt">// 通过指针修改</span>
+
+<span class="kw">var</span> employeeOfTheMonth *Employee = &amp;dilbert
+employeeOfTheMonth.Position += <span class="str">" (proactive team player)"</span> <span class="cmt">// 指针也用点号，自动解引用</span>
+<span class="cmt">// 等价于 (*employeeOfTheMonth).Position += ...</span></code></pre></div>
+<p>函数可以返回结构体指针：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> EmployeeByID(id <span class="typ">int</span>) *Employee { <span class="cmt">/* ... */</span> }
+
+fmt.Println(EmployeeByID(dilbert.ManagerID).Position)
+id := dilbert.ID
+EmployeeByID(id).Salary = <span class="num">0</span> <span class="cmt">// 可以赋值：*Employee 指向一个变量</span></code></pre></div>
+<p>如果 <code>EmployeeByID</code> 返回值类型 <code>Employee</code> 而不是 <code>*Employee</code>，最后一行就编译不过：函数返回的值不是可取地址的变量。</p>
+<h3 id="声明细节">声明细节 <a class="anchor" href="#声明细节" aria-label="锚点">#</a></h3>
+<p>相邻的同类型字段可以合并到一行：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Employee <span class="kw">struct</span> {
+	ID            <span class="typ">int</span>
+	Name, Address <span class="typ">string</span> <span class="cmt">// 两个字段都是 string</span>
+	DoB           time.Time
+	Position      <span class="typ">string</span>
+	Salary        <span class="typ">int</span>
+	ManagerID     <span class="typ">int</span>
+}</code></pre></div>
+<ul>
+<li><strong>字段顺序有意义的</strong>：交换 <code>Name</code> 和 <code>Address</code> 的顺序得到的是另一个结构体类型。</li>
+<li><strong>首字母大写的字段导出</strong>，小写的只在包内可见；一个结构体可以同时有导出和未导出字段。</li>
+</ul>
+<h3 id="递归结构体">递归结构体 <a class="anchor" href="#递归结构体" aria-label="锚点">#</a></h3>
+<p>结构体 <code>S</code> 不能直接包含自己（<code>type S struct { next S }</code> 非法，因为大小会无限大），但可以包含 <code>*S</code> 指针。这样就能构造链表、树之类的递归数据结构。下面的例子用二叉树实现插入排序：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> tree <span class="kw">struct</span> {
+	value       <span class="typ">int</span>
+	left, right *tree
+}
+
+<span class="cmt">// Sort 原地对 values 排序。</span>
+<span class="kw">func</span> Sort(values []<span class="typ">int</span>) {
+	<span class="kw">var</span> root *tree
+	<span class="kw">for</span> _, v := <span class="kw">range</span> values {
+		root = add(root, v)
+	}
+	appendValues(values[:<span class="num">0</span>], root) <span class="cmt">// 把排好序的值写回原切片</span>
+}
+
+<span class="cmt">// appendValues 按中序遍历把 t 的元素追加到 values。</span>
+<span class="kw">func</span> appendValues(values []<span class="typ">int</span>, t *tree) []<span class="typ">int</span> {
+	<span class="kw">if</span> t != <span class="lit">nil</span> {
+		values = appendValues(values, t.left)
+		values = <span class="bi">append</span>(values, t.value)
+		values = appendValues(values, t.right)
+	}
+	<span class="kw">return</span> values
+}
+
+<span class="kw">func</span> add(t *tree, value <span class="typ">int</span>) *tree {
+	<span class="kw">if</span> t == <span class="lit">nil</span> {
+		t = <span class="bi">new</span>(tree)
+		t.value = value
+		<span class="kw">return</span> t
+	}
+	<span class="kw">if</span> value &lt; t.value {
+		t.left = add(t.left, value)
+	} <span class="kw">else</span> {
+		t.right = add(t.right, value)
+	}
+	<span class="kw">return</span> t
+}</code></pre></div>
+<p><code>appendValues(values[:0], root)</code> 利用长度为 0、共享原数组的切片，把中序遍历（正好是升序）的结果写回原切片，不额外分配。</p>
+<h3 id="零值与空结构体">零值与空结构体 <a class="anchor" href="#零值与空结构体" aria-label="锚点">#</a></h3>
+<p>结构体的零值是每个字段都是零值。设计类型时，最好让零值直接可用——<code>bytes.Buffer</code> 的零值就是空缓冲区，<code>sync.Mutex</code> 的零值就是未加锁状态（第 9 章），这些都不需要构造函数。</p>
+<p>没有任何字段的结构体写作 <code>struct{}</code>，它的大小为 0。用来做 <code>map[string]struct{}</code> 的集合值，可以强调“我只关心键”：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">seen := <span class="bi">make</span>(<span class="kw">map</span>[<span class="typ">string</span>]<span class="kw">struct</span>{})
+<span class="kw">if</span> _, ok := seen[s]; !ok {
+	seen[s] = <span class="kw">struct</span>{}{}
+	<span class="cmt">// 第一次见到 s</span>
+}</code></pre></div>
+<h3 id="4-4-1-结构体字面值">4.4.1 结构体字面值 <a class="anchor" href="#4-4-1-结构体字面值" aria-label="锚点">#</a></h3>
+<p>结构体字面值有两种写法。<strong>按位置</strong>（必须按字段声明顺序写全）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Point <span class="kw">struct</span>{ X, Y <span class="typ">int</span> }
+p := Point{<span class="num">1</span>, <span class="num">2</span>}</code></pre></div>
+<p>位置写法要求读者记住字段顺序，结构体一改就编译失败，所以一般只在包内部或字段很少且排列固定的类型上用（比如 <code>image.Point{x, y}</code>、<code>color.RGBA{r, g, b, a}</code>）。</p>
+<p><strong>按字段名</strong>更常用，可以只写一部分（其余取零值），顺序随意：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">anim := gif.GIF{LoopCount: nframes}
+p2 := Point{Y: <span class="num">2</span>} <span class="cmt">// X 为零值 0</span></code></pre></div>
+<p>两种写法不能混用。跨包时，两种写法都<strong>不能设置未导出的字段</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> p
+<span class="kw">type</span> T <span class="kw">struct</span>{ a, b <span class="typ">int</span> } <span class="cmt">// a、b 未导出</span>
+
+<span class="kw">package</span> q
+<span class="kw">var</span> _ = p.T{a: <span class="num">1</span>, b: <span class="num">2</span>} <span class="cmt">// 编译错误：不能引用 a、b</span>
+<span class="kw">var</span> _ = p.T{<span class="num">1</span>, <span class="num">2</span>}       <span class="cmt">// 编译错误：也不能隐式使用未导出字段</span></code></pre></div>
+<h3 id="结构体作为参数">结构体作为参数 <a class="anchor" href="#结构体作为参数" aria-label="锚点">#</a></h3>
+<p>结构体默认按值传递（复制整个结构体）。小结构体直接传值很清晰：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Scale(p Point, factor <span class="typ">int</span>) Point {
+	<span class="kw">return</span> Point{p.X * factor, p.Y * factor}
+}
+fmt.Println(Scale(Point{<span class="num">1</span>, <span class="num">2</span>}, <span class="num">5</span>)) <span class="cmt">// {5 10}</span></code></pre></div>
+<p>大结构体通常传指针：避免复制，而且只有指针才能在函数内部修改原结构体：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Bonus(e *Employee, percent <span class="typ">int</span>) <span class="typ">int</span> {
+	<span class="kw">return</span> e.Salary * percent / <span class="num">100</span>
+}
+
+<span class="kw">func</span> AwardAnnualRaise(e *Employee) {
+	e.Salary = e.Salary * <span class="num">105</span> / <span class="num">100</span>
+}</code></pre></div>
+<p>要用指针时，<code>&amp;Point{1, 2}</code> 可以直接在表达式里创建并取地址，等价于先 <code>new(Point)</code> 再赋值：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">pp := &amp;Point{<span class="num">1</span>, <span class="num">2</span>}</code></pre></div>
+<h3 id="4-4-2-结构体比较">4.4.2 结构体比较 <a class="anchor" href="#4-4-2-结构体比较" aria-label="锚点">#</a></h3>
+<p>如果所有字段都可以比较，结构体就可以用 <code>==</code>、<code>!=</code> 比较，规则是逐个字段比较：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">p := Point{<span class="num">1</span>, <span class="num">2</span>}
+q := Point{<span class="num">2</span>, <span class="num">1</span>}
+fmt.Println(p.X == q.X &amp;&amp; p.Y == q.Y) <span class="cmt">// false</span>
+fmt.Println(p == q)                   <span class="cmt">// false</span></code></pre></div>
+<p>可比较的结构体还能当 map 的键：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> address <span class="kw">struct</span> {
+	hostname <span class="typ">string</span>
+	port     <span class="typ">int</span>
+}
+
+hits := <span class="bi">make</span>(<span class="kw">map</span>[address]<span class="typ">int</span>)
+hits[address{<span class="str">"golang.org"</span>, <span class="num">443</span>}]++</code></pre></div>
+<h3 id="4-4-3-结构体嵌入和匿名成员">4.4.3 结构体嵌入和匿名成员 <a class="anchor" href="#4-4-3-结构体嵌入和匿名成员" aria-label="锚点">#</a></h3>
+<p>假设要做绘图程序，一开始每个图形都平铺所有字段：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Circle <span class="kw">struct</span> {
+	X, Y, Radius <span class="typ">int</span>
+}
+
+<span class="kw">type</span> Wheel <span class="kw">struct</span> {
+	X, Y, Radius, Spokes <span class="typ">int</span>
+}</code></pre></div>
+<p>重复太多，于是把公共部分抽出来：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Point <span class="kw">struct</span>{ X, Y <span class="typ">int</span> }
+
+<span class="kw">type</span> Circle <span class="kw">struct</span> {
+	Center Point
+	Radius <span class="typ">int</span>
+}
+
+<span class="kw">type</span> Wheel <span class="kw">struct</span> {
+	Circle Circle
+	Spokes <span class="typ">int</span>
+}</code></pre></div>
+<p>清晰了，但访问变得啰嗦：<code>w.Circle.Center.X = 8</code>。</p>
+<p>Go 允许<strong>匿名成员</strong>：只写类型名，不写字段名。类型必须是命名类型或指向命名类型的指针：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Circle <span class="kw">struct</span> {
+	Point
+	Radius <span class="typ">int</span>
+}
+
+<span class="kw">type</span> Wheel <span class="kw">struct</span> {
+	Circle
+	Spokes <span class="typ">int</span>
+}</code></pre></div>
+<p>这时可以直接访问里面的字段，编译器自动补全路径：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> w Wheel
+w.X = <span class="num">8</span>      <span class="cmt">// 等价于 w.Circle.Point.X = 8</span>
+w.Y = <span class="num">8</span>
+w.Radius = <span class="num">5</span> <span class="cmt">// 等价于 w.Circle.Radius = 5</span>
+w.Spokes = <span class="num">20</span></code></pre></div>
+<p>匿名成员并不是“没有名字”：它的隐式名字就是类型名（<code>Circle</code>、<code>Point</code>），所以完整路径 <code>w.Circle.Point.X</code> 照样能用。只是点号链里的匿名成员可以省略。</p>
+<p><strong>字面量没有这种简写</strong>，下面的写法都编译不过：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">w = Wheel{<span class="num">8</span>, <span class="num">8</span>, <span class="num">5</span>, <span class="num">20</span>}                       <span class="cmt">// 编译错误：unknown fields</span>
+w = Wheel{X: <span class="num">8</span>, Y: <span class="num">8</span>, Radius: <span class="num">5</span>, Spokes: <span class="num">20</span>} <span class="cmt">// 编译错误：unknown fields</span></code></pre></div>
+<p>必须按类型声明的形状写：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">w = Wheel{Circle{Point{<span class="num">8</span>, <span class="num">8</span>}, <span class="num">5</span>}, <span class="num">20</span>}
+
+w = Wheel{
+	Circle: Circle{
+		Point:  Point{X: <span class="num">8</span>, Y: <span class="num">8</span>},
+		Radius: <span class="num">5</span>,
+	},
+	Spokes: <span class="num">20</span>, <span class="cmt">// 注意：这里的逗号不能省（上面 Radius 那行也是）</span>
+}
+
+fmt.Printf(<span class="str">"%#v\n"</span>, w)
+<span class="cmt">// Wheel{Circle:Circle{Point:Point{X:8, Y:8}, Radius:5}, Spokes:20}</span>
+
+w.X = <span class="num">42</span>
+fmt.Printf(<span class="str">"%#v\n"</span>, w)
+<span class="cmt">// Wheel{Circle:Circle{Point:Point{X:42, Y:8}, Radius:5}, Spokes:20}</span></code></pre></div>
+<p><code>%#v</code> 按 Go 语法形式打印值，结构体会带上字段名。</p>
+<p>两个注意点：</p>
+<ul>
+<li>匿名成员的隐式名字是类型名，所以<strong>同一个结构体里不能有两个同类型的匿名成员</strong>（名字冲突）。</li>
+<li>可见性规则同样适用：如果嵌入的是未导出的 <code>point</code>，在包外部不能访问它的字段，也就不能用简短写法。</li>
+</ul>
+<p>到目前为止，嵌入看起来只是省几层点号的语法糖。它真正的作用在方法上：外层结构体不仅“继承”了匿名成员的字段，还获得了它的<strong>方法</strong>。第 6.3 节会专门讲这个——组合是 Go 实现面向对象复用的核心方式。</p>
+<h2 id="4-5-json">4.5 JSON <a class="anchor" href="#4-5-json" aria-label="锚点">#</a></h2>
+<p>JSON（JavaScript Object Notation）是当下最通用的结构化数据交换格式。Go 标准库的 <code>encoding/json</code> 负责 Go 值和 JSON 之间的转换。</p>
+<p>JSON 的基本类型：数字、布尔值、字符串（双引号、反斜杠转义），以及两种组合类型——<strong>数组</strong>（有序值序列，对应 Go 的数组/slice）和<strong>对象</strong>（字符串到值的映射，对应 Go 的 map[string]T 或结构体）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">JSON</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-json">{
+  "year": 1980,
+  "event": "archery",
+  "medals": ["gold", "silver", "bronze"]
+}</code></pre></div>
+<h3 id="编组-go-json">编组：Go → JSON <a class="anchor" href="#编组-go-json" aria-label="锚点">#</a></h3>
+<p>用一个电影评论程序的数据类型做例子：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Movie <span class="kw">struct</span> {
+	Title  <span class="typ">string</span>
+	Year   <span class="typ">int</span>  <span class="str">`json:"released"`</span>
+	Color  <span class="typ">bool</span> <span class="str">`json:"color,omitempty"`</span>
+	Actors []<span class="typ">string</span>
+}
+
+<span class="kw">var</span> movies = []Movie{
+	{Title: <span class="str">"Casablanca"</span>, Year: <span class="num">1942</span>, Color: <span class="lit">false</span>,
+		Actors: []<span class="typ">string</span>{<span class="str">"Humphrey Bogart"</span>, <span class="str">"Ingrid Bergman"</span>}},
+	{Title: <span class="str">"Cool Hand Luke"</span>, Year: <span class="num">1967</span>, Color: <span class="lit">true</span>,
+		Actors: []<span class="typ">string</span>{<span class="str">"Paul Newman"</span>}},
+	{Title: <span class="str">"Bullitt"</span>, Year: <span class="num">1968</span>, Color: <span class="lit">true</span>,
+		Actors: []<span class="typ">string</span>{<span class="str">"Steve McQueen"</span>, <span class="str">"Jacqueline Bisset"</span>}},
+}</code></pre></div>
+<p>把 Go 值转成 JSON 叫<strong>编组</strong>（marshaling），用 <code>json.Marshal</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">data, err := json.Marshal(movies)
+<span class="kw">if</span> err != <span class="lit">nil</span> {
+	log.Fatalf(<span class="str">"JSON marshaling failed: %s"</span>, err)
+}
+fmt.Printf(<span class="str">"%s\n"</span>, data)</code></pre></div>
+<p>输出是紧凑无缩进的一行（这里为阅读折了行）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">JSON</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-json">[{"Title":"Casablanca","released":1942,"Actors":["Humphrey Bogart","Ingrid Bergman"]},
+{"Title":"Cool Hand Luke","released":1967,"color":true,"Actors":["Paul Newman"]},
+{"Title":"Bullitt","released":1968,"color":true,"Actors":["Steve McQueen","Jacqueline Bisset"]}]</code></pre></div>
+<p>要好看点用 <code>json.MarshalIndent</code>，第二个参数是每行前缀，第三个是缩进：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">data, err := json.MarshalIndent(movies, <span class="str">""</span>, <span class="str">"    "</span>)</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">JSON</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-json">[
+    {
+        "Title": "Casablanca",
+        "released": 1942,
+        "Actors": [
+            "Humphrey Bogart",
+            "Ingrid Bergman"
+        ]
+    },
+    ...
+]</code></pre></div>
+<p>编码规则：</p>
+<ul>
+<li><strong>只有导出的字段才会出现在 JSON 里</strong>（所以字段名要大写），默认用字段名做 JSON 的键。</li>
+<li><strong>结构体标签</strong>（tag）可以改名字和控制行为。标签是写在字段后面的反引号字符串，通常是由空格分隔的 <code>key:"value"</code> 序列：</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go">Year  <span class="typ">int</span>  <span class="str">`json:"released"`</span>
+Color <span class="typ">bool</span> <span class="str">`json:"color,omitempty"`</span></code></pre></div>
+<p><code>json:"released"</code> 把 <code>Year</code> 输出成 <code>"released"</code>；<code>json:"color,omitempty"</code> 把 <code>Color</code> 输出成 <code>"color"</code>，并且<strong>零值（这里是 false）时省略这个键</strong>。所以黑白片 Casablanca 的 JSON 里没有 <code>color</code> 字段。</p>
+<h3 id="解码-json-go">解码：JSON → Go <a class="anchor" href="#解码-json-go" aria-label="锚点">#</a></h3>
+<p>逆操作叫<strong>解码</strong>（unmarshaling），用 <code>json.Unmarshal</code>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> titles []<span class="kw">struct</span>{ Title <span class="typ">string</span> }
+<span class="kw">if</span> err := json.Unmarshal(data, &amp;titles); err != <span class="lit">nil</span> {
+	log.Fatalf(<span class="str">"JSON unmarshaling failed: %s"</span>, err)
+}
+fmt.Println(titles) <span class="cmt">// [{Casablanca} {Cool Hand Luke} {Bullitt}]</span></code></pre></div>
+<p>定义一个只含 <code>Title</code> 的结构体，就能<strong>选择性解码</strong>：JSON 里其他字段会被忽略。注意 <code>Unmarshal</code> 需要传目标的<strong>指针</strong>，它才能把结果写进去。</p>
+<h3 id="实战-查询-github-issue">实战：查询 GitHub Issue <a class="anchor" href="#实战-查询-github-issue" aria-label="锚点">#</a></h3>
+<p>GitHub 提供 JSON 接口。先定义对应的类型：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Package github 提供 GitHub issue 搜索的 Go API。</span>
+<span class="kw">package</span> github
+
+<span class="kw">import</span> <span class="str">"time"</span>
+
+<span class="kw">const</span> IssuesURL = <span class="str">"https://api.github.com/search/issues"</span>
+
+<span class="kw">type</span> IssuesSearchResult <span class="kw">struct</span> {
+	TotalCount <span class="typ">int</span> <span class="str">`json:"total_count"`</span>
+	Items      []*Issue
+}
+
+<span class="kw">type</span> Issue <span class="kw">struct</span> {
+	Number    <span class="typ">int</span>
+	HTMLURL   <span class="typ">string</span> <span class="str">`json:"html_url"`</span>
+	Title     <span class="typ">string</span>
+	State     <span class="typ">string</span>
+	User      *User
+	CreatedAt time.Time <span class="str">`json:"created_at"`</span>
+	Body      <span class="typ">string</span>    <span class="cmt">// Markdown 格式</span>
+}
+
+<span class="kw">type</span> User <span class="kw">struct</span> {
+	Login   <span class="typ">string</span>
+	HTMLURL <span class="typ">string</span> <span class="str">`json:"html_url"`</span>
+}</code></pre></div>
+<p>Go 字段名大写，而 JSON 里有些键是小写下划线（<code>total_count</code>、<code>html_url</code>、<code>created_at</code>），所以用标签把它们对应起来。GitHub 返回的字段比这里多得多，结构体里没定义的会被忽略。</p>
+<p><code>SearchIssues</code> 发起请求并解码响应：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// SearchIssues 查询 GitHub issue。</span>
+<span class="kw">func</span> SearchIssues(terms []<span class="typ">string</span>) (*IssuesSearchResult, <span class="typ">error</span>) {
+	q := url.QueryEscape(strings.Join(terms, <span class="str">" "</span>))
+	resp, err := http.Get(IssuesURL + <span class="str">"?q="</span> + q)
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		<span class="kw">return</span> <span class="lit">nil</span>, err
+	}
+
+	<span class="cmt">// 所有返回路径上都要关闭 resp.Body（第 5 章的 defer 能让这件事更省心）。</span>
+	<span class="kw">if</span> resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		<span class="kw">return</span> <span class="lit">nil</span>, fmt.Errorf(<span class="str">"search query failed: %s"</span>, resp.Status)
+	}
+
+	<span class="kw">var</span> result IssuesSearchResult
+	<span class="kw">if</span> err := json.NewDecoder(resp.Body).Decode(&amp;result); err != <span class="lit">nil</span> {
+		resp.Body.Close()
+		<span class="kw">return</span> <span class="lit">nil</span>, err
+	}
+	resp.Body.Close()
+	<span class="kw">return</span> &amp;result, <span class="lit">nil</span>
+}</code></pre></div>
+<ul>
+<li><code>url.QueryEscape</code> 把查询词里的空格、<code>?</code>、<code>&amp;</code> 等转义，避免拼出错误的 URL。</li>
+<li>这里用流式解码器 <code>json.NewDecoder(resp.Body).Decode(&amp;result)</code>，直接从响应体读，不必先读进 <code>[]byte</code>。对应的还有输出流的 <code>json.NewEncoder</code>。</li>
+</ul>
+<p>命令行主程序把结果打印成简单表格：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Issues 打印匹配查询的 GitHub issue 表格。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"log"</span>
+	<span class="str">"os"</span>
+
+	<span class="str">"gopl.io/ch4/github"</span>
+)
+
+<span class="kw">func</span> main() {
+	result, err := github.SearchIssues(os.Args[<span class="num">1</span>:])
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+	fmt.Printf(<span class="str">"%d issues:\n"</span>, result.TotalCount)
+	<span class="kw">for</span> _, item := <span class="kw">range</span> result.Items {
+		fmt.Printf(<span class="str">"#%-5d %9.9s %.55s\n"</span>,
+			item.Number, item.User.Login, item.Title)
+	}
+}</code></pre></div>
+<p>运行：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">./issues repo:golang/go is:open json decoder</code></pre></div>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">13 issues:
+#5680    eaigner encoding/json: set key converter on en/decoder
+#6050  gopherbot encoding/json: provide tokenizer
+#8658  gopherbot encoding/json: use bufio
+...</code></pre></div>
+<p>GitHub 接口现在要求请求带 <code>User-Agent</code> 头（Go 的 <code>http.Get</code> 默认会带 <code>Go-http-client/1.1</code>，通常能正常工作）；如果频繁请求可能被限流，返回 403，程序会打印 <code>search query failed: 403 Forbidden</code>。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><ol>
+<li>修改 <code>issues</code>，按创建时间把 issue 分组（不到一个月、不到一年、超过一年）。</li>
+<li>用 JSON 接口做一个命令行工具，支持创建、读取、更新、关闭 issue。</li>
+<li>xkcd 也有 JSON 接口（如 <code>https://xkcd.com/571/info.0.json</code>），做一个离线索引并用关键字搜索漫画。</li>
+</ol></div></div>
+<h2 id="4-6-文本和-html-模板">4.6 文本和 HTML 模板 <a class="anchor" href="#4-6-文本和-html-模板" aria-label="锚点">#</a></h2>
+<p>前面用 <code>Printf</code> 拼输出，输出复杂一点就得手写一堆格式动词，而且逻辑和文本混在一起。Go 的 <code>text/template</code> 和 <code>html/template</code> 包允许把<strong>模板</strong>写成带 <code>{{...}}</code> 占位符的字符串或文件，再把数据填进去。</p>
+<h3 id="text-template">text/template <a class="anchor" href="#text-template" aria-label="锚点">#</a></h3>
+<p>先看一个生成 issue 报告的模板：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">const</span> templ = <span class="str">`{{.TotalCount}} issues:
+{{range .Items}}----------------------------------------
+Number: {{.Number}}
+User:   {{.User.Login}}
+Title:  {{.Title | printf "%.64s"}}
+Age:    {{.CreatedAt | daysAgo}} days
+{{end}}`</span></code></pre></div>
+<p>模板里的 <code>{{.}}</code> 叫一个 <strong>action</strong>，<code>.</code> 是<strong>当前值</strong>，初始时是传给模板的数据（这里是 <code>github.IssuesSearchResult</code>）：</p>
+<ul>
+<li><code>{{.TotalCount}}</code> 输出结构体的 <code>TotalCount</code> 字段；</li>
+<li><code>{{range .Items}} ... {{end}}</code> 循环，循环体内 <code>.</code> 变成当前的 <code>*Issue</code>；</li>
+<li><code>{{.Title | printf "%.64s"}}</code> 是<strong>管道</strong>：把一个表达式的结果作为下一个函数的参数，这里用内置函数 <code>printf</code>（等价于 <code>fmt.Sprintf</code>）把标题截到 64 个字符；</li>
+<li><code>{{.CreatedAt | daysAgo}}</code> 调用我们注册的自定义函数：</li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> daysAgo(t time.Time) <span class="typ">int</span> {
+	<span class="kw">return</span> <span class="typ">int</span>(time.Since(t).Hours() / <span class="num">24</span>)
+}</code></pre></div>
+<p><code>CreatedAt</code> 的类型是 <code>time.Time</code> 而不是字符串——JSON 解码时 <code>time.Time</code> 会自动解析标准时间格式，所以能直接传给 <code>daysAgo</code>。</p>
+<p>使用模板分两步：<strong>解析</strong>（只做一次）和<strong>执行</strong>：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> report = template.Must(template.New(<span class="str">"issuelist"</span>).
+	Funcs(template.FuncMap{<span class="str">"daysAgo"</span>: daysAgo}).
+	Parse(templ))
+
+<span class="kw">func</span> main() {
+	result, err := github.SearchIssues(os.Args[<span class="num">1</span>:])
+	<span class="kw">if</span> err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+	<span class="kw">if</span> err := report.Execute(os.Stdout, result); err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+}</code></pre></div>
+<p>调用链的顺序是：<code>template.New</code> 创建模板 → <code>Funcs</code> 注册自定义函数 → <code>Parse</code> 解析模板文本。<code>template.Must</code> 是便利函数：如果解析出错（返回的 error 非 nil），直接 panic——模板写错通常是开发期的致命错误。</p>
+<p>输出：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">13 issues:
+----------------------------------------
+Number: 5680
+User:      eaigner
+Title:     encoding/json: set key converter on en/decoder
+Age:       750 days
+----------------------------------------
+Number: 6050
+User:      gopherbot
+Title:     encoding/json: provide tokenizer
+Age:       695 days
+...</code></pre></div>
+<h3 id="html-template-与自动转义">html/template 与自动转义 <a class="anchor" href="#html-template-与自动转义" aria-label="锚点">#</a></h3>
+<p><code>html/template</code> 的 API 和模板语言与 <code>text/template</code> 完全一样，区别在于它会<strong>根据上下文自动转义</strong> HTML、JS、CSS、URL 中的危险字符。只要 import 换成 <code>html/template</code> 即可：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">import</span> <span class="str">"html/template"</span>
+
+<span class="kw">var</span> issueList = template.Must(template.New(<span class="str">"issuelist"</span>).Parse(<span class="str">`
+&lt;h1&gt;{{.TotalCount}} issues&lt;/h1&gt;
+&lt;table&gt;
+&lt;tr style='text-align: left'&gt;
+  &lt;th&gt;#&lt;/th&gt;
+  &lt;th&gt;State&lt;/th&gt;
+  &lt;th&gt;User&lt;/th&gt;
+  &lt;th&gt;Title&lt;/th&gt;
+&lt;/tr&gt;
+{{range .Items}}
+&lt;tr&gt;
+  &lt;td&gt;&lt;a href='{{.HTMLURL}}'&gt;{{.Number}}&lt;/a&gt;&lt;/td&gt;
+  &lt;td&gt;{{.State}}&lt;/td&gt;
+  &lt;td&gt;&lt;a href='{{.User.HTMLURL}}'&gt;{{.User.Login}}&lt;/a&gt;&lt;/td&gt;
+  &lt;td&gt;&lt;a href='{{.HTMLURL}}'&gt;{{.Title}}&lt;/a&gt;&lt;/td&gt;
+&lt;/tr&gt;
+{{end}}
+&lt;/table&gt;
+`</span>))</code></pre></div>
+<p>如果某个 issue 标题里带 <code>&lt;</code>、<code>&amp;</code> 这些字符，<code>html/template</code> 会把它们转义成 <code>&amp;lt;</code>、<code>&amp;amp;</code>，页面不会乱，更不会让攻击者通过标题注入 HTML 或脚本。用 <code>text/template</code> 拼 HTML 时，标题里的 <code>&lt;script&gt;</code> 就会被浏览器当真执行——这是经典的跨站脚本（XSS）漏洞。</p>
+<p>有时候你<strong>确实</strong>要插入一段可信的 HTML（比如已经清洗过的富文本）。这时用类型 <code>template.HTML</code> 告诉模板“这段不用转义”：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
+	<span class="kw">const</span> templ = <span class="str">`&lt;p&gt;A: {{.A}}&lt;/p&gt;&lt;p&gt;B: {{.B}}&lt;/p&gt;`</span>
+	t := template.Must(template.New(<span class="str">"escape"</span>).Parse(templ))
+	<span class="kw">var</span> data <span class="kw">struct</span> {
+		A <span class="typ">string</span>        <span class="cmt">// 普通字符串，不可信</span>
+		B template.HTML <span class="cmt">// 可信 HTML</span>
+	}
+	data.A = <span class="str">"&lt;b&gt;Hello!&lt;/b&gt;"</span>
+	data.B = <span class="str">"&lt;b&gt;Hello!&lt;/b&gt;"</span>
+	<span class="kw">if</span> err := t.Execute(os.Stdout, data); err != <span class="lit">nil</span> {
+		log.Fatal(err)
+	}
+}</code></pre></div>
+<p>输出：</p>
+<div class="code-block"><div class="code-head"><span class="lang">HTML</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-html">&lt;p&gt;A: &amp;lt;b&amp;gt;Hello!&amp;lt;/b&amp;gt;&lt;/p&gt;&lt;p&gt;B: &lt;b&gt;Hello!&lt;/b&gt;&lt;/p&gt;</code></pre></div>
+<p>A 的标签被转义后原样显示成文字，B 的标签生效变成粗体。除了 <code>template.HTML</code>，还有 <code>template.JS</code>、<code>template.CSS</code>、<code>template.URL</code> 等类型，分别表示“这段内容是可信的 JS/CSS/URL”。<strong>绝对不要</strong>把用户输入直接标成这些类型。</p>
+<p>更多细节用 <code>go doc text/template</code>、<code>go doc html/template</code> 查看。</p>
+<div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>做一个 Web 服务器：接受检索词，调用 GitHub 搜索一次，然后用模板生成 BUG 报告、里程碑和用户信息页面。</p></div></div>
+<h2 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="锚点">#</a></h2>
+<ul>
+<li><strong>数组</strong>长度固定且是类型的一部分，赋值和传参都会复制整个数组；<code>[32]byte</code> 这类定长数据才直接用它，改数组要传 <code>*[N]T</code>。</li>
+<li><strong>Slice</strong> 是“指针 + 长度 + 容量”的结构体值，多个 slice 可以共享底层数组；<code>len</code>、<code>cap</code>、<code>s[i:j]</code>、<code>nil</code> 与空 slice、<code>make</code> 都要分清。</li>
+<li><strong>append</strong> 容量够就原地延长，不够就分配新数组并复制；永远写 <code>s = append(s, x)</code>。<code>copy</code> 可以原地移动元素；借助共享数组可以做过滤、栈、删除等原地技巧。</li>
+<li><strong>Map</strong> 是引用语义的哈希表，键必须可比较；访问不存在的键返回零值，用 <code>age, ok := m[k]</code> 区分；遍历顺序随机；nil map 可读不可写；没有 set 就用 <code>map[K]bool</code>。</li>
+<li><strong>结构体</strong>把字段聚在一起；位置字面量和按名字字面量不能混用；可比较的结构体可作 map 键；匿名嵌入把字段（以及方法）提升到外层。</li>
+<li><strong>JSON</strong>：<code>Marshal</code>/<code>MarshalIndent</code> 编组，<code>Unmarshal</code> 解码，<code>json.NewDecoder</code> 流式解码；只有导出字段参与；用 tag 改名和 <code>omitempty</code>。</li>
+<li><strong>模板</strong>：<code>{{.字段}}</code>、<code>{{range}}</code>、管道 <code>|</code> 和自定义函数；输出 HTML 一律用 <code>html/template</code>，不要用 <code>text/template</code> 拼页面。</li>
+</ul>
+<p>下一章进入<strong>函数</strong>：函数声明、递归、多返回值、错误处理、闭包、<code>defer</code>、<code>panic</code> 和 <code>recover</code>——把代码组织成可复用单元的全部工具都在那里。</p>
+    </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch04" aria-pressed="false">标记本章已读</button></div>
+    <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch03.html"><span>← 上一页</span><strong>第 3 章 基础数据类型</strong></a><a class="pager-next" href="ch05.html"><span>下一页 →</span><strong>第 5 章 函数</strong></a></div></nav>
+    <footer class="footer">
+      <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
+      <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
+    </footer>
+  </main>
+<aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
+<a class="toc-l2" href="#4-1-数组">4.1 数组</a>
+<a class="toc-l3" href="#字面量">字面量</a>
+<a class="toc-l3" href="#比较">比较</a>
+<a class="toc-l3" href="#数组是值类型">数组是值类型</a>
+<a class="toc-l2" href="#4-2-slice">4.2 Slice</a>
+<a class="toc-l3" href="#切片表达式与容量">切片表达式与容量</a>
+<a class="toc-l3" href="#传-slice-就是共享底层数组">传 slice 就是共享底层数组</a>
+<a class="toc-l3" href="#字面量-2">字面量</a>
+<a class="toc-l3" href="#slice-之间不能比较">slice 之间不能比较</a>
+<a class="toc-l3" href="#nil-slice-与空-slice">nil slice 与空 slice</a>
+<a class="toc-l3" href="#make">make</a>
+<a class="toc-l3" href="#4-2-1-append-函数">4.2.1 append 函数</a>
+<a class="toc-l3" href="#4-2-2-slice-内存技巧">4.2.2 Slice 内存技巧</a>
+<a class="toc-l2" href="#4-3-map">4.3 Map</a>
+<a class="toc-l3" href="#创建-访问-删除">创建、访问、删除</a>
+<a class="toc-l3" href="#遍历与排序">遍历与排序</a>
+<a class="toc-l3" href="#nil-map">nil map</a>
+<a class="toc-l3" href="#判断键是否存在">判断键是否存在</a>
+<a class="toc-l3" href="#map-当集合用">map 当集合用</a>
+<a class="toc-l3" href="#键不能比较怎么办">键不能比较怎么办</a>
+<a class="toc-l3" href="#例-统计-unicode-字符">例：统计 Unicode 字符</a>
+<a class="toc-l3" href="#嵌套-map">嵌套 map</a>
+<a class="toc-l2" href="#4-4-结构体">4.4 结构体</a>
+<a class="toc-l3" href="#声明细节">声明细节</a>
+<a class="toc-l3" href="#递归结构体">递归结构体</a>
+<a class="toc-l3" href="#零值与空结构体">零值与空结构体</a>
+<a class="toc-l3" href="#4-4-1-结构体字面值">4.4.1 结构体字面值</a>
+<a class="toc-l3" href="#结构体作为参数">结构体作为参数</a>
+<a class="toc-l3" href="#4-4-2-结构体比较">4.4.2 结构体比较</a>
+<a class="toc-l3" href="#4-4-3-结构体嵌入和匿名成员">4.4.3 结构体嵌入和匿名成员</a>
+<a class="toc-l2" href="#4-5-json">4.5 JSON</a>
+<a class="toc-l3" href="#编组-go-json">编组：Go → JSON</a>
+<a class="toc-l3" href="#解码-json-go">解码：JSON → Go</a>
+<a class="toc-l3" href="#实战-查询-github-issue">实战：查询 GitHub Issue</a>
+<a class="toc-l2" href="#4-6-文本和-html-模板">4.6 文本和 HTML 模板</a>
+<a class="toc-l3" href="#text-template">text/template</a>
+<a class="toc-l3" href="#html-template-与自动转义">html/template 与自动转义</a>
+<a class="toc-l2" href="#本章收束">本章收束</a>
+</aside>
+</div>
+<button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+<script src="../assets/version-switch.js" defer></script>
+</body>
+</html>
