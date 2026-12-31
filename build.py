@@ -364,6 +364,11 @@ class Renderer:
                     items[-1].append("")
                     j += 1
                     continue
+                nxt = LI_RE.match(lines[k]) if k < n else None
+                if nxt and len(nxt.group(1)) == base and nxt.group(2)[0].isdigit() == ordered:
+                    items[-1].append("")
+                    j += 1
+                    continue
                 break
             m = LI_RE.match(line)
             ind = len(line) - len(line.lstrip())
