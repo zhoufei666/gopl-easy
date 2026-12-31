@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zhoufei666.github.io/gopl-easy/sitemap.xml

@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="第 6 章 方法：方法声明与接收者、指针接收者与值接收者、nil 接收者、结构体嵌入与方法提升、方法值和方法表达式、Bit 数组示例，以及封装的取舍。">
+<meta name="theme-color" content="#00add8">
 <title>第 6 章 方法 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 6 章 方法 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 6 章 方法：方法声明与接收者、指针接收者与值接收者、nil 接收者、结构体嵌入与方法提升、方法值和方法表达式、Bit 数组示例，以及封装的取舍。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch06.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 6 章 方法 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 6 章 方法：方法声明与接收者、指针接收者与值接收者、nil 接收者、结构体嵌入与方法提升、方法值和方法表达式、Bit 数组示例，以及封装的取舍。">
 </head>
-<body>
+<body data-page="ch06">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 <aside id="sidebar" class="sidebar" aria-label="站点目录">
 <div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
@@ -26,12 +38,12 @@
 <a class="side-link" href="front.html">前言与译者序</a>
 </div>
 <div class="side-group">正文</div><div class="side-list">
-<a class="side-link" href="ch01.html">第 1 章 入门</a>
-<a class="side-link" href="ch02.html">第 2 章 程序结构</a>
-<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
-<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
-<a class="side-link" href="ch05.html">第 5 章 函数</a>
-<a class="side-link active" href="ch06.html">第 6 章 方法</a>
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link active" href="ch06.html" aria-current="page" data-read-link="ch06">第 6 章 方法</a>
 <div class="side-subs">
 <a href="#6-1-方法声明">6.1 方法声明</a>
 <a href="#6-2-基于指针对象的方法">6.2 基于指针对象的方法</a>
@@ -41,22 +53,37 @@
 <a href="#6-6-封装">6.6 封装</a>
 <a href="#本章收束">本章收束</a>
 </div>
-<a class="side-link" href="ch07.html">第 7 章 接口</a>
-<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
-<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
-<a class="side-link" href="ch10.html">第 10 章 包和工具</a>
-<a class="side-link" href="ch11.html">第 11 章 测试</a>
-<a class="side-link" href="ch12.html">第 12 章 反射</a>
-<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
 </div>
 <div class="side-group">附录</div><div class="side-list">
 <a class="side-link" href="appendix.html">附录</a>
 </div>
-<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
 </aside>
   <main class="main" id="content">
     <article class="article">
 <h1 id="第-6-章-方法">第 6 章 方法</h1>
+<div class="article-meta">
+<span>约 23 分钟</span>
+<span>6 节</span>
+<span>36 段代码</span>
+<span class="meta-status" data-read-status="ch06">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#6-1-方法声明">6.1 方法声明</a>
+<a href="#6-2-基于指针对象的方法">6.2 基于指针对象的方法</a>
+<a href="#6-3-通过嵌入结构体来扩展类型">6.3 通过嵌入结构体来扩展类型</a>
+<a href="#6-4-方法值和方法表达式">6.4 方法值和方法表达式</a>
+<a href="#6-5-示例-bit-数组">6.5 示例：Bit 数组</a>
+<a href="#6-6-封装">6.6 封装</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
 <blockquote><p>上一章的函数是独立的：<code>f(x)</code> 把 <code>x</code> 作为参数处理。这一章给函数加一个<strong>接收者</strong>：<code>x.f()</code>，让函数“属于”某个类型。这就是<strong>方法</strong>。方法加上第 5 章的接口（下一章），构成了 Go 面向对象编程的全部——没有类、没有继承，只有“给类型绑定行为”和“用嵌入组合类型”。这一章讲方法声明、指针接收者、嵌入、方法值，最后用一个 Bit 数组和一个封装的例子把概念落地。</p></blockquote>
 <h2 id="6-1-方法声明">6.1 方法声明 <a class="anchor" href="#6-1-方法声明" aria-label="锚点">#</a></h2>
 <p>方法就是<strong>在函数名前面多写一个接收者参数</strong>的函数。看一个计算两点距离的例子（可以放在 <code>geometry</code> 包里）：</p>
@@ -113,6 +140,50 @@ fmt.Println(perim.Distance()) <span class="cmt">// 12，3+4+5</span></code></pre
 perim := geometry.Path{{<span class="num">1</span>, <span class="num">1</span>}, {<span class="num">5</span>, <span class="num">1</span>}, {<span class="num">5</span>, <span class="num">4</span>}, {<span class="num">1</span>, <span class="num">1</span>}}
 fmt.Println(geometry.PathDistance(perim)) <span class="cmt">// 12，普通函数要写包名和长函数名</span>
 fmt.Println(perim.Distance())             <span class="cmt">// 12，方法名短，包名也省了</span></code></pre></div>
+<p>把 6.1 的内容放进一个文件就能运行（包名改为 <code>main</code>，不需要任何外部依赖）：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Geometry 演示结构体类型和切片类型上的方法。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+	<span class="str">"math"</span>
+)
+
+<span class="kw">type</span> Point <span class="kw">struct</span>{ X, Y <span class="typ">float64</span> }
+
+<span class="cmt">// Distance 是普通函数。</span>
+<span class="kw">func</span> Distance(p, q Point) <span class="typ">float64</span> {
+	<span class="kw">return</span> math.Hypot(q.X-p.X, q.Y-p.Y)
+}
+
+<span class="cmt">// Distance 是 Point 类型的方法。</span>
+<span class="kw">func</span> (p Point) Distance(q Point) <span class="typ">float64</span> {
+	<span class="kw">return</span> math.Hypot(q.X-p.X, q.Y-p.Y)
+}
+
+<span class="cmt">// Path 是由直线段连接起来的一条路径。</span>
+<span class="kw">type</span> Path []Point
+
+<span class="cmt">// Distance 返回沿路径走过的总距离。</span>
+<span class="kw">func</span> (path Path) Distance() <span class="typ">float64</span> {
+	sum := <span class="num">0.0</span>
+	<span class="kw">for</span> i := <span class="kw">range</span> path {
+		<span class="kw">if</span> i &gt; <span class="num">0</span> {
+			sum += path[i-<span class="num">1</span>].Distance(path[i])
+		}
+	}
+	<span class="kw">return</span> sum
+}
+
+<span class="kw">func</span> main() {
+	p := Point{<span class="num">1</span>, <span class="num">2</span>}
+	q := Point{<span class="num">4</span>, <span class="num">6</span>}
+	fmt.Println(Distance(p, q)) <span class="cmt">// 5，函数调用</span>
+	fmt.Println(p.Distance(q))  <span class="cmt">// 5，方法调用</span>
+
+	perim := Path{{<span class="num">1</span>, <span class="num">1</span>}, {<span class="num">5</span>, <span class="num">1</span>}, {<span class="num">5</span>, <span class="num">4</span>}, {<span class="num">1</span>, <span class="num">1</span>}}
+	fmt.Println(perim.Distance()) <span class="cmt">// 12，3+4+5</span>
+}</code></pre></div>
 <h2 id="6-2-基于指针对象的方法">6.2 基于指针对象的方法 <a class="anchor" href="#6-2-基于指针对象的方法" aria-label="锚点">#</a></h2>
 <p>函数调用的参数是拷贝的。如果方法要<strong>修改接收者</strong>，或者接收者本身很大、不想复制，就用<strong>指针接收者</strong>：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (p *Point) ScaleBy(factor <span class="typ">float64</span>) {
@@ -155,6 +226,25 @@ Point{<span class="num">1</span>, <span class="num">2</span>}.Distance(q) <span 
 <li>小型、不可变的值类型（如 <code>time.Duration</code>、自定义的小坐标值）可以用值接收者。</li>
 <li>把 <code>*T</code> 方法集和 <code>T</code> 方法集的区别记牢——下一章讲接口时会用到（<code>*T</code> 的方法集包含 <code>T</code> 和 <code>*T</code> 的方法；<code>T</code> 的方法集只包含值接收者的方法）。</li>
 </ol>
+<figure class="diagram">
+<svg viewBox="0 0 780 212" role="img" aria-label="类型 T 与 *T 的方法集对比">
+  <text x="8" y="24" class="txt">类型 T 的方法集</text>
+  <rect x="8" y="40" width="342" height="122" rx="10" class="box"/>
+  <rect x="28" y="80" width="302" height="34" rx="6" class="hl"/>
+  <text x="179" y="102" class="txt" text-anchor="middle">值接收者方法：func (T) M()</text>
+  <text x="179" y="138" class="muted" text-anchor="middle">T 的方法集只包含值接收者方法</text>
+  <text x="179" y="156" class="muted" text-anchor="middle">只有 *T 实现了的接口，T 不算实现</text>
+<p>  &lt;text x="412" y="24" class="txt"&gt;类型 *T 的方法集&lt;/text&gt;
+  &lt;rect x="412" y="40" width="360" height="122" rx="10" class="box"/&gt;
+  &lt;rect x="432" y="56" width="320" height="32" rx="6" class="hl"/&gt;
+  &lt;text x="592" y="77" class="txt" text-anchor="middle"&gt;值接收者方法：func (T) M()&lt;/text&gt;
+  &lt;rect x="432" y="96" width="320" height="32" rx="6" class="hl2"/&gt;
+  &lt;text x="592" y="117" class="txt" text-anchor="middle"&gt;指针接收者方法：func (*T) P()&lt;/text&gt;
+  &lt;text x="592" y="148" class="muted" text-anchor="middle"&gt;*T 的方法集包含 T 的全部方法和 *T 自己的方法&lt;/text&gt;</p>
+<p>  &lt;text x="8" y="192" class="muted"&gt;记忆：值方法两边都有，指针方法只有 *T 有。所以需要修改状态的方法，往往决定了这个类型只能以 *T 满足接口。&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 6-1　T 与 *T 的方法集：指针接收者的方法只属于 *T&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
 <p>如果想在<strong>同一个包里</strong>对 <code>Point</code> 的所有方法统一成指针接收者，把 <code>Distance</code> 改成 <code>func (p *Point) Distance(q Point) float64</code> 即可；这时 <code>Point{1, 2}.Distance(q)</code> 就不能调用了，因为字面量不可取地址，但 <code>p.Distance(q)</code> 照常工作。</p>
 <h3 id="6-2-1-nil-也是合法的接收者">6.2.1 nil 也是合法的接收者 <a class="anchor" href="#6-2-1-nil-也是合法的接收者" aria-label="锚点">#</a></h3>
 <p>接收者可以是 <code>nil</code> 指针——和“nil map 可以读”一样，有些类型的零值（nil）本来就有意义。比如用 <code>*IntList</code> 表示整数链表，<code>nil</code> 就是空链表：</p>
@@ -231,6 +321,32 @@ fmt.Println(p.Distance(q.Point)) <span class="cmt">// 5</span>
 p.ScaleBy(<span class="num">2</span>)
 q.ScaleBy(<span class="num">2</span>)
 fmt.Println(p.Distance(q.Point)) <span class="cmt">// 10</span></code></pre></div>
+<figure class="diagram">
+<svg viewBox="0 0 780 262" role="img" aria-label="ColoredPoint 嵌入 Point 后字段和方法被提升">
+  <defs>
+    <marker id="arr6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" class="arrhead"/>
+    </marker>
+  </defs>
+  <rect x="8" y="34" width="472" height="192" rx="10" class="box"/>
+  <text x="24" y="58" class="txt">ColoredPoint 结构体变量</text>
+<p>  &lt;rect x="28" y="76" width="276" height="132" rx="8" class="hl"/&gt;
+  &lt;text x="42" y="98" class="txt"&gt;Point（匿名嵌入字段）&lt;/text&gt;
+  &lt;text x="42" y="122" class="muted"&gt;字段：X, Y float64&lt;/text&gt;
+  &lt;text x="42" y="146" class="muted"&gt;方法：Distance(q Point) float64&lt;/text&gt;
+  &lt;text x="42" y="170" class="muted"&gt;方法：ScaleBy(factor float64)&lt;/text&gt;
+  &lt;text x="42" y="194" class="muted"&gt;字段名就是类型名：p.Point&lt;/text&gt;</p>
+<p>  &lt;rect x="316" y="158" width="148" height="44" rx="8" class="box"/&gt;
+  &lt;text x="390" y="185" class="muted" text-anchor="middle"&gt;Color color.RGBA&lt;/text&gt;</p>
+<p>  &lt;rect x="524" y="88" width="248" height="48" rx="8" class="hl2"/&gt;
+  &lt;text x="648" y="108" class="txt" text-anchor="middle"&gt;p.Distance(q.Point)&lt;/text&gt;
+  &lt;text x="648" y="126" class="muted" text-anchor="middle"&gt;写在 ColoredPoint 上的调用&lt;/text&gt;
+  &lt;line x1="520" y1="112" x2="310" y2="112" class="arr" marker-end="url(#arr6b)"/&gt;
+  &lt;text x="416" y="100" class="muted" text-anchor="middle"&gt;提升：转发到 p.Point.Distance&lt;/text&gt;</p>
+<p>  &lt;text x="8" y="252" class="muted"&gt;注意：q 是 ColoredPoint，不是 Point，所以不能写 p.Distance(q)，必须显式取出 q.Point。&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 6-2　嵌入把内部类型的字段和方法提升到外层：本质是“拥有一个 Point”，不是继承&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
 <div class="callout callout-warn"><div class="callout-title">嵌入不是继承</div><div class="callout-body"><p>熟悉 Java/C++ 的人很容易把 <code>Point</code> 当基类、<code>ColoredPoint</code> 当子类，觉得 <code>ColoredPoint</code> “是一种” <code>Point</code>。不对：<code>p.Distance(q)</code> 编译不过——<code>q</code> 是 <code>ColoredPoint</code>，不是 <code>Point</code>，必须写 <code>q.Point</code> 显式取出内嵌的 <code>Point</code>。精确的说法是 <code>ColoredPoint</code> <strong>拥有一个</strong> <code>Point</code>（has a），并获得了 <code>Point</code> 的方法。</p>
 <p>从实现上看，编译器为提升的方法生成了转发调用的包装方法：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> (p ColoredPoint) Distance(q Point) <span class="typ">float64</span> {
@@ -259,6 +375,13 @@ fmt.Println(*p.Point, *q.Point) <span class="cmt">// {2 2} {2 2}</span></code></
 	color.RGBA
 }</code></pre></div>
 <p>这个类型同时拥有 <code>Point</code> 和 <code>RGBA</code> 的全部方法。编译器解析 <code>p.ScaleBy</code> 这样的选择器时，先找直接定义在 <code>ColoredPoint</code> 上的，再找嵌入字段（以及它们的嵌入字段）提升上来的；同一层级出现同名方法就会二义性报错。</p>
+<p>几个容易踩的细节：</p>
+<ul>
+<li><strong>嵌入字段的名字</strong>就是不带包名和指针符号的类型名：<code>Point</code> 和 <code>*Point</code> 的字段名都是 <code>Point</code>，<code>color.RGBA</code> 的字段名是 <code>RGBA</code>。所以不能同时嵌入 <code>Point</code> 和 <code>*Point</code>（字段重名），也不能同时嵌入两个都叫 <code>T</code> 的类型。</li>
+<li><strong>深度优先、浅层遮蔽深层</strong>：外层直接声明的方法会挡住内层提升上来的同名方法；同一深度有两个同名字段或方法，编译器报 <code>ambiguous selector</code>，必须写全 <code>p.Point.X</code> 或 <code>p.RGBA.R</code> 来消除歧义。</li>
+<li><strong>嵌入指针可以是 nil</strong>：<code>var cp ColoredPoint</code> 里的 <code>cp.Point</code> 是 nil。选择 <code>cp.Distance</code> 没问题（还没解引用），但 <code>cp.ScaleBy(2)</code> 会把 nil 传给 <code>*Point</code> 接收者，方法体里访问 <code>p.X</code> 时 panic。嵌入指针适合“父子对象共享同一个值”的场景，否则用值嵌入更省心。</li>
+<li><strong>也可以嵌入接口</strong>：<code>type Logger struct { io.Writer }</code> 会让 <code>Logger</code> 自动拥有 <code>Write</code> 方法（转发给内部字段），常用来给一个类型“加上”某个接口能力而不必自己实现每个方法。</li>
+</ul>
 <h3 id="小技巧-给匿名结构体-加方法">小技巧：给匿名结构体“加方法” <a class="anchor" href="#小技巧-给匿名结构体-加方法" aria-label="锚点">#</a></h3>
 <p>方法只能定义在命名类型或指向命名类型的指针上。但通过嵌入，可以给<strong>匿名结构体</strong>的变量也用上方法——比如做一个带锁的缓存：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">var</span> (
@@ -303,6 +426,7 @@ scaleP := p.ScaleBy <span class="cmt">// 方法值，绑定的是 &amp;p</span>
 scaleP(<span class="num">2</span>)           <span class="cmt">// p 变成 (2, 4)</span>
 scaleP(<span class="num">3</span>)           <span class="cmt">// p 变成 (6, 12)</span>
 scaleP(<span class="num">10</span>)          <span class="cmt">// p 变成 (60, 120)</span></code></pre></div>
+<p>注意 <code>distanceFromP := p.Distance</code> 在<strong>创建方法值时</strong>就把接收者 <code>p</code> 复制了一份；之后修改 <code>p</code> 不会影响 <code>distanceFromP</code> 看到的值。而 <code>scaleP := p.ScaleBy</code> 保存的是 <code>&amp;p</code>，后续三次 <code>scaleP</code> 都在改同一个变量 <code>p</code>。这个区别在循环里创建方法值时尤其要注意。</p>
 <p>方法值在“需要一个函数值、而你想操作某个绑定对象”时特别顺手。比如 <code>time.AfterFunc</code> 在延迟后调用一个函数，原来得包一层匿名函数：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">type</span> Rocket <span class="kw">struct</span>{ <span class="cmt">/* ... */</span> }
 <span class="kw">func</span> (r *Rocket) Launch() { <span class="cmt">/* ... */</span> }
@@ -425,6 +549,84 @@ fmt.Println(x.Has(<span class="num">9</span>), x.Has(<span class="num">123</span
 fmt.Println(x.String()) <span class="cmt">// {1 9 42 144}：编译器自动 (&amp;x).String()</span>
 fmt.Println(x)          <span class="cmt">// {[4398046511618 0 65536]}：IntSet 没有 String 方法，打印原始字段</span></code></pre></div>
 <p><code>x</code> 本身是 <code>IntSet</code> 值，它的方法集里只有值接收者方法，<strong>没有</strong> <code>String</code>（<code>String</code> 绑在 <code>*IntSet</code> 上）。所以 <code>fmt.Println(x)</code> 只能把内部的 <code>words</code> 切片原样打印出来。把 <code>String</code> 的接收者改成 <code>IntSet</code>（值接收者）就能让 <code>fmt.Println(x)</code> 也打印 <code>{1 9 144}</code>——只读方法用值接收者往往更合适。第 7 章会解释 <code>fmt</code> 背后的接口机制。</p>
+<p>把上面的 <code>IntSet</code>、<code>Has</code>、<code>Add</code>、<code>UnionWith</code>、<code>String</code> 放进一个文件，加上 <code>main</code> 就是完整可运行的程序：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// IntSet 用一个 []uint64 表示非负整数集合。</span>
+<span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"bytes"</span>
+	<span class="str">"fmt"</span>
+)
+
+<span class="kw">type</span> IntSet <span class="kw">struct</span> {
+	words []<span class="typ">uint64</span>
+}
+
+<span class="cmt">// Has 报告集合是否包含非负整数 x。</span>
+<span class="kw">func</span> (s *IntSet) Has(x <span class="typ">int</span>) <span class="typ">bool</span> {
+	word, bit := x/<span class="num">64</span>, <span class="typ">uint</span>(x%<span class="num">64</span>)
+	<span class="kw">return</span> word &lt; <span class="bi">len</span>(s.words) &amp;&amp; s.words[word]&amp;(<span class="num">1</span>&lt;&lt;bit) != <span class="num">0</span>
+}
+
+<span class="cmt">// Add 把非负整数 x 加入集合。</span>
+<span class="kw">func</span> (s *IntSet) Add(x <span class="typ">int</span>) {
+	word, bit := x/<span class="num">64</span>, <span class="typ">uint</span>(x%<span class="num">64</span>)
+	<span class="kw">for</span> word &gt;= <span class="bi">len</span>(s.words) {
+		s.words = <span class="bi">append</span>(s.words, <span class="num">0</span>)
+	}
+	s.words[word] |= <span class="num">1</span> &lt;&lt; bit
+}
+
+<span class="cmt">// UnionWith 把 s 设为 s 和 t 的并集。</span>
+<span class="kw">func</span> (s *IntSet) UnionWith(t *IntSet) {
+	<span class="kw">for</span> i, tword := <span class="kw">range</span> t.words {
+		<span class="kw">if</span> i &lt; <span class="bi">len</span>(s.words) {
+			s.words[i] |= tword
+		} <span class="kw">else</span> {
+			s.words = <span class="bi">append</span>(s.words, tword)
+		}
+	}
+}
+
+<span class="cmt">// String 返回 "{1 2 3}" 形式的字符串。</span>
+<span class="kw">func</span> (s *IntSet) String() <span class="typ">string</span> {
+	<span class="kw">var</span> buf bytes.Buffer
+	buf.WriteByte(<span class="str">'{'</span>)
+	<span class="kw">for</span> i, word := <span class="kw">range</span> s.words {
+		<span class="kw">if</span> word == <span class="num">0</span> {
+			<span class="kw">continue</span>
+		}
+		<span class="kw">for</span> j := <span class="num">0</span>; j &lt; <span class="num">64</span>; j++ {
+			<span class="kw">if</span> word&amp;(<span class="num">1</span>&lt;&lt;<span class="typ">uint</span>(j)) != <span class="num">0</span> {
+				<span class="kw">if</span> buf.Len() &gt; <span class="bi">len</span>(<span class="str">"{"</span>) {
+					buf.WriteByte(<span class="str">' '</span>)
+				}
+				fmt.Fprintf(&amp;buf, <span class="str">"%d"</span>, <span class="num">64</span>*i+j)
+			}
+		}
+	}
+	buf.WriteByte(<span class="str">'}'</span>)
+	<span class="kw">return</span> buf.String()
+}
+
+<span class="kw">func</span> main() {
+	<span class="kw">var</span> x, y IntSet
+	x.Add(<span class="num">1</span>)
+	x.Add(<span class="num">144</span>)
+	x.Add(<span class="num">9</span>)
+	fmt.Println(x.String()) <span class="cmt">// {1 9 144}</span>
+
+	y.Add(<span class="num">9</span>)
+	y.Add(<span class="num">42</span>)
+	fmt.Println(y.String()) <span class="cmt">// {9 42}</span>
+
+	x.UnionWith(&amp;y)
+	fmt.Println(x.String())             <span class="cmt">// {1 9 42 144}</span>
+	fmt.Println(x.Has(<span class="num">9</span>), x.Has(<span class="num">123</span>))   <span class="cmt">// true false</span>
+	fmt.Println(&amp;x)                     <span class="cmt">// {1 9 42 144}：*IntSet 有 String 方法</span>
+	fmt.Println(x)                      <span class="cmt">// {[4398046511618 0 65536]}：值类型没有 String 方法</span>
+}</code></pre></div>
+<p>注意最后两行：<code>fmt.Println(&amp;x)</code> 会调用 <code>(*IntSet).String</code>，而 <code>fmt.Println(x)</code> 打印的是结构体的原始字段——<code>String</code> 方法绑在 <code>*IntSet</code> 上，值类型 <code>IntSet</code> 的方法集里没有它。这正是 6.2 节方法集规则在实际代码里的体现。</p>
 <div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>为 <code>IntSet</code> 实现这些方法：</p>
 <ol>
 <li><code>Len() int</code>、<code>Remove(x int)</code>、<code>Clear()</code>、<code>Copy() *IntSet</code>。</li>
@@ -487,10 +689,12 @@ fmt.Println(x)          <span class="cmt">// {[4398046511618 0 65536]}：IntSet 
 </ul>
 <p>方法解决了“一个类型能做什么”，下一章的<strong>接口</strong>要解决“不同的类型如何用同一种方式对待”——那才是 Go 抽象能力的核心。</p>
     </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch06" aria-pressed="false">标记本章已读</button></div>
     <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch05.html"><span>← 上一页</span><strong>第 5 章 函数</strong></a><a class="pager-next" href="ch07.html"><span>下一页 →</span><strong>第 7 章 接口</strong></a></div></nav>
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
@@ -515,6 +719,7 @@ fmt.Println(x)          <span class="cmt">// {[4398046511618 0 65536]}：IntSet 
 </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>

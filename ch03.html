@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="第 3 章 基础数据类型：整数与位运算、浮点数与精度陷阱、复数、布尔、字符串与 UTF-8、无类型常量与 iota，把 Go 最常用的内置类型讲透。">
+<meta name="theme-color" content="#00add8">
 <title>第 3 章 基础数据类型 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 3 章 基础数据类型 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 3 章 基础数据类型：整数与位运算、浮点数与精度陷阱、复数、布尔、字符串与 UTF-8、无类型常量与 iota，把 Go 最常用的内置类型讲透。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch03.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 3 章 基础数据类型 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 3 章 基础数据类型：整数与位运算、浮点数与精度陷阱、复数、布尔、字符串与 UTF-8、无类型常量与 iota，把 Go 最常用的内置类型讲透。">
 </head>
-<body>
+<body data-page="ch03">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 <aside id="sidebar" class="sidebar" aria-label="站点目录">
 <div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
@@ -26,9 +38,9 @@
 <a class="side-link" href="front.html">前言与译者序</a>
 </div>
 <div class="side-group">正文</div><div class="side-list">
-<a class="side-link" href="ch01.html">第 1 章 入门</a>
-<a class="side-link" href="ch02.html">第 2 章 程序结构</a>
-<a class="side-link active" href="ch03.html">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link active" href="ch03.html" aria-current="page" data-read-link="ch03">第 3 章 基础数据类型</a>
 <div class="side-subs">
 <a href="#3-1-整型">3.1 整型</a>
 <a href="#3-2-浮点数">3.2 浮点数</a>
@@ -38,25 +50,40 @@
 <a href="#3-6-常量">3.6 常量</a>
 <a href="#本章收束">本章收束</a>
 </div>
-<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
-<a class="side-link" href="ch05.html">第 5 章 函数</a>
-<a class="side-link" href="ch06.html">第 6 章 方法</a>
-<a class="side-link" href="ch07.html">第 7 章 接口</a>
-<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
-<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
-<a class="side-link" href="ch10.html">第 10 章 包和工具</a>
-<a class="side-link" href="ch11.html">第 11 章 测试</a>
-<a class="side-link" href="ch12.html">第 12 章 反射</a>
-<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
 </div>
 <div class="side-group">附录</div><div class="side-list">
 <a class="side-link" href="appendix.html">附录</a>
 </div>
-<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
 </aside>
   <main class="main" id="content">
     <article class="article">
 <h1 id="第-3-章-基础数据类型">第 3 章 基础数据类型</h1>
+<div class="article-meta">
+<span>约 26 分钟</span>
+<span>6 节</span>
+<span>55 段代码</span>
+<span class="meta-status" data-read-status="ch03">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#3-1-整型">3.1 整型</a>
+<a href="#3-2-浮点数">3.2 浮点数</a>
+<a href="#3-3-复数">3.3 复数</a>
+<a href="#3-4-布尔型">3.4 布尔型</a>
+<a href="#3-5-字符串">3.5 字符串</a>
+<a href="#3-6-常量">3.6 常量</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
 <blockquote><p>上一章讲的是把名字、变量、类型组织起来的规则，这一章看 Go 内置的“基本材料”：整数、浮点数、复数、布尔值、字符串和常量。这里的知识点看着琐碎，但全是写代码每天要碰的细节：整数除法为什么得 0、字符串长度为什么不是字数、常量怎么会溢出——这一章逐个说清楚。</p></blockquote>
 <h2 id="3-1-整型">3.1 整型 <a class="anchor" href="#3-1-整型" aria-label="锚点">#</a></h2>
 <p>Go 的整数类型按大小和符号分成几组：</p>
@@ -378,6 +405,38 @@ Usage:
 110xxxxx 10xxxxxx                    128–2047       (2 字节)
 1110xxxx 10xxxxxx 10xxxxxx           2048–65535     (3 字节)
 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx  65536–0x10FFFF (4 字节)</code></pre></div>
+<figure class="diagram">
+<svg viewBox="0 0 780 292" role="img" aria-label="UTF-8 的四种字节序列与码点范围">
+  <text x="8" y="22" class="muted">每个方格 = 1 个字节（深色为首字节，浅色为后续字节）</text>
+<p>  &lt;rect x="8" y="38" width="190" height="32" rx="5" class="hl"/&gt;
+  &lt;text x="103" y="59" class="txt" text-anchor="middle"&gt;0xxxxxxx&lt;/text&gt;
+  &lt;text x="222" y="59" class="muted"&gt;0 – 127 · ASCII · 共 1 字节&lt;/text&gt;</p>
+<p>  &lt;rect x="8" y="88" width="168" height="32" rx="5" class="hl"/&gt;
+  &lt;text x="92" y="109" class="txt" text-anchor="middle"&gt;110xxxxx&lt;/text&gt;
+  &lt;rect x="180" y="88" width="168" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="264" y="109" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;text x="368" y="109" class="muted"&gt;128 – 2047 · 共 2 字节&lt;/text&gt;</p>
+<p>  &lt;rect x="8" y="138" width="136" height="32" rx="5" class="hl"/&gt;
+  &lt;text x="76" y="159" class="txt" text-anchor="middle"&gt;1110xxxx&lt;/text&gt;
+  &lt;rect x="148" y="138" width="136" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="216" y="159" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;rect x="288" y="138" width="136" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="356" y="159" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;text x="444" y="159" class="muted"&gt;2048 – 65535 · 常用汉字都在这里 · 共 3 字节&lt;/text&gt;</p>
+<p>  &lt;rect x="8" y="188" width="116" height="32" rx="5" class="hl"/&gt;
+  &lt;text x="66" y="209" class="txt" text-anchor="middle"&gt;11110xxx&lt;/text&gt;
+  &lt;rect x="128" y="188" width="116" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="186" y="209" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;rect x="248" y="188" width="116" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="306" y="209" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;rect x="368" y="188" width="116" height="32" rx="5" class="hbox"/&gt;
+  &lt;text x="426" y="209" class="txt" text-anchor="middle"&gt;10xxxxxx&lt;/text&gt;
+  &lt;text x="500" y="209" class="muted"&gt;65536 – 0x10FFFF · 共 4 字节&lt;/text&gt;</p>
+<p>  &lt;text x="8" y="252" class="muted"&gt;首字节开头的 0 / 110 / 1110 / 11110 直接说明总长度；后续字节一律以 10 开头。&lt;/text&gt;
+  &lt;text x="8" y="274" class="muted"&gt;所以从左向右扫一遍就能切分字符，不需要额外的长度字段，也不会把某个字符的编码错认成另一个字符的开头。&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 3-1　UTF-8 的四种字节序列：前缀位决定长度，后续字节以 10 开头&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
 <p>首字节开头几位说明了总共有几个字节，后续每个字节都以 <code>10</code> 开头。这样设计的收益很大：</p>
 <ul>
 <li><strong>紧凑</strong>且完全兼容 ASCII；</li>
@@ -694,10 +753,12 @@ fmt.Printf(<span class="str">"%T\n"</span>, <span class="str">'\000'</span>) <sp
 </ul>
 <p>下一章把基础类型组装起来：数组、Slice、Map、结构体、JSON 和模板——从此可以描述真正复杂的数据了。</p>
     </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch03" aria-pressed="false">标记本章已读</button></div>
     <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch02.html"><span>← 上一页</span><strong>第 2 章 程序结构</strong></a><a class="pager-next" href="ch04.html"><span>下一页 →</span><strong>第 4 章 复合数据类型</strong></a></div></nav>
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
@@ -726,6 +787,7 @@ fmt.Printf(<span class="str">"%T\n"</span>, <span class="str">'\000'</span>) <sp
 </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>

@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="第 5 章 函数：函数声明与签名、递归、多返回值、Go 式错误处理、函数值与闭包、可变参数、defer、panic 和 recover；用网页链接抓取器把全部知识点串起来。">
+<meta name="theme-color" content="#00add8">
 <title>第 5 章 函数 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 5 章 函数 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 5 章 函数：函数声明与签名、递归、多返回值、Go 式错误处理、函数值与闭包、可变参数、defer、panic 和 recover；用网页链接抓取器把全部知识点串起来。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch05.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 5 章 函数 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 5 章 函数：函数声明与签名、递归、多返回值、Go 式错误处理、函数值与闭包、可变参数、defer、panic 和 recover；用网页链接抓取器把全部知识点串起来。">
 </head>
-<body>
+<body data-page="ch05">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 <aside id="sidebar" class="sidebar" aria-label="站点目录">
 <div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
@@ -26,11 +38,11 @@
 <a class="side-link" href="front.html">前言与译者序</a>
 </div>
 <div class="side-group">正文</div><div class="side-list">
-<a class="side-link" href="ch01.html">第 1 章 入门</a>
-<a class="side-link" href="ch02.html">第 2 章 程序结构</a>
-<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
-<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
-<a class="side-link active" href="ch05.html">第 5 章 函数</a>
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link active" href="ch05.html" aria-current="page" data-read-link="ch05">第 5 章 函数</a>
 <div class="side-subs">
 <a href="#5-1-函数声明">5.1 函数声明</a>
 <a href="#5-2-递归">5.2 递归</a>
@@ -44,23 +56,42 @@
 <a href="#5-10-recover-捕获异常">5.10 Recover 捕获异常</a>
 <a href="#本章收束">本章收束</a>
 </div>
-<a class="side-link" href="ch06.html">第 6 章 方法</a>
-<a class="side-link" href="ch07.html">第 7 章 接口</a>
-<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
-<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
-<a class="side-link" href="ch10.html">第 10 章 包和工具</a>
-<a class="side-link" href="ch11.html">第 11 章 测试</a>
-<a class="side-link" href="ch12.html">第 12 章 反射</a>
-<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
 </div>
 <div class="side-group">附录</div><div class="side-list">
 <a class="side-link" href="appendix.html">附录</a>
 </div>
-<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
 </aside>
   <main class="main" id="content">
     <article class="article">
 <h1 id="第-5-章-函数">第 5 章 函数</h1>
+<div class="article-meta">
+<span>约 38 分钟</span>
+<span>10 节</span>
+<span>58 段代码</span>
+<span class="meta-status" data-read-status="ch05">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#5-1-函数声明">5.1 函数声明</a>
+<a href="#5-2-递归">5.2 递归</a>
+<a href="#5-3-多返回值">5.3 多返回值</a>
+<a href="#5-4-错误">5.4 错误</a>
+<a href="#5-5-函数值">5.5 函数值</a>
+<a href="#5-6-匿名函数">5.6 匿名函数</a>
+<a href="#5-7-可变参数">5.7 可变参数</a>
+<a href="#5-8-deferred-函数">5.8 Deferred 函数</a>
+<a href="#5-9-panic-异常">5.9 Panic 异常</a>
+<a href="#5-10-recover-捕获异常">5.10 Recover 捕获异常</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
 <blockquote><p>函数把一段语句打包成一个单元，可以在程序各处反复调用，也把实现细节藏在里面。这一章把函数的每个角落讲清楚：怎么声明和调用、怎么递归、怎么返回多个值和错误、怎么把函数当值来传递和返回（闭包）、<code>defer</code> 如何保证资源释放，以及 <code>panic</code>/<code>recover</code> 什么时候用。贯穿全章的示例是一个网页链接抓取器：从解析 HTML 开始，一步步长成一个广度优先的爬虫。</p></blockquote>
 <h2 id="5-1-函数声明">5.1 函数声明 <a class="anchor" href="#5-1-函数声明" aria-label="锚点">#</a></h2>
 <p>函数声明的结构是：</p>
@@ -927,6 +958,56 @@ main.main()
 <h2 id="5-10-recover-捕获异常">5.10 Recover 捕获异常 <a class="anchor" href="#5-10-recover-捕获异常" aria-label="锚点">#</a></h2>
 <p>一般来说，panic 不该被随便捕获。但有些场合需要“至少在崩溃前做点事”，或者把不可预料的 panic 转成错误返回给调用者。内置函数 <code>recover</code> 在 <strong>defer 函数中</strong>调用时，如果当前 goroutine 正在 panic，它会<strong>中止 panic</strong>，并返回当初传给 <code>panic</code> 的值；正常状态下调用 <code>recover</code> 返回 <code>nil</code>。</p>
 <p>被 panic 打断的函数不会继续执行后面的语句，但会正常返回给它的调用者（如果 recover 成功了）。</p>
+<figure class="diagram">
+<svg viewBox="0 0 780 372" role="img" aria-label="函数正常返回与 panic 展开时 defer、recover 的执行流程">
+  <defs>
+    <marker id="arr5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" class="arrhead"/>
+    </marker>
+  </defs>
+<p>  &lt;text x="8" y="20" class="txt"&gt;正常返回&lt;/text&gt;
+  &lt;rect x="8" y="32" width="352" height="40" rx="7" class="box"/&gt;
+  &lt;text x="184" y="57" class="muted" text-anchor="middle"&gt;1. 进入 f()，defer 语句只登记、不执行&lt;/text&gt;
+  &lt;line x1="184" y1="72" x2="184" y2="92" class="arr" marker-end="url(#arr5a)"/&gt;
+  &lt;rect x="8" y="92" width="352" height="40" rx="7" class="box"/&gt;
+  &lt;text x="184" y="117" class="muted" text-anchor="middle"&gt;2. return：先把结果赋给返回值变量&lt;/text&gt;
+  &lt;line x1="184" y1="132" x2="184" y2="152" class="arr" marker-end="url(#arr5a)"/&gt;
+  &lt;rect x="8" y="152" width="352" height="46" rx="7" class="hl"/&gt;
+  &lt;text x="184" y="171" class="muted" text-anchor="middle"&gt;3. 按后进先出执行 defer 函数&lt;/text&gt;
+  &lt;text x="184" y="189" class="muted" text-anchor="middle"&gt;命名返回值可以在这里被修改&lt;/text&gt;
+  &lt;line x1="184" y1="198" x2="184" y2="218" class="arr" marker-end="url(#arr5a)"/&gt;
+  &lt;rect x="8" y="218" width="352" height="40" rx="7" class="box"/&gt;
+  &lt;text x="184" y="243" class="muted" text-anchor="middle"&gt;4. 函数返回，控制权交给调用者&lt;/text&gt;</p>
+<p>  &lt;text x="412" y="20" class="txt"&gt;发生 panic&lt;/text&gt;
+  &lt;rect x="412" y="32" width="360" height="40" rx="7" class="box"/&gt;
+  &lt;text x="592" y="57" class="muted" text-anchor="middle"&gt;1. 进入 f()，defer 语句登记&lt;/text&gt;
+  &lt;line x1="592" y1="72" x2="592" y2="92" class="arr" marker-end="url(#arr5a)"/&gt;
+  &lt;rect x="412" y="92" width="360" height="40" rx="7" class="box"/&gt;
+  &lt;text x="592" y="117" class="muted" text-anchor="middle"&gt;2. panic(v)：停止后续语句，开始展开调用栈&lt;/text&gt;
+  &lt;line x1="592" y1="132" x2="592" y2="152" class="arr" marker-end="url(#arr5a)"/&gt;
+  &lt;rect x="412" y="152" width="360" height="40" rx="7" class="hl"/&gt;
+  &lt;text x="592" y="177" class="muted" text-anchor="middle"&gt;3. 执行本函数已登记的 defer（后进先出）&lt;/text&gt;</p>
+<p>  &lt;line x1="592" y1="192" x2="592" y2="206" class="arr"/&gt;
+  &lt;line x1="498" y1="206" x2="686" y2="206" class="arr"/&gt;
+  &lt;line x1="498" y1="206" x2="498" y2="226" class="arr" marker-end="url(#arr5a)"/&gt;
+  &lt;line x1="686" y1="206" x2="686" y2="226" class="arr" marker-end="url(#arr5a)"/&gt;</p>
+<p>  &lt;rect x="412" y="226" width="172" height="54" rx="7" class="hl2"/&gt;
+  &lt;text x="498" y="248" class="muted" text-anchor="middle"&gt;defer 中调用 recover()&lt;/text&gt;
+  &lt;text x="498" y="266" class="muted" text-anchor="middle"&gt;拿到 v，panic 中止&lt;/text&gt;</p>
+<p>  &lt;rect x="600" y="226" width="172" height="54" rx="7" class="box"/&gt;
+  &lt;text x="686" y="248" class="muted" text-anchor="middle"&gt;defer 没有 recover&lt;/text&gt;
+  &lt;text x="686" y="266" class="muted" text-anchor="middle"&gt;panic 继续向上传播&lt;/text&gt;</p>
+<p>  &lt;line x1="498" y1="280" x2="498" y2="300" class="arr" marker-end="url(#arr5a)"/&gt;
+  &lt;line x1="686" y1="280" x2="686" y2="300" class="arr" marker-end="url(#arr5a)"/&gt;</p>
+<p>  &lt;rect x="412" y="300" width="172" height="50" rx="7" class="box"/&gt;
+  &lt;text x="498" y="321" class="muted" text-anchor="middle"&gt;f() 正常返回&lt;/text&gt;
+  &lt;text x="498" y="338" class="muted" text-anchor="middle"&gt;返回值取当前值&lt;/text&gt;</p>
+<p>  &lt;rect x="600" y="300" width="172" height="50" rx="7" class="box"/&gt;
+  &lt;text x="686" y="321" class="muted" text-anchor="middle"&gt;调用者也展开、执行 defer&lt;/text&gt;
+  &lt;text x="686" y="338" class="muted" text-anchor="middle"&gt;直到被 recover 或程序崩溃&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 5-1　正常返回与 panic 时的执行顺序：defer 总是后进先出，recover 只在 defer 里生效&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
 <p>考虑一个复杂的解析器：写得再好也难保没有 bug。与其让它把整个服务崩掉，不如把 panic 转成一条带“内部错误”的普通错误：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> Parse(input <span class="typ">string</span>) (s *Syntax, err <span class="typ">error</span>) {
 	<span class="kw">defer</span> <span class="kw">func</span>() {
@@ -992,10 +1073,12 @@ main.main()
 </ul>
 <p>下一章进入<strong>方法</strong>：给类型绑定函数、指针接收者与值接收者的区别、通过嵌入复用方法，以及封装。</p>
     </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch05" aria-pressed="false">标记本章已读</button></div>
     <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch04.html"><span>← 上一页</span><strong>第 4 章 复合数据类型</strong></a><a class="pager-next" href="ch06.html"><span>下一页 →</span><strong>第 6 章 方法</strong></a></div></nav>
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
@@ -1026,6 +1109,7 @@ main.main()
 </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>

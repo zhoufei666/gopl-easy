@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="第 10 章 包和工具：包与导入路径、包声明与导入声明、匿名导入与驱动注册、包命名约定、go 工具箱（模块、下载、构建、交叉编译、文档、internal 包、go list）。">
+<meta name="theme-color" content="#00add8">
 <title>第 10 章 包和工具 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 10 章 包和工具 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 10 章 包和工具：包与导入路径、包声明与导入声明、匿名导入与驱动注册、包命名约定、go 工具箱（模块、下载、构建、交叉编译、文档、internal 包、go list）。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch10.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 10 章 包和工具 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 10 章 包和工具：包与导入路径、包声明与导入声明、匿名导入与驱动注册、包命名约定、go 工具箱（模块、下载、构建、交叉编译、文档、internal 包、go list）。">
 </head>
-<body>
+<body data-page="ch10">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 <aside id="sidebar" class="sidebar" aria-label="站点目录">
 <div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
@@ -26,16 +38,16 @@
 <a class="side-link" href="front.html">前言与译者序</a>
 </div>
 <div class="side-group">正文</div><div class="side-list">
-<a class="side-link" href="ch01.html">第 1 章 入门</a>
-<a class="side-link" href="ch02.html">第 2 章 程序结构</a>
-<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
-<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
-<a class="side-link" href="ch05.html">第 5 章 函数</a>
-<a class="side-link" href="ch06.html">第 6 章 方法</a>
-<a class="side-link" href="ch07.html">第 7 章 接口</a>
-<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
-<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
-<a class="side-link active" href="ch10.html">第 10 章 包和工具</a>
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link active" href="ch10.html" aria-current="page" data-read-link="ch10">第 10 章 包和工具</a>
 <div class="side-subs">
 <a href="#10-1-包简介">10.1 包简介</a>
 <a href="#10-2-导入路径">10.2 导入路径</a>
@@ -46,18 +58,34 @@
 <a href="#10-7-工具">10.7 工具</a>
 <a href="#本章收束">本章收束</a>
 </div>
-<a class="side-link" href="ch11.html">第 11 章 测试</a>
-<a class="side-link" href="ch12.html">第 12 章 反射</a>
-<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
 </div>
 <div class="side-group">附录</div><div class="side-list">
 <a class="side-link" href="appendix.html">附录</a>
 </div>
-<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
 </aside>
   <main class="main" id="content">
     <article class="article">
 <h1 id="第-10-章-包和工具">第 10 章 包和工具</h1>
+<div class="article-meta">
+<span>约 16 分钟</span>
+<span>7 节</span>
+<span>34 段代码</span>
+<span class="meta-status" data-read-status="ch10">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#10-1-包简介">10.1 包简介</a>
+<a href="#10-2-导入路径">10.2 导入路径</a>
+<a href="#10-3-包声明">10.3 包声明</a>
+<a href="#10-4-导入声明">10.4 导入声明</a>
+<a href="#10-5-包的匿名导入">10.5 包的匿名导入</a>
+<a href="#10-6-包和命名">10.6 包和命名</a>
+<a href="#10-7-工具">10.7 工具</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
 <blockquote><p>一个稍微像样的程序就会用上成百上千个别人写好的函数。Go 通过<strong>包</strong>来组织、分享和复用代码，通过 <code>go</code> 命令这一套工具箱来下载、构建、测试和查看文档。这一章先讲包的规则（怎么声明、怎么导入、怎么命名、怎么用匿名导入触发注册），再讲工具箱的用法。原书出版时 Go 还在 GOPATH 时代，现在已经是 <strong>Go 模块（modules）</strong>时代，涉及构建流程的地方我们会同时说明今天的做法。</p></blockquote>
 <h2 id="10-1-包简介">10.1 包简介 <a class="anchor" href="#10-1-包简介" aria-label="锚点">#</a></h2>
 <p>包系统的目的是让大型程序好设计、好维护：把相关的功能放进一个独立单元，便于理解和更新，同时保持和其他单元的相对独立；同一个包还可以在不同项目、甚至全世界范围内共享重用。</p>
@@ -252,6 +280,53 @@ go 1.22</code></pre></div>
 </ul>
 <div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">go env GOPATH GOMODCACHE GOPROXY GOOS GOARCH</code></pre></div>
 <p><code>GOOS</code> 和 <code>GOARCH</code> 是目标操作系统和处理器架构（<code>linux</code>/<code>windows</code>/<code>darwin</code>、<code>amd64</code>/<code>arm64</code>/<code>386</code> 等）。<code>GOROOT</code> 是 Go 的安装目录，一般不用手动设置。</p>
+<h3 id="动手建一个-从零创建带子包的模块">动手建一个：从零创建带子包的模块 <a class="anchor" href="#动手建一个-从零创建带子包的模块" aria-label="锚点">#</a></h3>
+<p>先看目录结构，<code>tempconv</code> 是模块里的一个子包：</p>
+<div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">hello/
+├── go.mod
+├── main.go
+└── tempconv/
+    └── tempconv.go</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">mkdir hello &amp;&amp; cd hello
+go mod init example.com/hello
+mkdir tempconv</code></pre></div>
+<p><code>tempconv/tempconv.go</code> 定义温度类型和换算函数：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="cmt">// Package tempconv 完成摄氏与华氏温度的换算。</span>
+<span class="kw">package</span> tempconv
+
+<span class="kw">import</span> <span class="str">"fmt"</span>
+
+<span class="kw">type</span> Celsius <span class="typ">float64</span>
+<span class="kw">type</span> Fahrenheit <span class="typ">float64</span>
+
+<span class="kw">func</span> CToF(c Celsius) Fahrenheit { <span class="kw">return</span> Fahrenheit(c*<span class="num">9</span>/<span class="num">5</span> + <span class="num">32</span>) }
+<span class="kw">func</span> FToC(f Fahrenheit) Celsius { <span class="kw">return</span> Celsius((f - <span class="num">32</span>) * <span class="num">5</span> / <span class="num">9</span>) }
+
+<span class="kw">func</span> (c Celsius) String() <span class="typ">string</span>    { <span class="kw">return</span> fmt.Sprintf(<span class="str">"%.1f°C"</span>, <span class="typ">float64</span>(c)) }
+<span class="kw">func</span> (f Fahrenheit) String() <span class="typ">string</span> { <span class="kw">return</span> fmt.Sprintf(<span class="str">"%.1f°F"</span>, <span class="typ">float64</span>(f)) }</code></pre></div>
+<p><code>main.go</code> 用<strong>完整导入路径</strong>导入同模块的子包：</p>
+<div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> main
+
+<span class="kw">import</span> (
+	<span class="str">"fmt"</span>
+
+	<span class="str">"example.com/hello/tempconv"</span>
+)
+
+<span class="kw">func</span> main() {
+	fmt.Println(tempconv.CToF(tempconv.Celsius(<span class="num">100</span>))) <span class="cmt">// 212.0°F</span>
+	fmt.Println(tempconv.FToC(<span class="num">32</span>))                   <span class="cmt">// 0.0°C</span>
+}</code></pre></div>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go run .
+212.0°F
+0.0°C</code></pre></div>
+<p>几个要点：</p>
+<ul>
+<li>导入路径是 <code>模块路径 + 子目录</code>：模块叫 <code>example.com/hello</code>，子目录叫 <code>tempconv</code>，所以写 <code>example.com/hello/tempconv</code>，而不是 <code>./tempconv</code>；</li>
+<li>同一个模块里的包互相导入也要写完整导入路径；</li>
+<li><code>go run .</code> 里的 <code>.</code> 表示“当前目录这个包”；<code>go build</code> 不接参数时同样处理当前目录，在 <code>main</code> 包下会生成可执行文件（Windows 上是 <code>hello.exe</code>）；</li>
+<li>把模块发给别人时，只需要 <code>go.mod</code>、<code>go.sum</code> 和源码，不需要提交编译产物。</li>
+</ul>
 <p>原书的 GOPATH 目录结构仍然有助于理解历史：</p>
 <div class="code-block is-output"><div class="code-head"><span class="lang">输出</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">GOPATH/
   src/   源码，导入路径 = src 下的相对路径
@@ -282,16 +357,13 @@ go mod tidy                                     <span class="cmt"># 整理依赖
 <li>如果是 <code>main</code> 包，在当前目录生成可执行程序，名字默认取导入路径的最后一段（或模块名最后一段）。</li>
 </ul>
 <p>每个目录只能有一个包，所以每个可执行程序要放在自己的目录里。通常放在 <code>cmd/</code> 子目录下，例如 <code>golang.org/x/tools/cmd/godoc</code>。</p>
-<p>包可以用导入路径指定，也可以用相对路径（必须以 <code>.</code> 或 <code>..</code> 开头）；不带参数就是当前目录的包：</p>
-<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">cd $GOPATH/src/gopl.io/ch1/helloworld
-go build                                   <span class="cmt"># 当前目录</span>
-
-cd anywhere
-go build gopl.io/ch1/helloworld            <span class="cmt"># 用导入路径</span>
-
-cd $GOPATH
-go build ./src/gopl.io/ch1/helloworld      <span class="cmt"># 相对路径，必须带 ./</span>
-go build src/gopl.io/ch1/helloworld        <span class="cmt"># 错误：不能被当成导入路径</span></code></pre></div>
+<p>包可以用导入路径指定，也可以用相对路径（必须以 <code>.</code> 或 <code>..</code> 开头）；不带参数就是当前目录的包。在上一节的 <code>hello</code> 模块里：</p>
+<div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">cd hello
+go build                    <span class="cmt"># 当前目录的 main 包，生成可执行文件 hello（Windows 上是 hello.exe）</span>
+go build ./tempconv         <span class="cmt"># 相对路径指定子包：库包只做编译检查，不产生文件</span>
+go build example.com/hello/tempconv  <span class="cmt"># 也可以写完整导入路径</span>
+go run .                    <span class="cmt"># 编译并运行当前目录的 main 包</span></code></pre></div>
+<p>不要写 <code>go build tempconv</code>（既不是相对路径也不是完整导入路径），在模块模式下会报错。</p>
 <p>也可以直接给若干 <code>.go</code> 源文件，适合小实验：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">package</span> main
 
@@ -367,6 +439,34 @@ net/http/internal/chunked
 net/http/httputil
 net/url</code></pre></div>
 <p><code>net/http/internal/chunked</code> 可以被 <code>net/http</code> 和 <code>net/http/httputil</code> 导入，因为它们的路径里都有一个父目录 <code>net/http</code>；但 <code>net/url</code> 不能导入它。（<code>net/url</code> 可以导入 <code>net/http/httputil</code>，这不违规。）</p>
+<figure class="diagram">
+<svg viewBox="0 0 780 262" role="img" aria-label="internal 包的可见范围示意图">
+  <defs>
+    <marker id="arr10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" class="arrhead"/>
+    </marker>
+  </defs>
+<p>  &lt;rect x="8" y="30" width="430" height="190" rx="10" class="box"/&gt;
+  &lt;text x="24" y="52" class="muted"&gt;net/http 目录树（internal 的父目录）&lt;/text&gt;</p>
+<p>  &lt;rect x="28" y="70" width="164" height="44" rx="7" class="hl"/&gt;
+  &lt;text x="110" y="97" class="txt" text-anchor="middle"&gt;net/http&lt;/text&gt;</p>
+<p>  &lt;rect x="250" y="70" width="168" height="44" rx="7" class="hl"/&gt;
+  &lt;text x="334" y="97" class="txt" text-anchor="middle"&gt;net/http/httputil&lt;/text&gt;</p>
+<p>  &lt;rect x="108" y="152" width="238" height="44" rx="7" class="hl2"/&gt;
+  &lt;text x="227" y="179" class="txt" text-anchor="middle"&gt;net/http/internal/chunked&lt;/text&gt;</p>
+<p>  &lt;line x1="110" y1="114" x2="180" y2="148" class="arr" marker-end="url(#arr10a)"/&gt;
+  &lt;line x1="334" y1="114" x2="280" y2="148" class="arr" marker-end="url(#arr10a)"/&gt;
+  &lt;text x="132" y="136" class="ok"&gt;✓ 可以导入&lt;/text&gt;
+  &lt;text x="296" y="136" class="ok"&gt;✓ 可以导入&lt;/text&gt;</p>
+<p>  &lt;rect x="560" y="176" width="180" height="44" rx="7" class="box"/&gt;
+  &lt;text x="650" y="203" class="txt" text-anchor="middle"&gt;net/url&lt;/text&gt;
+  &lt;line x1="556" y1="198" x2="356" y2="170" class="arr" stroke-dasharray="5 4" marker-end="url(#arr10a)"/&gt;
+  &lt;text x="446" y="164" class="warn"&gt;✗ 不能导入&lt;/text&gt;
+  &lt;text x="446" y="222" class="muted"&gt;（不在 net/http 子树内）&lt;/text&gt;</p>
+<p>  &lt;text x="8" y="246" class="muted"&gt;规则：路径中含 internal 的包，只能被“以 internal 的父目录为根”的目录树里的包导入；越界导入在编译期报错。&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 10-1　internal 包的可见范围：net/http 子树内可导入，net/url 不行&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
 <h3 id="10-7-6-查询包">10.7.6 查询包 <a class="anchor" href="#10-7-6-查询包" aria-label="锚点">#</a></h3>
 <p><code>go list</code> 查询包的信息。最简单的形式打印导入路径：</p>
 <div class="code-block"><div class="code-head"><span class="lang">终端</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">$ go list github.com/go-sql-driver/mysql
@@ -410,10 +510,12 @@ compress/gzip -&gt; bufio compress/flate errors fmt hash hash/crc32 io time
 </ul>
 <p>下一章讲<strong>测试</strong>：<code>go test</code>、测试函数、表驱动测试、覆盖率、基准测试、性能剖析和示例函数。</p>
     </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch10" aria-pressed="false">标记本章已读</button></div>
     <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch09.html"><span>← 上一页</span><strong>第 9 章 基于共享变量的并发</strong></a><a class="pager-next" href="ch11.html"><span>下一页 →</span><strong>第 11 章 测试</strong></a></div></nav>
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
@@ -426,6 +528,7 @@ compress/gzip -&gt; bufio compress/flate errors fmt hash hash/crc32 io time
 <a class="toc-l2" href="#10-6-包和命名">10.6 包和命名</a>
 <a class="toc-l2" href="#10-7-工具">10.7 工具</a>
 <a class="toc-l3" href="#10-7-1-工作区与模块">10.7.1 工作区与模块</a>
+<a class="toc-l3" href="#动手建一个-从零创建带子包的模块">动手建一个：从零创建带子包的模块</a>
 <a class="toc-l3" href="#10-7-2-下载包">10.7.2 下载包</a>
 <a class="toc-l3" href="#10-7-3-构建包">10.7.3 构建包</a>
 <a class="toc-l3" href="#交叉编译与构建约束">交叉编译与构建约束</a>
@@ -436,6 +539,7 @@ compress/gzip -&gt; bufio compress/flate errors fmt hash hash/crc32 io time
 </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>

@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="第 8 章 Goroutines 和 Channels：go 语句、并发 Clock/Echo 服务、无缓冲与带缓冲 channel、管道与单向 channel、并发循环、并发爬虫、select 多路复用、并发目录遍历、退出广播与聊天服务。">
+<meta name="theme-color" content="#00add8">
 <title>第 8 章 Goroutines 和 Channels · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 8 章 Goroutines 和 Channels · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 8 章 Goroutines 和 Channels：go 语句、并发 Clock/Echo 服务、无缓冲与带缓冲 channel、管道与单向 channel、并发循环、并发爬虫、select 多路复用、并发目录遍历、退出广播与聊天服务。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch08.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 8 章 Goroutines 和 Channels · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 8 章 Goroutines 和 Channels：go 语句、并发 Clock/Echo 服务、无缓冲与带缓冲 channel、管道与单向 channel、并发循环、并发爬虫、select 多路复用、并发目录遍历、退出广播与聊天服务。">
 </head>
-<body>
+<body data-page="ch08">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 <aside id="sidebar" class="sidebar" aria-label="站点目录">
 <div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
@@ -26,14 +38,14 @@
 <a class="side-link" href="front.html">前言与译者序</a>
 </div>
 <div class="side-group">正文</div><div class="side-list">
-<a class="side-link" href="ch01.html">第 1 章 入门</a>
-<a class="side-link" href="ch02.html">第 2 章 程序结构</a>
-<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
-<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
-<a class="side-link" href="ch05.html">第 5 章 函数</a>
-<a class="side-link" href="ch06.html">第 6 章 方法</a>
-<a class="side-link" href="ch07.html">第 7 章 接口</a>
-<a class="side-link active" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link active" href="ch08.html" aria-current="page" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
 <div class="side-subs">
 <a href="#8-1-goroutines">8.1 Goroutines</a>
 <a href="#8-2-示例-并发的-clock-服务">8.2 示例：并发的 Clock 服务</a>
@@ -47,20 +59,39 @@
 <a href="#8-10-示例-聊天服务">8.10 示例：聊天服务</a>
 <a href="#本章收束">本章收束</a>
 </div>
-<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
-<a class="side-link" href="ch10.html">第 10 章 包和工具</a>
-<a class="side-link" href="ch11.html">第 11 章 测试</a>
-<a class="side-link" href="ch12.html">第 12 章 反射</a>
-<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
 </div>
 <div class="side-group">附录</div><div class="side-list">
 <a class="side-link" href="appendix.html">附录</a>
 </div>
-<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
 </aside>
   <main class="main" id="content">
     <article class="article">
 <h1 id="第-8-章-goroutines-和-channels">第 8 章 Goroutines 和 Channels</h1>
+<div class="article-meta">
+<span>约 43 分钟</span>
+<span>10 节</span>
+<span>48 段代码</span>
+<span class="meta-status" data-read-status="ch08">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#8-1-goroutines">8.1 Goroutines</a>
+<a href="#8-2-示例-并发的-clock-服务">8.2 示例：并发的 Clock 服务</a>
+<a href="#8-3-示例-并发的-echo-服务">8.3 示例：并发的 Echo 服务</a>
+<a href="#8-4-channels">8.4 Channels</a>
+<a href="#8-5-并发的循环">8.5 并发的循环</a>
+<a href="#8-6-示例-并发的-web-爬虫">8.6 示例：并发的 Web 爬虫</a>
+<a href="#8-7-基于-select-的多路复用">8.7 基于 select 的多路复用</a>
+<a href="#8-8-示例-并发的目录遍历">8.8 示例：并发的目录遍历</a>
+<a href="#8-9-并发的退出">8.9 并发的退出</a>
+<a href="#8-10-示例-聊天服务">8.10 示例：聊天服务</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
 <blockquote><p>并发程序同时推进多个任务：Web 服务器同时应付成千上万的请求，程序在渲染界面的同时后台下载数据。Go 实现并发有两条路：本章讲 <strong>goroutine 和 channel</strong>，核心思想是“不要通过共享内存来通信，而要通过通信来共享内存”（CSP 模型）；下一章讲传统的共享内存并发。Go 的并发写法很简洁，但并发程序的调试和推理比顺序程序难得多——每段代码都要想清楚“它在哪个 goroutine 里跑、访问了谁的数据、什么时候结束”。</p></blockquote>
 <h2 id="8-1-goroutines">8.1 Goroutines <a class="anchor" href="#8-1-goroutines" aria-label="锚点">#</a></h2>
 <p>在 Go 里，每个并发执行单元叫一个 <strong>goroutine</strong>。程序启动时，<code>main</code> 函数就在一个 goroutine 里运行（叫 main goroutine）。新建 goroutine 的语法就是在函数或方法调用前加关键字 <code>go</code>：</p>
@@ -417,6 +448,45 @@ fmt.Println(<span class="bi">len</span>(ch), <span class="bi">cap</span>(ch)) <s
 fmt.Println(&lt;-ch) <span class="cmt">// B</span>
 fmt.Println(&lt;-ch) <span class="cmt">// C</span></code></pre></div>
 <p>缓冲队列<strong>解耦</strong>了发送方和接收方：只要队列没满、没空，两边都不必互相等待。它就像一个固定容量的传送带。</p>
+<figure class="diagram">
+<svg viewBox="0 0 780 252" role="img" aria-label="无缓冲 channel 与带缓冲 channel 的对比">
+  <defs>
+    <marker id="arr8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" class="arrhead"/>
+    </marker>
+  </defs>
+<p>  &lt;text x="8" y="22" class="txt"&gt;无缓冲：make(chan T)&lt;/text&gt;
+  &lt;rect x="8" y="36" width="168" height="46" rx="7" class="box"/&gt;
+  &lt;text x="92" y="56" class="muted" text-anchor="middle"&gt;发送方 G1&lt;/text&gt;
+  &lt;text x="92" y="73" class="muted" text-anchor="middle"&gt;ch &amp;lt;- x&lt;/text&gt;
+  &lt;rect x="604" y="36" width="168" height="46" rx="7" class="box"/&gt;
+  &lt;text x="688" y="56" class="muted" text-anchor="middle"&gt;接收方 G2&lt;/text&gt;
+  &lt;text x="688" y="73" class="muted" text-anchor="middle"&gt;&amp;lt;-ch&lt;/text&gt;
+  &lt;line x1="180" y1="59" x2="300" y2="59" class="arr" marker-end="url(#arr8b)"/&gt;
+  &lt;line x1="600" y1="59" x2="480" y2="59" class="arr" marker-end="url(#arr8b)"/&gt;
+  &lt;rect x="304" y="42" width="172" height="34" rx="17" class="hl2"/&gt;
+  &lt;text x="390" y="64" class="muted" text-anchor="middle"&gt;必须同时就绪，才能交接&lt;/text&gt;
+  &lt;text x="8" y="104" class="muted"&gt;容量是 0：发送方阻塞到有人接收，接收方阻塞到有人发送；交接完成本身就是一次同步（happens-before）。&lt;/text&gt;</p>
+<p>  &lt;text x="8" y="144" class="txt"&gt;带缓冲：make(chan T, 3)&lt;/text&gt;
+  &lt;rect x="8" y="160" width="150" height="46" rx="7" class="box"/&gt;
+  &lt;text x="83" y="180" class="muted" text-anchor="middle"&gt;发送方 G1&lt;/text&gt;
+  &lt;text x="83" y="197" class="muted" text-anchor="middle"&gt;ch &amp;lt;- x&lt;/text&gt;
+  &lt;line x1="162" y1="183" x2="214" y2="183" class="arr" marker-end="url(#arr8b)"/&gt;</p>
+<p>  &lt;rect x="220" y="164" width="76" height="38" rx="6" class="hl"/&gt;
+  &lt;text x="258" y="188" class="txt" text-anchor="middle"&gt;A&lt;/text&gt;
+  &lt;rect x="304" y="164" width="76" height="38" rx="6" class="hl"/&gt;
+  &lt;text x="342" y="188" class="txt" text-anchor="middle"&gt;B&lt;/text&gt;
+  &lt;rect x="388" y="164" width="76" height="38" rx="6" class="box"/&gt;
+  &lt;text x="426" y="188" class="muted" text-anchor="middle"&gt;空位&lt;/text&gt;
+  &lt;text x="342" y="224" class="muted" text-anchor="middle"&gt;队列：len(ch) = 2，cap(ch) = 3&lt;/text&gt;</p>
+<p>  &lt;line x1="468" y1="183" x2="598" y2="183" class="arr" marker-end="url(#arr8b)"/&gt;
+  &lt;rect x="604" y="160" width="168" height="46" rx="7" class="box"/&gt;
+  &lt;text x="688" y="180" class="muted" text-anchor="middle"&gt;接收方 G2&lt;/text&gt;
+  &lt;text x="688" y="197" class="muted" text-anchor="middle"&gt;&amp;lt;-ch（取队首）&lt;/text&gt;
+  &lt;text x="8" y="244" class="muted"&gt;没满就能发、没空就能收；只有队列满时发送阻塞、队列空时接收阻塞。&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 8-2　无缓冲 channel 要求收发双方同步交接；带缓冲 channel 用队列解耦收发&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
 <div class="callout callout-warn"><div class="callout-title">不要在同一 goroutine 里把带缓冲 channel 当队列用</div><div class="callout-body"><p>如果只是想要一个先进先出的队列，用 slice 就好。带缓冲 channel 和 goroutine 调度器是绑在一起的：容量满了以后，如果<strong>没有别的 goroutine</strong> 来接收，发送方（可能是整个程序）就会永远阻塞，形成死锁。</p></div></div>
 <p>看一个缓冲 channel 的经典应用：同时向三个镜像站点请求，谁先回来就用谁的回答：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> mirroredQuery() <span class="typ">string</span> {
@@ -1178,10 +1248,12 @@ Hi!
 </ul>
 <p>下一章进入另一套并发模型：<strong>共享变量</strong>下的并发——数据竞争、互斥锁、读写锁、内存同步、<code>sync.Once</code>、竞态检测器，以及并发安全缓存的设计演进。</p>
     </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch08" aria-pressed="false">标记本章已读</button></div>
     <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch07.html"><span>← 上一页</span><strong>第 7 章 接口</strong></a><a class="pager-next" href="ch09.html"><span>下一页 →</span><strong>第 9 章 基于共享变量的并发</strong></a></div></nav>
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
@@ -1210,6 +1282,7 @@ Hi!
 </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>

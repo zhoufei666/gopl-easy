@@ -6,10 +6,11 @@
 
 ## 这个版本做了什么
 
-- **逐章重写**：第 1～13 章 + 前言译者序 + 附录，每章有导读、完整小节、可运行程序、提示/警告框、动手练和章末收束。
+- **逐章重写**：第 1～13 章 + 前言译者序 + 附录，每章有导读、完整小节、可运行程序、提示/警告框、动手练和章末收束；关键概念配 14 幅统一风格 SVG 示意图（词法块、UTF-8、slice 内存、defer/panic、方法集、嵌入、channel、接口值、memo 时间线、internal 可见性、go test 流程、反射、结构体对齐等）。
 - **修正错误**：例如原 2.4.1 节把 `x, y = y, x%y // 欧几里得算法` 单独展示（脱离循环并不成立），本版改用完整的 `gcd`/`fib` 函数说明；`findLinks` 提前关闭 Body、cgo 示例的 Go 指针合规性等问题一并修正。
+- **补齐完整程序**：薄弱的第 6、9、10、12、13 章补充了 geometry、IntSet、并发银行账户、reflect 入门、结构体布局、unsafe 指针运算、深度相等、小型模块等可直接运行的完整程序，以及最小的 cgo 例子。
 - **更新过时写法**：`io/ioutil` → `os.ReadDir`/`os.ReadFile`、`GOPATH` → Go modules、`errors.Is/As`、`//go:build`、`sort.Slice`/`slices`，并补充泛型、模糊测试、`context`、`unsafe.Add/Slice/String` 等现代 Go 提示。
-- **纯静态站点**：无后端、无第三方依赖，由 `build.py` 生成 HTML，带侧栏目录、页内目录、全文搜索（按节索引、键盘导航）、深浅主题、阅读进度、代码复制和上一页/下一页。
+- **纯静态站点**：无后端、无第三方依赖，由 `build.py` 生成 HTML；侧栏目录、页内目录（移动端折叠目录）、按整节正文检索的全文搜索（分词、多词匹配、命中摘录、键盘导航）、深浅主题、阅读进度、代码复制、标题锚点复制、章节已读进度（localStorage）、404 页与 sitemap。
 
 ## 目录结构
 
@@ -21,13 +22,17 @@
 │   ├── ch01.md ~ ch13.md # 第 1～13 章
 │   └── appendix.md       # 附录
 ├── assets/
-│   ├── style.css         # 样式（浅色 / 深色主题）
-│   ├── app.js            # 搜索、目录、主题、进度条等交互
-│   └── search-index.js   # 构建产物：按节搜索索引
+│   ├── style.css         # 样式（浅色 / 深色主题、打印样式）
+│   ├── app.js            # 搜索、目录、主题、复制、已读进度等交互
+│   ├── favicon.svg       # 站点图标
+│   └── search-index.js   # 构建产物：按节全文搜索索引
 ├── index.html            # 首页（构建产物）
 ├── front.html            # 以下 15 个页面均为构建产物
 ├── ch01.html ~ ch13.html
 ├── appendix.html
+├── 404.html              # 自定义 404 页（构建产物）
+├── sitemap.xml           # 站点地图（构建产物）
+├── robots.txt            # 爬虫指引
 └── .nojekyll             # GitHub Pages 原样发布
 ```
 
@@ -80,7 +85,14 @@ summary: 首页目录卡片上的一句话简介
 
 ## 示例代码验证
 
-书中带 `package main` + `func main` 的完整程序已用 `go build` 与 `go vet` 逐个校验（依赖 `gopl.io/...` 教学包或 `golang.org/x/net/html` 的示例需要按原书仓库/模块方式拉取依赖后编译）。
+全书共 40 个带 `package main` + `func main` 的完整程序：
+
+- 34 个纯标准库程序已用 `go build` + `go vet` 逐个校验，其中新增的 8 个示例还实际运行并核对了输出；
+- 4 个依赖外部包的示例（`gopl.io/ch2/tempconv`、`gopl.io/ch4/github`、`gopl.io/ch13/bzip`、`golang.org/x/net/html`）需要按原书仓库/模块方式拉取依赖后编译；
+- 第 10 章的 `example.com/hello` 多文件模块示例已按文中目录结构实际 `go run` 验证；
+- 第 13 章的最小 cgo 示例需要本机 C 编译器，未在纯 Go 环境编译。
+
+修改 `src/` 后建议重新运行同样的编译校验，确保代码块没有被改坏。
 
 ## 部署到 GitHub Pages
 

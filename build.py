@@ -15,7 +15,9 @@ SRC = os.path.join(ROOT, "src")
 SITE_NAME = "Go 语言圣经"
 SITE_SUFFIX = "通俗版"
 SITE_TITLE = "Go 语言圣经 · 通俗版"
+SITE_URL = "https://zhoufei666.github.io/gopl-easy/"
 SITE_DESC = "《Go 语言圣经》通俗版：把晦涩的长句讲直白，把跳过的细节补完整，配可运行的示例程序，按原书章节循序渐进。"
+GITHUB_URL = "https://github.com/zhoufei666/gopl-easy"
 
 # 页面顺序（与 sidebar、翻页、搜索索引一致）
 ORDER = ["front", "ch01", "ch02", "ch03", "ch04", "ch05", "ch06", "ch07",
@@ -288,13 +290,11 @@ class Renderer:
                     kind = cm.group(1).lower()
                     title = cm.group(2).strip() or CALLOUT_DEFAULT_TITLE.get(kind, kind)
                     inner = self.render_blocks(buf[1:])
-                    self.add_text(strip_tags(inner))
                     out.append('<div class="callout callout-%s"><div class="callout-title">%s</div>'
                                '<div class="callout-body">%s</div></div>'
                                % (kind, inline(title), inner))
                 else:
                     inner = self.render_blocks(buf)
-                    self.add_text(strip_tags(inner))
                     out.append("<blockquote>%s</blockquote>" % inner)
                 i = j
                 continue
@@ -428,6 +428,60 @@ def parse_doc(text):
 
 # ---------- 页面骨架 ----------
 
+def page_metrics(md, body):
+    """估算阅读时长（中文 500 字/分钟 + 代码 30 行/分钟）并统计小节、代码块数量。"""
+    cn = len(re.findall(r"[\u4e00-\u9fff]", md))
+    code_lines = 0
+    for m in re.finditer(r"```[A-Za-z0-9_+-]*\n(.*?)```", md, re.S):
+        code_lines += len(m.group(1).rstrip("\n").split("\n"))
+    minutes = max(1, int(round(cn / 500.0 + code_lines / 30.0)))
+    sections = len(re.findall(r"(?m)^## \d", md))
+    if sections == 0:
+        sections = len(re.findall(r"(?m)^## ", md))
+    codes = body.count('class="code-block"')  # 只统计代码块，不含输出块
+    return {"minutes": minutes, "sections": sections, "codes": codes}
+
+
+def head_tags(doc_title, desc, rel_prefix=""):
+    """各页面共用的 head 元信息：favicon、主题色、Open Graph。"""
+    url = SITE_URL + (rel_prefix + ".html" if rel_prefix else "")
+    return """<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="{desc}">
+<meta name="theme-color" content="#00add8">
+<title>{doc_title}</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{site_name} · {site_suffix}">
+<meta property="og:title" content="{doc_title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{url}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{doc_title}">
+<meta name="twitter:description" content="{desc}">""".format(
+        desc=esc(desc), doc_title=esc(doc_title), url=esc(url),
+        site_name=SITE_NAME, site_suffix=SITE_SUFFIX)
+
+
+def article_extras(meta, toc, current):
+    """h1 下方的文章信息条与移动端折叠目录。"""
+    parts = ['<div class="article-meta">']
+    parts.append('<span>约 %d 分钟</span>' % meta["minutes"])
+    parts.append('<span>%d 节</span>' % meta["sections"])
+    parts.append('<span>%d 段代码</span>' % meta["codes"])
+    if current.startswith("ch"):
+        parts.append('<span class="meta-status" data-read-status="%s">未读</span>' % current)
+    parts.append("</div>")
+    toc2 = [(hid, inline(plain)) for level, hid, _, plain in toc if level == 2]
+    if toc2:
+        parts.append('<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">')
+        for hid, txt in toc2:
+            parts.append('<a href="#%s">%s</a>' % (hid, txt))
+        parts.append("</div></details>")
+    return "\n".join(parts)
+
+
 def sidebar_html(current, pages, toc2):
     parts = ['<aside id="sidebar" class="sidebar" aria-label="站点目录">',
              '<div class="side-brand"><a href="index.html">%s · %s</a></div>' % (SITE_NAME, SITE_SUFFIX)]
@@ -441,19 +495,25 @@ def sidebar_html(current, pages, toc2):
             parts.append('<div class="side-group">%s</div><div class="side-list">' % grp)
             last_group = grp
         active = " active" if key == current else ""
-        parts.append('<a class="side-link%s" href="%s">%s</a>' % (active, p["file"], esc(p["title"])))
+        aria = ' aria-current="page"' if key == current else ""
+        read_attr = (' data-read-link="%s"' % key) if key.startswith("ch") else ""
+        parts.append('<a class="side-link%s" href="%s"%s%s>%s</a>'
+                     % (active, p["file"], aria, read_attr, esc(p["title"])))
         if key == current and toc2:
             parts.append('<div class="side-subs">')
             for hid, plain in toc2:
                 parts.append('<a href="#%s">%s</a>' % (hid, inline(plain)))
             parts.append("</div>")
     parts.append("</div>")
-    parts.append('<div class="side-foot"><a href="index.html">← 返回首页</a></div>')
+    parts.append('<div class="side-foot"><a href="index.html">← 返回首页</a><br>'
+                 '<a href="%s" target="_blank" rel="noopener">GitHub 仓库</a> · '
+                 '<a href="%s" target="_blank" rel="noopener">原中文版</a></div>'
+                 % (GITHUB_URL, "https://gopl-zh.github.io/"))
     parts.append("</aside>")
     return "\n".join(parts)
 
 
-def page_shell(current, pages, body, toc, toc2, prev_key, next_key, total_stats=None):
+def page_shell(current, pages, body, toc, toc2, prev_key, next_key, meta):
     title = pages[current]["title"]
     desc = pages[current].get("desc") or SITE_DESC
     doc_title = "%s · %s" % (title, SITE_TITLE) if current != "index" else SITE_TITLE
@@ -474,48 +534,54 @@ def page_shell(current, pages, body, toc, toc2, prev_key, next_key, total_stats=
             pager += ('<a class="pager-next" href="%s"><span>下一页 →</span><strong>%s</strong></a>'
                       % (nl["file"], esc(nl["title"])))
         pager += "</div></nav>"
+    read_bar = ""
+    if current.startswith("ch"):
+        read_bar = ('<div class="read-bar"><button class="read-toggle" type="button" '
+                    'data-read-toggle="%s" aria-pressed="false">标记本章已读</button></div>' % current)
     return """<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="{desc}">
-<title>{doc_title}</title>
-<link rel="stylesheet" href="assets/style.css">
+{head}
 </head>
-<body>
+<body data-page="{current}">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">{site_name} <span>· {site_suffix}</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 {sidebar}
   <main class="main" id="content">
     <article class="article">
 {body}
     </article>
+    {read_bar}
     {pager}
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="{github}" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 {toc}
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>
-""".format(desc=esc(desc), doc_title=esc(doc_title), site_name=SITE_NAME, site_suffix=SITE_SUFFIX,
-           sidebar=side, body=body, pager=pager, toc="\n".join(toc_parts))
+""".format(head=head_tags(doc_title, desc, current), current=current,
+           site_name=SITE_NAME, site_suffix=SITE_SUFFIX, sidebar=side, body=body,
+           read_bar=read_bar, pager=pager, toc="\n".join(toc_parts), github=GITHUB_URL)
 
 
 def index_page(pages, stats):
@@ -525,9 +591,13 @@ def index_page(pages, stats):
         cards.append('<h2 class="catalog-title">%s</h2><div class="catalog">' % gname)
         for k in keys:
             p = pages[k]
+            read_attr = (' data-read-link="%s"' % k) if k.startswith("ch") else ""
+            extra = ""
+            if k.startswith("ch"):
+                extra = '<span class="catalog-meta">约 %d 分钟 · %d 节</span>' % (p.get("minutes", 1), p.get("sections", 0))
             cards.append(
-                '<a class="catalog-item" href="%s"><strong>%s</strong><span>%s</span></a>'
-                % (p["file"], esc(p["title"]), esc(p.get("summary", ""))))
+                '<a class="catalog-item" href="%s"%s><strong>%s</strong><span>%s</span>%s</a>'
+                % (p["file"], read_attr, esc(p["title"]), esc(p.get("summary", "")), extra))
         cards.append("</div>")
     stages = [
         ("01", "语法地基", "第 1–4 章", "从 Hello World 到数组、切片、Map、结构体，先把“Go 代码长什么样”看熟。",
@@ -556,6 +626,19 @@ def index_page(pages, stats):
     <div><strong>{n_ch}</strong><span>章</span></div>
     <div><strong>{n_sec}</strong><span>节</span></div>
     <div><strong>{n_code}</strong><span>段示例代码</span></div>
+  </div>
+</section>
+
+<section class="block" id="progress-block">
+  <div class="progress-card">
+    <div class="progress-head">
+      <div>
+        <h2>学习进度</h2>
+        <p class="progress-hint">读完一章，在页面底部点“标记本章已读”。进度只保存在当前浏览器。</p>
+      </div>
+      <div class="progress-num"><strong data-progress-count>0</strong> / 13 章</div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" data-progress-fill></div></div>
   </div>
 </section>
 
@@ -589,27 +672,26 @@ def index_page(pages, stats):
 </section>
 """.format(n_ch=stats["chapters"], n_sec=stats["sections"], n_code=stats["code"],
            stages=stage_html, cards="\n".join(cards))
-    toc = [(2, "catalog", "全书目录", "全书目录")]
+    toc = [(2, "progress-block", "学习进度", "学习进度"),
+           (2, "catalog", "全书目录", "全书目录")]
     return """<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="{desc}">
-<title>{title}</title>
-<link rel="stylesheet" href="assets/style.css">
+{head}
 </head>
-<body>
+<body data-page="index">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">{site_name} <span>· {site_suffix}</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 {sidebar}
   <main class="main" id="content">
@@ -619,17 +701,22 @@ def index_page(pages, stats):
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="{github}" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
-  <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><a class="toc-l2" href="#catalog">全书目录</a></aside>
+  <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
+    <a class="toc-l2" href="#progress-block">学习进度</a>
+    <a class="toc-l2" href="#catalog">全书目录</a>
+  </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>
-""".format(desc=esc(SITE_DESC), title=esc(SITE_TITLE), site_name=SITE_NAME, site_suffix=SITE_SUFFIX,
-           sidebar=sidebar_html("index", pages, None), body=body)
+""".format(head=head_tags(SITE_TITLE, SITE_DESC), site_name=SITE_NAME, site_suffix=SITE_SUFFIX,
+           sidebar=sidebar_html("index", pages, None), body=body, github=GITHUB_URL)
 
 
 def main():
@@ -663,28 +750,97 @@ def main():
         meta, md = docs[key]
         r = Renderer(key)
         body = r.render(md)
-        if r.h1:
-            # 用页面 meta 里的 h1 标题，不额外加 h1
-            pass
+        metrics = page_metrics(md, body)
+        pages[key].update(metrics)
+        extras = article_extras(metrics, r.toc, key)
+        if "</h1>" in body:
+            body = body.replace("</h1>", "</h1>\n" + extras, 1)
         toc2 = [(hid, plain) for level, hid, _, plain in r.toc if level == 2]
         prev_key = ORDER[idx - 1] if idx > 0 else None
         next_key = ORDER[idx + 1] if idx < len(ORDER) - 1 else None
-        out = page_shell(key, pages, body, r.toc, toc2, prev_key, next_key)
+        out = page_shell(key, pages, body, r.toc, toc2, prev_key, next_key, metrics)
         open(os.path.join(ROOT, key + ".html"), "w", encoding="utf-8", newline="\n").write(out)
-        stats["sections"] += len([1 for lv, _, _, _ in r.toc if lv == 2])
-        stats["code"] += body.count('class="code-block')
-        # 搜索索引
+        # 首页统计不含每章末尾的“本章收束”
+        stats["sections"] += len([1 for lv, _, _, plain in r.toc if lv == 2 and "本章收束" not in plain])
+        stats["code"] += metrics["codes"]
+        # 搜索索引：标题 + 90 字摘要 + 至多 3000 字正文，供全文检索与定位摘录
         secs = []
         for s in r.sections:
-            gist = " ".join(s["text"])[:90]
-            secs.append({"t": s["title"], "id": s["id"], "d": gist})
+            full = re.sub(r"\s+", " ", " ".join(s["text"])).strip()
+            secs.append({"t": s["title"], "id": s["id"], "d": full[:90], "b": full[:3000]})
         search.append({"f": key + ".html", "t": pages[key]["title"], "d": pages[key]["desc"], "s": secs})
 
     js = "window.SITE_SEARCH_INDEX = " + to_json(search) + ";\n"
     open(os.path.join(ROOT, "assets", "search-index.js"), "w", encoding="utf-8", newline="\n").write(js)
 
     open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8", newline="\n").write(index_page(pages, stats))
+    open(os.path.join(ROOT, "404.html"), "w", encoding="utf-8", newline="\n").write(not_found_page(pages))
+    open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8", newline="\n").write(sitemap_xml())
+    open(os.path.join(ROOT, "robots.txt"), "w", encoding="utf-8", newline="\n").write(
+        "User-agent: *\nAllow: /\nSitemap: %ssitemap.xml\n" % SITE_URL)
     print("构建完成：%d 页，%d 节，%d 段代码" % (len(ORDER), stats["sections"], stats["code"]))
+
+
+def not_found_page(pages):
+    body = """<section class="hero">
+  <div class="hero-tag">404 · NOT FOUND</div>
+  <h1>这一页走丢了</h1>
+  <p class="hero-lead">地址可能写错了，或者页面被移动过。可以回到首页，或者用右上角的搜索（按 <kbd>/</kbd>）直接找章节和概念。</p>
+  <div class="hero-actions">
+    <a class="btn primary" href="index.html">返回首页</a>
+    <a class="btn" href="ch01.html">从第 1 章开始</a>
+  </div>
+</section>
+<section class="block">
+  <div class="notice">
+    <h3>常去的地方</h3>
+    <p>全书目录在<a href="index.html#catalog">首页的“全书目录”</a>；想按学习顺序来，可以从前言里的“怎么读这个版本”开始。</p>
+  </div>
+</section>"""
+    return """<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+{head}
+</head>
+<body data-page="404">
+<a class="skip-link" href="#content">跳到正文</a>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
+  <a class="topbrand" href="index.html">{site_name} <span>· {site_suffix}</span></a>
+  <div class="search-box" role="search">
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
+  </div>
+  <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
+</header>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="layout">
+{sidebar}
+  <main class="main" id="content">
+    <article class="article home">
+{body}
+    </article>
+  </main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
+""".format(head=head_tags("页面未找到 · " + SITE_TITLE, "页面未找到"),
+           site_name=SITE_NAME, site_suffix=SITE_SUFFIX,
+           sidebar=sidebar_html("", pages, None), body=body)
+
+
+def sitemap_xml():
+    urls = [SITE_URL] + [SITE_URL + k + ".html" for k in ORDER]
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for u in urls:
+        lines.append("  <url><loc>%s</loc></url>" % u)
+    lines.append("</urlset>")
+    return "\n".join(lines) + "\n"
 
 
 def to_json(obj):

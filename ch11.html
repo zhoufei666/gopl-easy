@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="第 11 章 测试：go test、Test 测试函数、表驱动测试、随机测试、测试命令、白盒测试与依赖替换、外部测试包、测试覆盖率、基准测试、pprof 剖析和示例函数。">
+<meta name="theme-color" content="#00add8">
 <title>第 11 章 测试 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 11 章 测试 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 11 章 测试：go test、Test 测试函数、表驱动测试、随机测试、测试命令、白盒测试与依赖替换、外部测试包、测试覆盖率、基准测试、pprof 剖析和示例函数。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch11.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 11 章 测试 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 11 章 测试：go test、Test 测试函数、表驱动测试、随机测试、测试命令、白盒测试与依赖替换、外部测试包、测试覆盖率、基准测试、pprof 剖析和示例函数。">
 </head>
-<body>
+<body data-page="ch11">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 <aside id="sidebar" class="sidebar" aria-label="站点目录">
 <div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
@@ -26,17 +38,17 @@
 <a class="side-link" href="front.html">前言与译者序</a>
 </div>
 <div class="side-group">正文</div><div class="side-list">
-<a class="side-link" href="ch01.html">第 1 章 入门</a>
-<a class="side-link" href="ch02.html">第 2 章 程序结构</a>
-<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
-<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
-<a class="side-link" href="ch05.html">第 5 章 函数</a>
-<a class="side-link" href="ch06.html">第 6 章 方法</a>
-<a class="side-link" href="ch07.html">第 7 章 接口</a>
-<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
-<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
-<a class="side-link" href="ch10.html">第 10 章 包和工具</a>
-<a class="side-link active" href="ch11.html">第 11 章 测试</a>
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link active" href="ch11.html" aria-current="page" data-read-link="ch11">第 11 章 测试</a>
 <div class="side-subs">
 <a href="#11-1-go-test">11.1 go test</a>
 <a href="#11-2-测试函数">11.2 测试函数</a>
@@ -46,22 +58,68 @@
 <a href="#11-6-示例函数">11.6 示例函数</a>
 <a href="#本章收束">本章收束</a>
 </div>
-<a class="side-link" href="ch12.html">第 12 章 反射</a>
-<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
 </div>
 <div class="side-group">附录</div><div class="side-list">
 <a class="side-link" href="appendix.html">附录</a>
 </div>
-<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
 </aside>
   <main class="main" id="content">
     <article class="article">
 <h1 id="第-11-章-测试">第 11 章 测试</h1>
+<div class="article-meta">
+<span>约 23 分钟</span>
+<span>6 节</span>
+<span>29 段代码</span>
+<span class="meta-status" data-read-status="ch11">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#11-1-go-test">11.1 go test</a>
+<a href="#11-2-测试函数">11.2 测试函数</a>
+<a href="#11-3-测试覆盖率">11.3 测试覆盖率</a>
+<a href="#11-4-基准测试">11.4 基准测试</a>
+<a href="#11-5-剖析">11.5 剖析</a>
+<a href="#11-6-示例函数">11.6 示例函数</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
 <blockquote><p>第一个存储程序计算机 EDSAC 的设计者 Maurice Wilkes 在回忆录里写道：调试程序的日子将占去后半生的美好时光。控制软件复杂性的两件有效武器，一是代码评审，二是<strong>测试</strong>。Go 的测试工具非常“轻”：不需要学新框架、新断言语法，写几个约定命名的函数，<code>go test</code> 就能跑起来；同一套机制还能做基准测试和可运行的文档示例。</p></blockquote>
 <h2 id="11-1-go-test">11.1 go test <a class="anchor" href="#11-1-go-test" aria-label="锚点">#</a></h2>
 <p>在包目录里，所有以 <code>_test.go</code> 结尾的文件只在 <code>go test</code> 时参与构建，不会编进最终的程序。<code>_test.go</code> 里有三种特殊函数：</p>
 <div class="table-wrap"><table><thead><tr><th>函数名前缀</th><th>用途</th><th>说明</th></tr></thead><tbody><tr><td><code>Test</code></td><td>测试函数</td><td>检查逻辑行为是否正确，<code>go test</code> 报告 PASS/FAIL</td></tr><tr><td><code>Benchmark</code></td><td>基准测试函数</td><td>多次运行，测量函数的平均耗时</td></tr><tr><td><code>Example</code></td><td>示例函数</td><td>既是可编译的文档，<code>// Output:</code> 匹配时也算测试</td></tr></tbody></table></div>
 <p><code>go test</code> 会扫描所有 <code>_test.go</code>，找出符合命名规则的函数，生成一个临时 main 包来调用它们，构建运行、报告结果，最后清理临时文件。</p>
+<figure class="diagram">
+<svg viewBox="0 0 780 206" role="img" aria-label="go test 如何发现并运行测试、基准测试和示例函数">
+  <defs>
+    <marker id="arr11a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" class="arrhead"/>
+    </marker>
+  </defs>
+<p>  &lt;rect x="8" y="54" width="218" height="92" rx="9" class="box"/&gt;
+  &lt;text x="117" y="78" class="txt" text-anchor="middle"&gt;包目录&lt;/text&gt;
+  &lt;text x="117" y="102" class="muted" text-anchor="middle"&gt;*.go 产品代码&lt;/text&gt;
+  &lt;text x="117" y="124" class="muted" text-anchor="middle"&gt;*_test.go 测试代码&lt;/text&gt;</p>
+<p>  &lt;line x1="230" y1="100" x2="300" y2="100" class="arr" marker-end="url(#arr11a)"/&gt;
+  &lt;text x="264" y="90" class="muted" text-anchor="middle"&gt;go test&lt;/text&gt;</p>
+<p>  &lt;rect x="304" y="44" width="214" height="112" rx="9" class="hl"/&gt;
+  &lt;text x="411" y="68" class="txt" text-anchor="middle"&gt;生成临时 main 包&lt;/text&gt;
+  &lt;text x="411" y="92" class="muted" text-anchor="middle"&gt;扫描 Test / Benchmark&lt;/text&gt;
+  &lt;text x="411" y="112" class="muted" text-anchor="middle"&gt;/ Example 开头的函数&lt;/text&gt;
+  &lt;text x="411" y="136" class="muted" text-anchor="middle"&gt;构建 → 运行 → 报告 → 清理&lt;/text&gt;</p>
+<p>  &lt;line x1="522" y1="76" x2="548" y2="54" class="arr" marker-end="url(#arr11a)"/&gt;
+  &lt;line x1="522" y1="100" x2="548" y2="104" class="arr" marker-end="url(#arr11a)"/&gt;
+  &lt;line x1="522" y1="124" x2="548" y2="154" class="arr" marker-end="url(#arr11a)"/&gt;</p>
+<p>  &lt;rect x="552" y="26" width="220" height="44" rx="7" class="box"/&gt;
+  &lt;text x="662" y="53" class="muted" text-anchor="middle"&gt;TestXxx(t *testing.T) → PASS/FAIL&lt;/text&gt;
+  &lt;rect x="552" y="82" width="220" height="44" rx="7" class="box"/&gt;
+  &lt;text x="662" y="109" class="muted" text-anchor="middle"&gt;BenchmarkXxx(b *testing.B) → ns/op&lt;/text&gt;
+  &lt;rect x="552" y="138" width="220" height="44" rx="7" class="box"/&gt;
+  &lt;text x="662" y="165" class="muted" text-anchor="middle"&gt;ExampleXxx() → 比对 // Output:&lt;/text&gt;</p>
+<p>  &lt;text x="8" y="192" class="muted"&gt;默认跑全部 Test 函数；加 -bench 才跑基准测试；带 // Output: 的 Example 也会被当成测试执行并比对输出。&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 11-1　go test 的发现与执行流程：一个临时 main 包把三类函数串起来&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
 <h2 id="11-2-测试函数">11.2 测试函数 <a class="anchor" href="#11-2-测试函数" aria-label="锚点">#</a></h2>
 <p>每个测试函数都要导入 <code>testing</code>，签名固定：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> TestName(t *testing.T) {
@@ -615,10 +673,12 @@ Showing top 10 nodes out of 166 (cum &gt;= 60ms)
 </ul>
 <p>下一章进入<strong>反射</strong>：让程序在运行时检查自己的类型和值——<code>reflect.Type</code>、<code>reflect.Value</code>、结构体标签、动态调用。</p>
     </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch11" aria-pressed="false">标记本章已读</button></div>
     <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch10.html"><span>← 上一页</span><strong>第 10 章 包和工具</strong></a><a class="pager-next" href="ch12.html"><span>下一页 →</span><strong>第 12 章 反射</strong></a></div></nav>
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
@@ -640,6 +700,7 @@ Showing top 10 nodes out of 166 (cum &gt;= 60ms)
 </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>

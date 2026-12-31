@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="第 7 章 接口：隐式接口与接口类型、接口值（动态类型与动态值）、nil 接口陷阱、sort.Interface、http.Handler、error、类型断言、类型分支与 XML 解码，以及接口设计建议。">
+<meta name="theme-color" content="#00add8">
 <title>第 7 章 接口 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 7 章 接口 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 7 章 接口：隐式接口与接口类型、接口值（动态类型与动态值）、nil 接口陷阱、sort.Interface、http.Handler、error、类型断言、类型分支与 XML 解码，以及接口设计建议。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch07.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 7 章 接口 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 7 章 接口：隐式接口与接口类型、接口值（动态类型与动态值）、nil 接口陷阱、sort.Interface、http.Handler、error、类型断言、类型分支与 XML 解码，以及接口设计建议。">
 </head>
-<body>
+<body data-page="ch07">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 <aside id="sidebar" class="sidebar" aria-label="站点目录">
 <div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
@@ -26,13 +38,13 @@
 <a class="side-link" href="front.html">前言与译者序</a>
 </div>
 <div class="side-group">正文</div><div class="side-list">
-<a class="side-link" href="ch01.html">第 1 章 入门</a>
-<a class="side-link" href="ch02.html">第 2 章 程序结构</a>
-<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
-<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
-<a class="side-link" href="ch05.html">第 5 章 函数</a>
-<a class="side-link" href="ch06.html">第 6 章 方法</a>
-<a class="side-link active" href="ch07.html">第 7 章 接口</a>
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link active" href="ch07.html" aria-current="page" data-read-link="ch07">第 7 章 接口</a>
 <div class="side-subs">
 <a href="#7-1-接口是合约">7.1 接口是合约</a>
 <a href="#7-2-接口类型">7.2 接口类型</a>
@@ -51,21 +63,45 @@
 <a href="#7-15-接口设计的建议">7.15 接口设计的建议</a>
 <a href="#本章收束">本章收束</a>
 </div>
-<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
-<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
-<a class="side-link" href="ch10.html">第 10 章 包和工具</a>
-<a class="side-link" href="ch11.html">第 11 章 测试</a>
-<a class="side-link" href="ch12.html">第 12 章 反射</a>
-<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
 </div>
 <div class="side-group">附录</div><div class="side-list">
 <a class="side-link" href="appendix.html">附录</a>
 </div>
-<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
 </aside>
   <main class="main" id="content">
     <article class="article">
 <h1 id="第-7-章-接口">第 7 章 接口</h1>
+<div class="article-meta">
+<span>约 42 分钟</span>
+<span>15 节</span>
+<span>79 段代码</span>
+<span class="meta-status" data-read-status="ch07">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#7-1-接口是合约">7.1 接口是合约</a>
+<a href="#7-2-接口类型">7.2 接口类型</a>
+<a href="#7-3-实现接口的条件">7.3 实现接口的条件</a>
+<a href="#7-4-flag-value-接口">7.4 flag.Value 接口</a>
+<a href="#7-5-接口值">7.5 接口值</a>
+<a href="#7-6-sort-interface-接口">7.6 sort.Interface 接口</a>
+<a href="#7-7-http-handler-接口">7.7 http.Handler 接口</a>
+<a href="#7-8-error-接口">7.8 error 接口</a>
+<a href="#7-9-示例-表达式求值">7.9 示例：表达式求值</a>
+<a href="#7-10-类型断言">7.10 类型断言</a>
+<a href="#7-11-基于类型断言识别错误类型">7.11 基于类型断言识别错误类型</a>
+<a href="#7-12-通过类型断言询问行为">7.12 通过类型断言询问行为</a>
+<a href="#7-13-类型分支">7.13 类型分支</a>
+<a href="#7-14-示例-基于标记的-xml-解码">7.14 示例：基于标记的 XML 解码</a>
+<a href="#7-15-接口设计的建议">7.15 接口设计的建议</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
 <blockquote><p>上一章的方法让类型有了行为，这一章的<strong>接口</strong>则描述“能做这些行为的东西”。Go 的接口最特别的一点是<strong>隐式满足</strong>：不用写 <code>implements</code>，只要一个类型拥有接口要求的所有方法，它就自动实现了这个接口——你甚至可以为别人的类型定义自己的接口。这一章从 <code>io.Writer</code> 讲到 <code>sort.Interface</code>、<code>http.Handler</code>、<code>error</code>，再讲接口值的内存模型、类型断言和类型分支，最后给出接口设计的几条实用建议。</p></blockquote>
 <h2 id="7-1-接口是合约">7.1 接口是合约 <a class="anchor" href="#7-1-接口是合约" aria-label="锚点">#</a></h2>
 <p>前面见过的类型都是<strong>具体类型</strong>：拿到一个 <code>int</code>、一个 <code>Point</code>，你清楚它是什么、能对它做什么。<strong>接口类型</strong>是抽象的：拿到一个接口值，你不知道它内部具体是什么，只知道它提供了哪些方法——<strong>能对它做什么</strong>。</p>
@@ -1217,10 +1253,12 @@ html body div div h2: 5 Conformance
 </ul>
 <p>下一章进入并发：Goroutine 和 Channel——Go 最鲜明的语言特性。</p>
     </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch07" aria-pressed="false">标记本章已读</button></div>
     <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch06.html"><span>← 上一页</span><strong>第 6 章 方法</strong></a><a class="pager-next" href="ch08.html"><span>下一页 →</span><strong>第 8 章 Goroutines 和 Channels</strong></a></div></nav>
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
@@ -1254,6 +1292,7 @@ html body div div h2: 5 Conformance
 </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>

@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="第 1 章 入门：用十来个能真正跑起来的小程序认识 Go——Hello World、命令行 echo、查找重复行、GIF 动画、fetch、并发抓取与 Web 服务。">
+<meta name="theme-color" content="#00add8">
 <title>第 1 章 入门 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 1 章 入门 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 1 章 入门：用十来个能真正跑起来的小程序认识 Go——Hello World、命令行 echo、查找重复行、GIF 动画、fetch、并发抓取与 Web 服务。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch01.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 1 章 入门 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 1 章 入门：用十来个能真正跑起来的小程序认识 Go——Hello World、命令行 echo、查找重复行、GIF 动画、fetch、并发抓取与 Web 服务。">
 </head>
-<body>
+<body data-page="ch01">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 <aside id="sidebar" class="sidebar" aria-label="站点目录">
 <div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
@@ -26,7 +38,7 @@
 <a class="side-link" href="front.html">前言与译者序</a>
 </div>
 <div class="side-group">正文</div><div class="side-list">
-<a class="side-link active" href="ch01.html">第 1 章 入门</a>
+<a class="side-link active" href="ch01.html" aria-current="page" data-read-link="ch01">第 1 章 入门</a>
 <div class="side-subs">
 <a href="#1-1-hello-world">1.1 Hello, World</a>
 <a href="#1-2-命令行参数">1.2 命令行参数</a>
@@ -35,29 +47,45 @@
 <a href="#1-5-获取-url">1.5 获取 URL</a>
 <a href="#1-6-并发获取多个-url">1.6 并发获取多个 URL</a>
 <a href="#1-7-web-服务">1.7 Web 服务</a>
-<a href="#1-8-本章要点">1.8 本章要点</a>
+<a href="#本章收束">本章收束</a>
 </div>
-<a class="side-link" href="ch02.html">第 2 章 程序结构</a>
-<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
-<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
-<a class="side-link" href="ch05.html">第 5 章 函数</a>
-<a class="side-link" href="ch06.html">第 6 章 方法</a>
-<a class="side-link" href="ch07.html">第 7 章 接口</a>
-<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
-<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
-<a class="side-link" href="ch10.html">第 10 章 包和工具</a>
-<a class="side-link" href="ch11.html">第 11 章 测试</a>
-<a class="side-link" href="ch12.html">第 12 章 反射</a>
-<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+<a class="side-link" href="ch02.html" data-read-link="ch02">第 2 章 程序结构</a>
+<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
 </div>
 <div class="side-group">附录</div><div class="side-list">
 <a class="side-link" href="appendix.html">附录</a>
 </div>
-<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
 </aside>
   <main class="main" id="content">
     <article class="article">
 <h1 id="第-1-章-入门">第 1 章 入门</h1>
+<div class="article-meta">
+<span>约 24 分钟</span>
+<span>7 节</span>
+<span>33 段代码</span>
+<span class="meta-status" data-read-status="ch01">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#1-1-hello-world">1.1 Hello, World</a>
+<a href="#1-2-命令行参数">1.2 命令行参数</a>
+<a href="#1-3-查找重复的行">1.3 查找重复的行</a>
+<a href="#1-4-gif-动画">1.4 GIF 动画</a>
+<a href="#1-5-获取-url">1.5 获取 URL</a>
+<a href="#1-6-并发获取多个-url">1.6 并发获取多个 URL</a>
+<a href="#1-7-web-服务">1.7 Web 服务</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
 <blockquote><p>本章不追求把语法讲全，而是带你读十来个真实的小程序：从一行 <code>Hello, World</code> 到并发抓取网页、再到一个能响应请求的 Web 服务。先建立“Go 程序长什么样”的直觉，语法细节留到后面几章逐个补齐。读的时候请对照代码一行行看，最好亲手敲一遍。</p></blockquote>
 <h2 id="1-1-hello-world">1.1 Hello, World <a class="anchor" href="#1-1-hello-world" aria-label="锚点">#</a></h2>
 <p>按照传统，第一段程序从 <code>Hello, World</code> 开始。别小看它，这一个例子里已经包含了 Go 程序最基本的骨架。</p>
@@ -590,7 +618,7 @@ Form["q"] = ["query"]</code></pre></div>
 })</code></pre></div>
 <p>匿名函数和接口是第 5、7 章的主角；现在只需要知道：<strong>同一个函数能适配各种输出目标，靠的是接口这个抽象</strong>。</p>
 <div class="callout callout-tip"><div class="callout-title">动手练</div><div class="callout-body"><p>修改 Lissajous 服务，让它从 URL 参数里读 <code>cycles</code>，例如 <code>http://localhost:8000/?cycles=20</code> 把默认的 5 改成 20（提示：<code>strconv.Atoi</code>）。</p></div></div>
-<h2 id="1-8-本章要点">1.8 本章要点 <a class="anchor" href="#1-8-本章要点" aria-label="锚点">#</a></h2>
+<h2 id="本章收束">本章收束 <a class="anchor" href="#本章收束" aria-label="锚点">#</a></h2>
 <p>本章只展示了 Go 的冰山一角。下面把没展开、但后面一定会用到的东西快速过一遍，留个印象。</p>
 <p><strong>switch 多路分支</strong>。本章只用了 <code>if</code> 和 <code>for</code>，Go 也有 <code>switch</code>：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">switch</span> coinflip() {
@@ -634,10 +662,12 @@ func ListenAndServe(addr string, handler Handler) error
 </ul>
 <p>下一章会把这些零散的语法收拢起来，系统地讲清楚 Go 的<strong>程序结构</strong>：命名、声明、变量、赋值、类型、包和作用域。</p>
     </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch01" aria-pressed="false">标记本章已读</button></div>
     <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="front.html"><span>← 上一页</span><strong>前言与译者序</strong></a><a class="pager-next" href="ch02.html"><span>下一页 →</span><strong>第 2 章 程序结构</strong></a></div></nav>
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
@@ -660,11 +690,12 @@ func ListenAndServe(addr string, handler Handler) error
 <a class="toc-l3" href="#加一个访问计数器">加一个访问计数器</a>
 <a class="toc-l3" href="#打印完整的请求信息">打印完整的请求信息</a>
 <a class="toc-l3" href="#io-writer-一个统一的抽象">io.Writer：一个统一的抽象</a>
-<a class="toc-l2" href="#1-8-本章要点">1.8 本章要点</a>
+<a class="toc-l2" href="#本章收束">本章收束</a>
 <a class="toc-l3" href="#回头看一眼">回头看一眼</a>
 </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>

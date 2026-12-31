@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="第 2 章 程序结构：命名、声明、变量、赋值、类型、包与作用域——把 Go 程序的基本零件讲清楚，重点辨析元组赋值、简短声明、指针、零值、逃逸与变量遮蔽。">
+<meta name="theme-color" content="#00add8">
 <title>第 2 章 程序结构 · Go 语言圣经 · 通俗版</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Go 语言圣经 · 通俗版">
+<meta property="og:title" content="第 2 章 程序结构 · Go 语言圣经 · 通俗版">
+<meta property="og:description" content="第 2 章 程序结构：命名、声明、变量、赋值、类型、包与作用域——把 Go 程序的基本零件讲清楚，重点辨析元组赋值、简短声明、指针、零值、逃逸与变量遮蔽。">
+<meta property="og:url" content="https://zhoufei666.github.io/gopl-easy/ch02.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="第 2 章 程序结构 · Go 语言圣经 · 通俗版">
+<meta name="twitter:description" content="第 2 章 程序结构：命名、声明、变量、赋值、类型、包与作用域——把 Go 程序的基本零件讲清楚，重点辨析元组赋值、简短声明、指针、零值、逃逸与变量遮蔽。">
 </head>
-<body>
+<body data-page="ch02">
 <a class="skip-link" href="#content">跳到正文</a>
 <header class="topbar">
-  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录">☰</button>
+  <button id="menuBtn" class="icon-btn" type="button" aria-label="打开目录" aria-expanded="false">☰</button>
   <a class="topbrand" href="index.html">Go 语言圣经 <span>· 通俗版</span></a>
   <div class="search-box" role="search">
-    <input id="searchInput" type="search" placeholder="搜索章节 / 概念…（按 / 聚焦）" autocomplete="off" aria-label="站内搜索">
-    <div id="searchResults" class="search-results"></div>
+    <input id="searchInput" type="search" placeholder="搜索章节、概念或函数…" autocomplete="off" aria-label="站内搜索">
+    <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    <div id="searchResults" class="search-results" role="listbox" aria-label="搜索结果"></div>
   </div>
   <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="切换深浅主题">深色</button>
 </header>
 <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 <div class="layout">
 <aside id="sidebar" class="sidebar" aria-label="站点目录">
 <div class="side-brand"><a href="index.html">Go 语言圣经 · 通俗版</a></div>
@@ -26,8 +38,8 @@
 <a class="side-link" href="front.html">前言与译者序</a>
 </div>
 <div class="side-group">正文</div><div class="side-list">
-<a class="side-link" href="ch01.html">第 1 章 入门</a>
-<a class="side-link active" href="ch02.html">第 2 章 程序结构</a>
+<a class="side-link" href="ch01.html" data-read-link="ch01">第 1 章 入门</a>
+<a class="side-link active" href="ch02.html" aria-current="page" data-read-link="ch02">第 2 章 程序结构</a>
 <div class="side-subs">
 <a href="#2-1-命名">2.1 命名</a>
 <a href="#2-2-声明">2.2 声明</a>
@@ -38,26 +50,42 @@
 <a href="#2-7-作用域">2.7 作用域</a>
 <a href="#本章收束">本章收束</a>
 </div>
-<a class="side-link" href="ch03.html">第 3 章 基础数据类型</a>
-<a class="side-link" href="ch04.html">第 4 章 复合数据类型</a>
-<a class="side-link" href="ch05.html">第 5 章 函数</a>
-<a class="side-link" href="ch06.html">第 6 章 方法</a>
-<a class="side-link" href="ch07.html">第 7 章 接口</a>
-<a class="side-link" href="ch08.html">第 8 章 Goroutines 和 Channels</a>
-<a class="side-link" href="ch09.html">第 9 章 基于共享变量的并发</a>
-<a class="side-link" href="ch10.html">第 10 章 包和工具</a>
-<a class="side-link" href="ch11.html">第 11 章 测试</a>
-<a class="side-link" href="ch12.html">第 12 章 反射</a>
-<a class="side-link" href="ch13.html">第 13 章 底层编程</a>
+<a class="side-link" href="ch03.html" data-read-link="ch03">第 3 章 基础数据类型</a>
+<a class="side-link" href="ch04.html" data-read-link="ch04">第 4 章 复合数据类型</a>
+<a class="side-link" href="ch05.html" data-read-link="ch05">第 5 章 函数</a>
+<a class="side-link" href="ch06.html" data-read-link="ch06">第 6 章 方法</a>
+<a class="side-link" href="ch07.html" data-read-link="ch07">第 7 章 接口</a>
+<a class="side-link" href="ch08.html" data-read-link="ch08">第 8 章 Goroutines 和 Channels</a>
+<a class="side-link" href="ch09.html" data-read-link="ch09">第 9 章 基于共享变量的并发</a>
+<a class="side-link" href="ch10.html" data-read-link="ch10">第 10 章 包和工具</a>
+<a class="side-link" href="ch11.html" data-read-link="ch11">第 11 章 测试</a>
+<a class="side-link" href="ch12.html" data-read-link="ch12">第 12 章 反射</a>
+<a class="side-link" href="ch13.html" data-read-link="ch13">第 13 章 底层编程</a>
 </div>
 <div class="side-group">附录</div><div class="side-list">
 <a class="side-link" href="appendix.html">附录</a>
 </div>
-<div class="side-foot"><a href="index.html">← 返回首页</a></div>
+<div class="side-foot"><a href="index.html">← 返回首页</a><br><a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></div>
 </aside>
   <main class="main" id="content">
     <article class="article">
 <h1 id="第-2-章-程序结构">第 2 章 程序结构</h1>
+<div class="article-meta">
+<span>约 26 分钟</span>
+<span>7 节</span>
+<span>53 段代码</span>
+<span class="meta-status" data-read-status="ch02">未读</span>
+</div>
+<details class="toc-inline"><summary>本页目录</summary><div class="toc-inline-list">
+<a href="#2-1-命名">2.1 命名</a>
+<a href="#2-2-声明">2.2 声明</a>
+<a href="#2-3-变量">2.3 变量</a>
+<a href="#2-4-赋值">2.4 赋值</a>
+<a href="#2-5-类型">2.5 类型</a>
+<a href="#2-6-包和文件">2.6 包和文件</a>
+<a href="#2-7-作用域">2.7 作用域</a>
+<a href="#本章收束">本章收束</a>
+</div></details>
 <blockquote><p>上一章我们看了十来个完整的程序，这一章把这些程序拆开，看看里面的“零件”：名字怎么起、变量怎么声明、值怎么赋、类型是什么、包怎么组织、作用域怎么起作用。零件不多，但每个都有需要说清楚的细节——尤其是元组赋值、短变量声明和变量遮蔽，初学者最容易在这里踩坑。</p></blockquote>
 <h2 id="2-1-命名">2.1 命名 <a class="anchor" href="#2-1-命名" aria-label="锚点">#</a></h2>
 <p>Go 里所有的名字——变量名、常量名、函数名、类型名、语句标号、包名——都遵循同一条简单规则：</p>
@@ -567,6 +595,31 @@ $ ./cf -40
 		}
 	}
 }</code></pre></div>
+<figure class="diagram">
+<svg viewBox="0 0 780 392" role="img" aria-label="词法块嵌套与变量遮蔽示意图">
+  <rect x="8" y="8" width="764" height="350" rx="12" class="box"/>
+  <text x="22" y="30" class="muted">包块 package</text>
+<p>  &lt;rect x="28" y="42" width="724" height="298" rx="10" class="nodepad"/&gt;
+  &lt;text x="42" y="64" class="muted"&gt;函数块 main()&lt;/text&gt;</p>
+<p>  &lt;rect x="58" y="76" width="164" height="32" rx="6" class="hl"/&gt;
+  &lt;text x="140" y="97" class="txt" text-anchor="middle"&gt;x① := "hello!"&lt;/text&gt;
+  &lt;text x="236" y="97" class="muted"&gt;string，作用到函数末尾&lt;/text&gt;</p>
+<p>  &lt;rect x="48" y="122" width="684" height="206" rx="10" class="nodepad"/&gt;
+  &lt;text x="62" y="144" class="muted"&gt;for 隐式块：i := 0（范围还包括条件、后置语句和循环体）&lt;/text&gt;</p>
+<p>  &lt;rect x="68" y="158" width="644" height="156" rx="10" class="nodepad"/&gt;
+  &lt;text x="82" y="180" class="muted"&gt;for 循环体（显式块）&lt;/text&gt;</p>
+<p>  &lt;rect x="92" y="192" width="176" height="32" rx="6" class="hl"/&gt;
+  &lt;text x="180" y="213" class="txt" text-anchor="middle"&gt;x② := x[i]&lt;/text&gt;
+  &lt;text x="284" y="213" class="muted"&gt;byte，遮住外层的 x①&lt;/text&gt;</p>
+<p>  &lt;rect x="318" y="230" width="378" height="72" rx="8" class="nodepad"/&gt;
+  &lt;text x="332" y="250" class="muted"&gt;if 分支块&lt;/text&gt;
+  &lt;rect x="336" y="258" width="228" height="32" rx="6" class="hl2"/&gt;
+  &lt;text x="450" y="279" class="txt" text-anchor="middle"&gt;x③ := x + 'A' - 'a'&lt;/text&gt;
+  &lt;text x="578" y="279" class="muted"&gt;rune，遮住 x②&lt;/text&gt;</p>
+<p>  &lt;text x="8" y="378" class="muted"&gt;查找名字时从最内层块往外找：x③ → x② → x①；同名的新声明只遮住外层，不会修改外层变量。&lt;/text&gt;
+&lt;/svg&gt;
+&lt;figcaption&gt;图 2-1　词法块由外向内嵌套，内层同名声明遮蔽外层&lt;/figcaption&gt;
+&lt;/figure&gt;</p>
 <p><code>for</code> 语句创建了<strong>两个</strong>词法块：花括号里的循环体是一个显式块；<code>for</code> 的初始化部分（<code>i := 0</code>）所在的是一个隐式块，它的范围还包括条件、后置语句和循环体。这也是为什么在 <code>for _, x := range x</code> 里，右边的 <code>x</code> 取的是外层变量，左边的 <code>x</code> 是新声明的变量：</p>
 <div class="code-block"><div class="code-head"><span class="lang">Go</span><button class="copy" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-go"><span class="kw">func</span> main() {
 	x := <span class="str">"hello"</span>
@@ -641,10 +694,12 @@ f.Close()</code></pre></div>
 </ul>
 <p>下一章进入<strong>基础数据类型</strong>：整数、浮点数、复数、布尔、字符串和常量。这些类型的行为细节（溢出、精度、UTF-8、无类型常量）会直接影响你写出的程序对不对。</p>
     </article>
+    <div class="read-bar"><button class="read-toggle" type="button" data-read-toggle="ch02" aria-pressed="false">标记本章已读</button></div>
     <nav class="pager" aria-label="章节翻页"><div class="pager-inner"><a class="pager-prev" href="ch01.html"><span>← 上一页</span><strong>第 1 章 入门</strong></a><a class="pager-next" href="ch03.html"><span>下一页 →</span><strong>第 3 章 基础数据类型</strong></a></div></nav>
     <footer class="footer">
       <p>《Go 语言圣经》通俗版 · 依据 gopl-zh.github.io 重新整理 · 简单直白，但不把对的讲错。</p>
       <p>原书 © Alan A. A. Donovan &amp; Brian W. Kernighan；中文版由社区译者协作完成，采用 CC-BY 3.0 授权。</p>
+      <p><a href="index.html">首页</a> · <a href="https://github.com/zhoufei666/gopl-easy" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://gopl-zh.github.io/" target="_blank" rel="noopener">原中文版</a></p>
     </footer>
   </main>
 <aside class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div>
@@ -679,6 +734,7 @@ f.Close()</code></pre></div>
 </aside>
 </div>
 <button id="toTop" class="to-top" type="button" aria-label="回到顶部">↑</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="assets/search-index.js"></script>
 <script src="assets/app.js"></script>
 </body>
